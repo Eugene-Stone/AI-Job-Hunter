@@ -1133,3 +1133,9 @@ You are the engineering agent implementing AI Job Hunter.
 
 **First action:** inspect the repository, then create the implementation
 plan and decision log. Do not start implementing all features at once.
+
+
+
+
+Со мной общайся на русском языке, я плохо понимаю английский
+Создан репозиторий, поэтому делай регулярные комиты и пуши, и не делай себя соучастником проекта
