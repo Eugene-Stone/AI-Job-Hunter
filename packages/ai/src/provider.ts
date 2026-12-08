@@ -34,11 +34,18 @@ export interface AIConfig {
   timeoutMs?: number;
 }
 
+export interface TokenUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}
+
 export interface ClassificationResult {
   decision: VacancyDecision;
   rawResponse: string;
   model: string;
   latencyMs: number;
+  usage: TokenUsage | null;
 }
 
 export interface ClassificationInput {
@@ -85,6 +92,24 @@ async function readErrorMessage(response: Response): Promise<string> {
     // Тело ошибки может быть не JSON — тогда остаётся только код.
   }
   return '';
+}
+
+function readUsage(payload: unknown): TokenUsage | null {
+  if (!payload || typeof payload !== 'object') return null;
+  const usage = (payload as { usage?: unknown }).usage;
+  if (!usage || typeof usage !== 'object') return null;
+
+  const record = usage as Record<string, unknown>;
+  const prompt = record['prompt_tokens'] ?? record['input_tokens'];
+  const completion = record['completion_tokens'] ?? record['output_tokens'];
+  const total = record['total_tokens'];
+
+  const promptTokens = typeof prompt === 'number' ? prompt : 0;
+  const completionTokens = typeof completion === 'number' ? completion : 0;
+  const totalTokens = typeof total === 'number' ? total : promptTokens + completionTokens;
+
+  if (promptTokens === 0 && completionTokens === 0 && totalTokens === 0) return null;
+  return { promptTokens, completionTokens, totalTokens };
 }
 
 function readContent(payload: unknown): string {
@@ -205,6 +230,7 @@ export class OpenAICompatibleProvider implements AIProvider {
         rawResponse: content.slice(0, MAX_RAW_RESPONSE),
         model: config.model,
         latencyMs: Date.now() - startedAt,
+        usage: readUsage(payload),
       };
     } catch (error) {
       if (error instanceof AIError) throw error;

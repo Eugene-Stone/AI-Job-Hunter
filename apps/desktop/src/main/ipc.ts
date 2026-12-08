@@ -4,6 +4,7 @@ import { BrowserError } from '@ai-job-hunter/browser';
 import { IPC_CHANNELS } from '@shared/channels';
 import {
   aiConnectionResultSchema,
+  aiModelsResultSchema,
   aiSettingsSaveSchema,
   aiSettingsViewSchema,
   appInfoSchema,
@@ -75,6 +76,7 @@ import { getProfile, saveProfile } from './services/profile';
 import {
   getAiSettings,
   getBrowserSettings,
+  listAiModels,
   getEvaluationSettings,
   getLimitSettings,
   openDataDirectory,
@@ -193,6 +195,7 @@ export function registerIpcHandlers(): void {
   expose(IPC_CHANNELS.aiGetSettings, noInput, aiSettingsViewSchema, getAiSettings);
   expose(IPC_CHANNELS.aiSaveSettings, aiSettingsSaveSchema, aiSettingsViewSchema, saveAiSettings);
   expose(IPC_CHANNELS.aiTestConnection, noInput, aiConnectionResultSchema, testAiConnection);
+  expose(IPC_CHANNELS.aiListModels, noInput, aiModelsResultSchema, listAiModels);
 
   expose(IPC_CHANNELS.browserGetSettings, noInput, browserSettingsViewSchema, getBrowserSettings);
   expose(

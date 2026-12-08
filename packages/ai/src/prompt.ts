@@ -24,6 +24,7 @@ export interface EvaluationProfile {
   additionalTechnologies: string[];
   cmsExperience: string[];
   workFormats: string[];
+  allowOfficeOrUnknown: boolean;
   employmentTypes: string[];
   location: string;
   minSalary: number | null;
@@ -47,6 +48,7 @@ export function toEvaluationProfile(profile: CandidateProfile): EvaluationProfil
     additionalTechnologies: profile.additionalTechnologies,
     cmsExperience: profile.cmsExperience,
     workFormats: profile.workFormats,
+    allowOfficeOrUnknown: profile.allowOfficeOrUnknown,
     employmentTypes: profile.employmentTypes,
     location: profile.location,
     minSalary: profile.minSalary,
@@ -77,6 +79,10 @@ Rules:
 - Distinguish mandatory requirements ("required", "must have") from nice-to-have ("plus", "nice to have"). Missing a nice-to-have must NOT cause rejection.
 - Missing evidence is not proof that the candidate lacks a requirement; use REVIEW when unsure.
 - Salary: compare only when stated and comparable; never invent salary data.
+- Work format is a preference, not a hard filter. If the vacancy is office-only or the
+  format is not stated, do NOT reject or require review solely for that reason; it may be
+  mentioned as a concern. Only treat a format mismatch as a blocker when the profile has
+  allowOfficeOrUnknown = false.
 - Be conservative: if uncertain, choose REVIEW.
 - Score 0..100 is advisory. Confidence 0..1 is your certainty.
 

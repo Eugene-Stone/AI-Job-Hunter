@@ -62,6 +62,9 @@ export function SettingsPage(): ReactElement {
 
   const [ai, setAi] = useState<AiSettingsView | null>(null);
   const [apiKey, setApiKey] = useState('');
+  const [models, setModels] = useState<string[]>([]);
+  const [modelsBusy, setModelsBusy] = useState(false);
+  const [modelsMessage, setModelsMessage] = useState('');
   const [browser, setBrowser] = useState<BrowserSettings | null>(null);
   const [browserStatus, setBrowserStatus] = useState<BrowserStatus | null>(null);
   const [browserAction, setBrowserAction] = useState<'install' | 'open' | 'close' | null>(null);
@@ -123,6 +126,27 @@ export function SettingsPage(): ReactElement {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
+
+  const loadModels = useCallback(async (): Promise<void> => {
+    setModelsBusy(true);
+    setModelsMessage('');
+    try {
+      const result = await unwrap(window.api.ai.listModels());
+      setModels(result.models);
+      if (!result.ok) setModelsMessage(result.message);
+    } catch (caught) {
+      setModelsMessage(errorMessage(caught));
+    } finally {
+      setModelsBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (ai?.hasApiKey) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void loadModels();
+    }
+  }, [ai?.hasApiKey, loadModels]);
 
   const saveAi = async (clearApiKey = false): Promise<void> => {
     if (!ai) return;
@@ -328,9 +352,37 @@ export function SettingsPage(): ReactElement {
               label={t('settings.ai.model')}
               value={ai.model}
               onChange={(value) => setAi({ ...ai, model: value })}
-              placeholder="Flash"
+              placeholder="deepseek-chat"
+              hint={t('settings.ai.modelsHint')}
+              list="ai-model-options"
             />
           </div>
+
+          <datalist id="ai-model-options">
+            {models.map((model) => (
+              <option key={model} value={model} />
+            ))}
+          </datalist>
+
+          <div className="inline-actions">
+            <button
+              type="button"
+              className="button button--small"
+              onClick={() => void loadModels()}
+              disabled={modelsBusy || !ai.hasApiKey}
+            >
+              {modelsBusy ? t('common.loading') : t('settings.ai.refreshModels')}
+            </button>
+            {models.length > 0 ? (
+              <span className="muted-small">
+                {t('settings.ai.modelsFound')}: {models.length}
+              </span>
+            ) : null}
+          </div>
+
+          {modelsMessage ? (
+            <div className="status-line status-line--error">{modelsMessage}</div>
+          ) : null}
 
           <TextField
             label={t('settings.ai.apiKey')}

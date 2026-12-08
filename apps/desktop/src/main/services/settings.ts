@@ -20,7 +20,7 @@ import {
   type EvaluationSettings,
   type LimitSettings,
 } from '@ai-job-hunter/domain';
-import { testOpenAICompatibleConnection } from '@ai-job-hunter/ai';
+import { listOpenAICompatibleModels, testOpenAICompatibleConnection } from '@ai-job-hunter/ai';
 import type { AiConnectionResult, AiSettingsSaveInput, AiSettingsView } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
@@ -96,6 +96,19 @@ export async function saveAiSettings(input: AiSettingsSaveInput): Promise<AiSett
   }
 
   return getAiSettings();
+}
+
+export async function listAiModels(): Promise<{
+  ok: boolean;
+  models: string[];
+  message: string;
+}> {
+  const config = await getAiRuntimeConfig();
+  return listOpenAICompatibleModels({
+    baseUrl: config.baseUrl,
+    apiKey: config.apiKey,
+    model: config.model,
+  });
 }
 
 export async function testAiConnection(): Promise<AiConnectionResult> {

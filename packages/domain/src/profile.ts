@@ -29,6 +29,7 @@ export const candidateProfileSchema = z.object({
   location: shortText(200).default(''),
 
   workFormats: z.array(z.enum(WORK_FORMATS)).default(['remote']),
+  allowOfficeOrUnknown: z.boolean().default(true),
   employmentTypes: z.array(z.enum(EMPLOYMENT_TYPES)).default(['full-time']),
   desiredTitles: stringList(20, 120).default([]),
   seniority: shortText(80).default(''),

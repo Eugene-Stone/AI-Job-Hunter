@@ -9,6 +9,7 @@ import {
   PROMPT_VERSION,
   finalizeDecision,
   toEvaluationProfile,
+  type TokenUsage,
   type VacancyDecision,
 } from '@ai-job-hunter/ai';
 import {
@@ -111,7 +112,12 @@ function exclusionPayload(matches: ExclusionMatch[]): {
   return { reasons, hardExclusions };
 }
 
-async function evaluateJobInternal(id: string): Promise<Evaluation> {
+interface EvaluationOutcome {
+  evaluation: Evaluation;
+  usage: TokenUsage | null;
+}
+
+async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
   const db = getDatabase().db;
   const job = await getJob(db, id);
   if (!job) {
@@ -131,7 +137,7 @@ async function evaluateJobInternal(id: string): Promise<Evaluation> {
     await prepareEvaluationStatus(id, job.status);
     const payload = exclusionPayload(exclusions);
     logger.info('vacancy rejected by hard exclusion', { jobId: id });
-    return saveAndApply({
+    const evaluation = await saveAndApply({
       jobId: id,
       provider: 'local-exclusion',
       model: 'hard-exclusions',
@@ -146,6 +152,7 @@ async function evaluateJobInternal(id: string): Promise<Evaluation> {
       hardExclusions: payload.hardExclusions,
       rawResponse: null,
     });
+    return { evaluation, usage: null };
   }
 
   // Без ключа и при ошибке конфигурации статус вакансии не меняется:
@@ -154,6 +161,7 @@ async function evaluateJobInternal(id: string): Promise<Evaluation> {
 
   let decision: VacancyDecision;
   let rawResponse: string | null;
+  let usage: TokenUsage | null;
 
   try {
     const result = await provider.classifyVacancy(
@@ -176,6 +184,7 @@ async function evaluateJobInternal(id: string): Promise<Evaluation> {
     );
     decision = result.decision;
     rawResponse = result.rawResponse;
+    usage = result.usage;
   } catch (error) {
     if (
       error instanceof AIError &&
@@ -192,7 +201,7 @@ async function evaluateJobInternal(id: string): Promise<Evaluation> {
 
     await prepareEvaluationStatus(id, job.status);
 
-    return saveAndApply({
+    const evaluation = await saveAndApply({
       jobId: id,
       provider: PROVIDER_NAME,
       model: config.model,
@@ -207,6 +216,7 @@ async function evaluateJobInternal(id: string): Promise<Evaluation> {
       hardExclusions: [],
       rawResponse: null,
     });
+    return { evaluation, usage: null };
   }
 
   const finalized = finalizeDecision({
@@ -219,7 +229,7 @@ async function evaluateJobInternal(id: string): Promise<Evaluation> {
 
   const reasons = [...new Set([...decision.reasons, ...finalized.reasons])];
 
-  return saveAndApply({
+  const evaluation = await saveAndApply({
     jobId: id,
     provider: PROVIDER_NAME,
     model: config.model,
@@ -234,10 +244,12 @@ async function evaluateJobInternal(id: string): Promise<Evaluation> {
     hardExclusions: [],
     rawResponse,
   });
+
+  return { evaluation, usage };
 }
 
 export async function evaluateJob(id: string): Promise<Evaluation> {
-  return evaluateJobInternal(id);
+  return (await evaluateJobInternal(id)).evaluation;
 }
 
 export async function retryEvaluation(id: string): Promise<Evaluation> {
@@ -253,7 +265,7 @@ export async function retryEvaluation(id: string): Promise<Evaluation> {
   }
 
   await resetJobForEvaluation(getDatabase().db, id);
-  return evaluateJobInternal(id);
+  return (await evaluateJobInternal(id)).evaluation;
 }
 
 function idleRunStatus(): EvaluationRunStatus {
@@ -265,6 +277,9 @@ function idleRunStatus(): EvaluationRunStatus {
     review: 0,
     rejected: 0,
     failed: 0,
+    promptTokens: 0,
+    completionTokens: 0,
+    totalTokens: 0,
     currentJobId: null,
     currentJobTitle: null,
     startedAt: null,
@@ -326,10 +341,15 @@ async function runEvaluationQueue(
     evaluationStatus.processed += 1;
 
     try {
-      const evaluation = await evaluateJobInternal(job.id);
-      if (evaluation.category === 'MATCH') {
+      const outcome = await evaluateJobInternal(job.id);
+      if (outcome.usage) {
+        evaluationStatus.promptTokens += outcome.usage.promptTokens;
+        evaluationStatus.completionTokens += outcome.usage.completionTokens;
+        evaluationStatus.totalTokens += outcome.usage.totalTokens;
+      }
+      if (outcome.evaluation.category === 'MATCH') {
         evaluationStatus.matched += 1;
-      } else if (evaluation.category === 'REVIEW') {
+      } else if (outcome.evaluation.category === 'REVIEW') {
         evaluationStatus.review += 1;
       } else {
         evaluationStatus.rejected += 1;

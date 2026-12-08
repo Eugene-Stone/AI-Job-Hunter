@@ -39,6 +39,9 @@ const idleEvaluation = {
   review: 0,
   rejected: 0,
   failed: 0,
+  promptTokens: 0,
+  completionTokens: 0,
+  totalTokens: 0,
   currentJobId: null,
   currentJobTitle: null,
   startedAt: null,
@@ -101,6 +104,7 @@ function installApi(): void {
         ),
         saveSettings: vi.fn(),
         testConnection: vi.fn(),
+        listModels: vi.fn(() => ok({ ok: true, models: [], message: '' })),
       },
       browser: {
         getSettings: vi.fn(() => ok({ engine: 'camoufox', headless: false })),

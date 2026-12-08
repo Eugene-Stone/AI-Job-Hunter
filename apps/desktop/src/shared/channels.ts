@@ -27,6 +27,7 @@ export const IPC_CHANNELS = {
   aiGetSettings: 'ai:get-settings',
   aiSaveSettings: 'ai:save-settings',
   aiTestConnection: 'ai:test-connection',
+  aiListModels: 'ai:list-models',
 
   browserGetSettings: 'browser:get-settings',
   browserSaveSettings: 'browser:save-settings',

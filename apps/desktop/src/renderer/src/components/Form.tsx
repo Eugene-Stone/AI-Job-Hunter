@@ -11,6 +11,7 @@ interface TextFieldProps {
   max?: number;
   step?: number;
   autoComplete?: string;
+  list?: string;
 }
 
 export function TextField({
@@ -24,6 +25,7 @@ export function TextField({
   max,
   step,
   autoComplete,
+  list,
 }: TextFieldProps): ReactElement {
   return (
     <label className="field">
@@ -37,6 +39,7 @@ export function TextField({
         max={max}
         step={step}
         autoComplete={autoComplete}
+        list={list}
         onChange={(event) => onChange(event.target.value)}
       />
       {hint ? <span className="field__hint">{hint}</span> : null}

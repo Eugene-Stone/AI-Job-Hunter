@@ -36,3 +36,11 @@ export type LimitSettingsView = z.infer<typeof limitSettingsViewSchema>;
 
 export const evaluationSettingsViewSchema = evaluationSettingsSchema;
 export type EvaluationSettingsView = z.infer<typeof evaluationSettingsViewSchema>;
+
+export const aiModelsResultSchema = z.object({
+  ok: z.boolean(),
+  models: z.array(z.string()),
+  message: z.string(),
+});
+
+export type AiModelsResult = z.infer<typeof aiModelsResultSchema>;

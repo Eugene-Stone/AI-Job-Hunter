@@ -11,7 +11,13 @@ import {
 } from '@ai-job-hunter/domain';
 import type { CvStatus } from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
-import { CheckboxesField, SelectField, TextAreaField, TextField } from '@/components/Form';
+import {
+  CheckboxField,
+  CheckboxesField,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from '@/components/Form';
 import { Switch } from '@/components/Switch';
 import { t } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
@@ -268,6 +274,12 @@ export function ProfilePage(): ReactElement {
             value={toText(profile.desiredTitles)}
             onChange={(value) => patch({ desiredTitles: toList(value) })}
             hint={t('profile.listHint')}
+          />
+          <CheckboxField
+            label={t('profile.allowOfficeOrUnknown')}
+            checked={profile.allowOfficeOrUnknown}
+            onChange={(checked) => patch({ allowOfficeOrUnknown: checked })}
+            hint={t('profile.allowOfficeOrUnknownHint')}
           />
           <TextField
             label={t('profile.seniority')}

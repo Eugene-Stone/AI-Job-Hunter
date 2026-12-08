@@ -96,3 +96,74 @@ export async function testOpenAICompatibleConnection(
     clearTimeout(timer);
   }
 }
+
+export interface ProviderModelsResult {
+  ok: boolean;
+  models: string[];
+  message: string;
+}
+
+/** Список моделей провайдера через GET /models (без расхода токенов на генерацию). */
+export async function listOpenAICompatibleModels(
+  config: OpenAICompatibleConfig,
+): Promise<ProviderModelsResult> {
+  const fetchImpl = config.fetchImpl ?? fetch;
+  const timeoutMs = config.timeoutMs ?? 10_000;
+  const baseUrl = config.baseUrl.trim().replace(/\/+$/, '');
+
+  if (!baseUrl || !config.apiKey.trim()) {
+    return { ok: false, models: [], message: 'Задайте base URL и API-ключ' };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetchImpl(`${baseUrl}/models`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${config.apiKey.trim()}`,
+        Accept: 'application/json',
+      },
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        models: [],
+        message: `Провайдер ответил HTTP ${response.status}`,
+      };
+    }
+
+    const payload: unknown = await response.json();
+    const data = (payload as { data?: unknown }).data;
+    if (!Array.isArray(data)) {
+      return {
+        ok: false,
+        models: [],
+        message: 'Провайдер вернул неожиданный формат списка моделей',
+      };
+    }
+
+    const models = data
+      .map((item) => (item && typeof item === 'object' ? (item as { id?: unknown }).id : undefined))
+      .filter((id): id is string => typeof id === 'string' && id.length > 0)
+      .sort((a, b) => a.localeCompare(b));
+
+    return {
+      ok: models.length > 0,
+      models,
+      message: models.length > 0 ? '' : 'Провайдер не вернул моделей',
+    };
+  } catch (error) {
+    const aborted = error instanceof Error && error.name === 'AbortError';
+    return {
+      ok: false,
+      models: [],
+      message: aborted ? 'Превышено время ожидания' : 'Не удалось получить список моделей',
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}

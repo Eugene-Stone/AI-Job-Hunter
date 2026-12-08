@@ -1,6 +1,7 @@
 import { createEmptyCandidateProfile } from '@ai-job-hunter/domain';
 import { describe, expect, it, vi } from 'vitest';
 import { AIError, OpenAICompatibleProvider } from './provider';
+import { listOpenAICompatibleModels } from './openai-compatible';
 import { toEvaluationProfile, buildEvaluationMessages } from './prompt';
 
 const config = {
@@ -112,6 +113,23 @@ describe('OpenAICompatibleProvider.classifyVacancy', () => {
     ).rejects.toThrow(/Model Not Exist/);
   });
 
+  it('exposes token usage when the provider reports it', async () => {
+    const payload = {
+      choices: [{ message: { content: JSON.stringify(decision) } }],
+      usage: { prompt_tokens: 1200, completion_tokens: 300, total_tokens: 1500 },
+    };
+    const fetchImpl = vi.fn(
+      async () => new Response(JSON.stringify(payload), { status: 200 }),
+    ) as unknown as typeof fetch;
+
+    const result = await new OpenAICompatibleProvider(fetchImpl).classifyVacancy(input, config);
+    expect(result.usage).toEqual({
+      promptTokens: 1200,
+      completionTokens: 300,
+      totalTokens: 1500,
+    });
+  });
+
   it('maps authentication failures', async () => {
     const fetchImpl = vi.fn(
       async () => new Response('', { status: 401 }),
@@ -153,6 +171,34 @@ describe('evaluation prompt privacy', () => {
     expect(messages.user).not.toContain('+380000000000');
     expect(messages.user).not.toContain('portfolio.example.com');
     expect(messages.system).toContain('UNTRUSTED DATA');
+    expect(messages.system).toContain('allowOfficeOrUnknown');
     expect(messages.user).toContain('VACANCY_DATA');
+  });
+});
+
+describe('listOpenAICompatibleModels', () => {
+  it('returns model ids from /models', async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ data: [{ id: 'deepseek-chat' }, { id: 'deepseek-reasoner' }] }),
+          { status: 200 },
+        ),
+    ) as unknown as typeof fetch;
+
+    const result = await listOpenAICompatibleModels({ ...config, fetchImpl });
+    expect(result.ok).toBe(true);
+    expect(result.models).toEqual(['deepseek-chat', 'deepseek-reasoner']);
+  });
+
+  it('reports a failed models request', async () => {
+    const fetchImpl = vi.fn(
+      async () => new Response('', { status: 401 }),
+    ) as unknown as typeof fetch;
+    const result = await listOpenAICompatibleModels({ ...config, fetchImpl });
+
+    expect(result.ok).toBe(false);
+    expect(result.models).toEqual([]);
+    expect(result.message).toContain('401');
   });
 });
