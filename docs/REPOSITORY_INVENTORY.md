@@ -89,7 +89,7 @@
 | Риск | Влияние | План |
 | --- | --- | --- |
 | Нет Windows-машины и CI | нельзя подтвердить Phase 3/9 на Windows | подготовить GitHub Actions (windows-latest) в Phase 1/3 |
-| Intel Mac + Camoufox | возможна недоступность сборки под x86_64 | проверить `npx camoufox list` в Phase 3, иметь fallback BrowserProvider (Playwright Firefox) |
+| Intel Mac + Camoufox | сборка под x86_64 проверена в Phase 3 (v158.0.1-beta.41), запуск и file upload работают | fallback BrowserProvider остаётся на случай несовместимости |
 | Node 24 локально, спецификация говорит «22.15+» | совместимо (это минимум), но версии выше не тестировались авторами Camoufox | зафиксировать engines `>=22.15 <25` и проверить запуск |
 | TypeScript 7 уже latest | несовместимость с частью экосистемы | пин `typescript@5.9.3`, апгрейд отдельным решением |
 | `.idea/` в рабочем каталоге | шум в `git status` | уже в `.gitignore`, не трогаем |
