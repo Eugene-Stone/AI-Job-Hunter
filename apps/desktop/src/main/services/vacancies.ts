@@ -52,6 +52,7 @@ function reasonFromRecord(
     title: string;
     company: string | null;
     applicationAvailable: boolean | null;
+    rejectionReason: string | null;
     status: string;
   },
   evaluation: JobEvaluationRecord | undefined,
@@ -59,6 +60,7 @@ function reasonFromRecord(
   profile: CandidateProfile,
 ): string | null {
   if (row.status !== 'REJECTED') return null;
+  if (row.rejectionReason?.trim()) return row.rejectionReason.trim();
   return buildRejectionReason({
     hardExclusions: hardExclusionsFor(row.title, row.company, profile),
     reviewReason: review?.reasonText ?? null,
