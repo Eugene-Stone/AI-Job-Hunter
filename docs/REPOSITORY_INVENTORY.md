@@ -61,7 +61,8 @@
 | `eslint` | 10.16.0 | — |
 | `zod` | 4.6.7 | — |
 | `drizzle-orm` / `drizzle-kit` | 0.45.4 / 0.31.11 | — |
-| `better-sqlite3` | 13.2.0 | нативный модуль, требует rebuild под Electron |
+| `better-sqlite3` | 13.2.0 | нативный модуль, требует rebuild под Electron (отклонён в пользу libsql) |
+| `@libsql/client` | 0.18.0 | N-API-драйвер SQLite, готовые бинарники macOS/Windows, rebuild не нужен |
 | `camoufox` | 0.5.9 | Node >= 22.15; peer `playwright-core` **< 1.63** |
 | `playwright-core` | 1.62.1 | максимальная совместимая с camoufox 0.5.9 |
 
@@ -78,8 +79,8 @@
    прямо запрещает использовать маскировку для обхода защит. Решение: используем только
    совместимость/устойчивость, отключаем `geoip`, прокси, `fingerprint_preset`,
    смену `os`, `humanize`; фиксируем это в коде и в DECISIONS.
-5. Нативный `better-sqlite3` под Electron требует пересборки ABI; при pnpm нужен
-   `node-linker=hoisted` либо явная настройка `onlyBuiltDependencies`.
+5. Нативный `better-sqlite3` под Electron требует пересборки ABI; поэтому выбран
+   `@libsql/client` (N-API): один бинарник для Node и Electron, готовые сборки под macOS/Windows.
 6. Локальная машина — Intel Mac. Бинарник Camoufox под macOS x86_64 существует не во всех
    сборках; это нужно проверить в Phase 3 (`npx camoufox list`). Риск зафиксирован.
 

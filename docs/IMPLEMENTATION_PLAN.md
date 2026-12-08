@@ -4,7 +4,7 @@
 следующие задачи. Архитектурные решения — в `docs/DECISIONS.md`, инвентаризация окружения —
 в `docs/REPOSITORY_INVENTORY.md`.
 
-**Текущий статус:** Phase 0 завершена, ожидается подтверждение перед Phase 1.
+**Текущий статус:** Phase 1 завершена на macOS, ожидается подтверждение перед Phase 2.
 **Последнее обновление:** 2026-12-08.
 
 ## 0. Принципы работы
@@ -74,33 +74,52 @@ ai-job-hunter/
 
 ## 3. Phase 1 — Фундамент приложения
 
-**Цель:** запускаемое приложение на macOS, инициализированная БД, renderer и main общаются
-только через одобренный IPC.
+**Статус:** завершена на macOS (2026-12-08).
 
-Задачи:
-1. `apps/desktop`: `package.json`, `electron.vite.config.ts`, три entry (main, preload, renderer).
-2. Корневые скрипты: `dev`, `build`, `typecheck`, `lint`, `format`, `test`.
+Реализовано:
+- монорепозиторий pnpm (hoisted), Electron 45.6.1 + React 19 + TypeScript 5.9.3, electron-vite;
+- безопасное окно (contextIsolation, sandbox, без Node в renderer), запрет навигации и новых окон,
+  deny всех permission-запросов, CSP-мета: строгая в prod, dev-совместимая в dev;
+- типизированный IPC (`app:get-info`, `db:get-health`, `dashboard:get-summary`), Zod-валидация
+  ответов, единый `{ ok, data | error }`, ошибки без stack trace в renderer;
+- `packages/domain`: статусы job/application/review и явные машины переходов;
+  жёсткие исключения (`military-defense` включено по умолчанию);
+- `packages/database`: схема v1 (10 таблиц), SQL-миграция `0000`, миграции инлайнятся в бандл,
+  драйвер `@libsql/client` (N-API, без rebuild);
+- app shell: боковая навигация, 7 разделов с честными пустыми состояниями, темы
+  (система/светлая/тёмная), русский интерфейс через единый словарь;
+- dashboard показывает реальные данные из БД через IPC (проверено smoke-тестом);
+- single instance lock, порт dev-сервера 5273 с fallback, каталог данных в `userData`;
+- CI-каркас (macOS + Windows): lint, format, typecheck, test, build.
+
+Проверки (все зелёные): `format:check`, `lint`, `typecheck`, `test` (27 тестов), `build`,
+`smoke` (приложение запускается, применяет миграцию, renderer получает данные по IPC,
+БД закрывается при выходе).
+
+Задачи (выполнены):
+1. `apps/desktop`: `package.json`, `electron.vite.config.mts`, три entry (main, preload, renderer).
+2. Корневые скрипты: `dev`, `build`, `typecheck`, `lint`, `format`, `test`, `smoke`.
 3. ESLint (flat config) + Prettier + `.editorconfig`; strict TypeScript, path-алиасы.
 4. Безопасное окно: contextIsolation, sandbox, запрет nodeIntegration, CSP, блокировка
    `will-navigate`/`setWindowOpenHandler` для внешних URL.
-5. Типизированный IPC-контракт: `app:getVersion`, `app:getStatus`, `db:health` — Zod на входе
-   и выходе, единый `{ ok, data | error }`.
-6. App shell: боковая навигация (Dashboard, Sources, Vacancies, Review, Applications,
-   Profile, Settings), тёмная/светлая тема, пустые состояния.
-7. `packages/domain`: базовые enum/схемы (job status, application status, review status).
+5. Типизированный IPC-контракт с Zod и единым `{ ok, data | error }`.
+6. App shell: боковая навигация (Обзор, Источники, Вакансии, Ручной разбор, Отклики,
+   Профиль, Настройки), тёмная/светлая тема, пустые состояния.
+7. `packages/domain`: enum/схемы статусов, машины переходов, жёсткие исключения.
 8. `packages/database`: Drizzle-схема v1 (sources, jobs, job_evaluations, applications,
-   review_items, candidate_profile, app_settings, scan_runs, tasks), миграция `0000`, открытие
-   БД в `userData/data/app.db`, WAL, `foreign_keys`.
-9. Тесты: миграции на чистом файле, запрещённые переходы состояний, доступность IPC-контракта.
-10. CI-каркас GitHub Actions: `macos-latest` + `windows-latest`, install → lint → typecheck →
-    test → build.
+   review_items, candidate_profile, app_settings, secrets, scan_runs, tasks), миграция `0000`,
+   открытие БД в `userData/data/app.db`, `foreign_keys`, `busy_timeout`.
+9. Тесты: миграции на чистом файле и идемпотентность, ограничения БД, запрещённые переходы
+   состояний, жёсткие исключения, доступность IPC-контракта и навигация в UI.
+10. CI-каркас GitHub Actions: `macos-latest` + `windows-latest`, install → lint → format →
+    typecheck → test → build.
 
 **Acceptance:** `pnpm dev` открывает окно; БД создаётся при первом старте; renderer не имеет
 доступа к Node; `pnpm lint/typecheck/test/build` зелёные; миграция применяется повторно
-идемпотентно.
+идемпотентно. — **выполнено** (проверено `pnpm smoke` и тестами).
 
-**Оценка:** 1 крупный шаг. Риск: нативная сборка `better-sqlite3` под Electron — проверить
-сразу, до написания UI.
+**Оценка:** 1 крупный шаг. Риск: нативный драйвер БД в Electron — проверяется сразу, до
+написания UI (выбран N-API libsql, rebuild не требуется).
 
 ## 4. Phase 2 — Настройки и профиль
 
@@ -109,7 +128,9 @@ ai-job-hunter/
 2. Seed 13 стартовых URL (11 валидных + 2 черновика Work.ua с пометкой «требуется точный URL»),
    идемпотентно, только при пустой таблице.
 3. Редактор профиля кандидата (все поля из раздела 5.1), валидация, без автозаполнения
-   чувствительных данных.
+   чувствительных данных. Отдельный блок «Жёсткие исключения»: встроенное правило
+   `military-defense` включено по умолчанию, список терминов редактируется, отключение —
+   только с предупреждением.
 4. CV: file picker, проверка PDF (расширение + MIME/сигнатура), копирование в `userData/files/cv`,
    отображение метаданных, замена/удаление, недоступность файла.
 5. Cover letter: редактор, preview, хэш версии; один текст на все отклики.
@@ -151,8 +172,12 @@ CV и cover letter обновляются и валидируются.
 
 ## 7. Phase 5 — AI-оценка
 
-1. `AIProvider` + `DeepSeekProvider`, настройки, таймауты, ретраи, отмена.
-2. Промпт v1: системные правила, защита от prompt injection, только необходимые поля профиля.
+1. `AIProvider` + универсальный OpenAI-совместимый клиент, настройки (base URL, ключ, модель,
+   пресет Flash), таймауты, ретраи, отмена.
+2. Жёсткие исключения: детерминированная проверка названия/описания/требований до LLM;
+   совпадение → `REJECT` и запрет отклика независимо от score. Правило `military-defense`
+   включено по умолчанию.
+3. Промпт v1: системные правила, защита от prompt injection, только необходимые поля профиля.
 3. Zod-схема `VacancyDecision`, жесткая валидация, обработка мусорного JSON.
 4. Правила и пороги поверх LLM (score, confidence, обязательные требования, исключения),
    консервативные дефолты, настраиваемые.
@@ -229,7 +254,8 @@ git status --short
 
 ## 14. Текущий статус и следующий шаг
 
-- **Сделано:** Phase 0 полностью.
-- **Блокеры:** нет блокирующих Phase 1; есть открытые вопросы по данным (см. `docs/BLOCKERS.md`),
-  которые понадобятся начиная с Phase 2 (2 URL Work.ua) и Phase 3 (Windows/Camoufox).
-- **Далее:** после подтверждения — Phase 1 (фундамент, БД, IPC, app shell).
+- **Сделано:** Phase 0; Phase 1 на macOS (фундамент, IPC, БД, app shell, CI-каркас).
+- **Блокеры:** нет блокирующих Phase 2. Открытые вопросы: B-8 (DefTech при жёстком исключении
+  военной тематики), B-7 (лицензия/публичность).
+- **Далее:** Phase 2 — источники (13 URL), профиль, CV, cover letter, настройки AI/браузера
+  и лимитов.
