@@ -70,6 +70,9 @@ function VacancyRow({
           {item.sourceName ? ` · ${item.sourceName}` : ''}
           {item.location ? ` · ${item.location}` : ''}
         </span>
+        {item.rejectionReason ? (
+          <span className="vacancy-row__reason">{item.rejectionReason}</span>
+        ) : null}
       </span>
       <span className="vacancy-row__side">
         <span className="vacancy-row__salary">{formatSalary(item)}</span>
@@ -692,6 +695,12 @@ export function VacanciesPage(): ReactElement {
                 <span className="adapter-tag">{selected.workFormat}</span>
               ) : null}
             </div>
+
+            {selected.rejectionReason ? (
+              <div className="status-line status-line--error" style={{ marginTop: 10 }}>
+                {selected.rejectionReason}
+              </div>
+            ) : null}
 
             <dl className="details-list">
               <div className="details-list__row">

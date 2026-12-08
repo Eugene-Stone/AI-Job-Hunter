@@ -105,3 +105,23 @@ export async function resetAiFailureReviews(db: AppDb): Promise<number> {
 
   return ids.length;
 }
+
+/** Последняя оценка для каждого jobId — без N+1 запросов. */
+export async function listLatestEvaluations(
+  db: AppDb,
+  jobIds: readonly string[],
+): Promise<Map<string, JobEvaluationRecord>> {
+  if (jobIds.length === 0) return new Map();
+
+  const rows = await db
+    .select()
+    .from(jobEvaluations)
+    .where(inArray(jobEvaluations.jobId, [...jobIds]))
+    .orderBy(desc(jobEvaluations.evaluatedAt));
+
+  const latest = new Map<string, JobEvaluationRecord>();
+  for (const row of rows) {
+    if (!latest.has(row.jobId)) latest.set(row.jobId, row);
+  }
+  return latest;
+}

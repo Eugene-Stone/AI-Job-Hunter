@@ -1,13 +1,72 @@
 import { shell } from 'electron';
-import { clearJobHistory, getJob, listJobs } from '@ai-job-hunter/database';
+import {
+  buildRejectionReason,
+  findExclusionMatches,
+  type CandidateProfile,
+} from '@ai-job-hunter/domain';
+import {
+  clearJobHistory,
+  getJob,
+  getReviewItemByJob,
+  listJobs,
+  listLatestEvaluations,
+  listReviewItemsForJobs,
+  type JobEvaluationRecord,
+  type ReviewItemRecord,
+} from '@ai-job-hunter/database';
 import type { JobDetail, VacancyListInput, VacancyListResult } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { resetAvailabilityStatus } from './availability';
 import { getEvaluationForJob, resetEvaluationStatus } from './evaluation';
 import { getDatabase } from './database';
+import { getProfile } from './profile';
 
 function iso(value: Date | null | undefined): string | null {
   return value ? value.toISOString() : null;
+}
+
+function parseStringArray(value: string | null): string[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function hardExclusionsFor(
+  title: string,
+  company: string | null,
+  profile: CandidateProfile,
+): Array<{ label: string; terms: string[] }> {
+  return findExclusionMatches(`${title}\n${company ?? ''}`, profile.exclusions)
+    .filter((match) => match.hard)
+    .map((match) => ({ label: match.label, terms: match.matchedTerms }));
+}
+
+function reasonFromRecord(
+  row: {
+    title: string;
+    company: string | null;
+    applicationAvailable: boolean | null;
+    status: string;
+  },
+  evaluation: JobEvaluationRecord | undefined,
+  review: ReviewItemRecord | undefined,
+  profile: CandidateProfile,
+): string | null {
+  if (row.status !== 'REJECTED') return null;
+  return buildRejectionReason({
+    hardExclusions: hardExclusionsFor(row.title, row.company, profile),
+    reviewReason: review?.reasonText ?? null,
+    evaluationCategory: (evaluation?.category as 'MATCH' | 'REVIEW' | 'REJECT' | undefined) ?? null,
+    evaluationReasons: parseStringArray(evaluation?.reasonsJson ?? null),
+    evaluationHardExclusions: parseStringArray(evaluation?.hardExclusionsJson ?? null),
+    applicationAvailable: row.applicationAvailable,
+  });
 }
 
 function parseRequirements(value: string | null): string[] {
@@ -30,6 +89,16 @@ export async function listVacancies(input: VacancyListInput): Promise<VacancyLis
     ...(input.sourceId ? { sourceId: input.sourceId } : {}),
     ...(input.status ? { statuses: [input.status] } : {}),
   });
+
+  const rejectedIds = items.filter((row) => row.status === 'REJECTED').map((row) => row.id);
+  const [evaluations, reviews, profile] =
+    rejectedIds.length > 0
+      ? await Promise.all([
+          listLatestEvaluations(getDatabase().db, rejectedIds),
+          listReviewItemsForJobs(getDatabase().db, rejectedIds),
+          getProfile(),
+        ])
+      : [new Map(), new Map(), null];
 
   return {
     total,
@@ -54,6 +123,9 @@ export async function listVacancies(input: VacancyListInput): Promise<VacancyLis
       canonicalUrl: row.canonicalUrl,
       externalId: row.externalId,
       discoveredAt: row.discoveredAt.toISOString(),
+      rejectionReason: profile
+        ? reasonFromRecord(row, evaluations.get(row.id), reviews.get(row.id), profile)
+        : null,
     })),
   };
 }
@@ -63,6 +135,21 @@ export async function getVacancy(id: string): Promise<JobDetail> {
   if (!row) {
     throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
   }
+
+  const evaluation = await getEvaluationForJob(row.id);
+  const profile = await getProfile();
+  const review = await getReviewItemByJob(getDatabase().db, row.id);
+  const reason =
+    row.status === 'REJECTED'
+      ? buildRejectionReason({
+          hardExclusions: hardExclusionsFor(row.title, row.company, profile),
+          reviewReason: review?.reasonText ?? null,
+          evaluationCategory: evaluation?.category ?? null,
+          evaluationReasons: evaluation?.reasons ?? [],
+          evaluationHardExclusions: evaluation?.hardExclusions ?? [],
+          applicationAvailable: row.applicationAvailable,
+        })
+      : null;
 
   return {
     id: row.id,
@@ -86,7 +173,8 @@ export async function getVacancy(id: string): Promise<JobDetail> {
     publishedAt: iso(row.publishedAt),
     requirements: parseRequirements(row.requirementsJson),
     duplicateOfId: row.duplicateOfId,
-    evaluation: await getEvaluationForJob(row.id),
+    evaluation,
+    rejectionReason: reason,
   };
 }
 

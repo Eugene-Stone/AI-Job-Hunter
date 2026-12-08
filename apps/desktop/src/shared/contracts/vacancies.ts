@@ -19,6 +19,7 @@ export const jobListItemSchema = z.object({
   canonicalUrl: z.string(),
   externalId: z.string().nullable(),
   discoveredAt: z.string(),
+  rejectionReason: z.string().nullable().default(null),
 });
 
 export type JobListItem = z.infer<typeof jobListItemSchema>;

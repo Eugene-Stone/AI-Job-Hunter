@@ -1130,6 +1130,17 @@ select.input {
   white-space: nowrap;
 }
 
+.vacancy-row__reason {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .vacancy-row__side {
   display: flex;
   align-items: center;

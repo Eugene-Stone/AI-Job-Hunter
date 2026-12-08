@@ -140,3 +140,23 @@ export async function updateReviewItem(
     .returning();
   return rows[0];
 }
+
+/** Последняя запись разбора для каждого jobId — без N+1 запросов. */
+export async function listReviewItemsForJobs(
+  db: AppDb,
+  jobIds: readonly string[],
+): Promise<Map<string, ReviewItemRecord>> {
+  if (jobIds.length === 0) return new Map();
+
+  const rows = await db
+    .select()
+    .from(reviewItems)
+    .where(inArray(reviewItems.jobId, [...jobIds]))
+    .orderBy(desc(reviewItems.updatedAt));
+
+  const latest = new Map<string, ReviewItemRecord>();
+  for (const row of rows) {
+    if (!latest.has(row.jobId)) latest.set(row.jobId, row);
+  }
+  return latest;
+}
