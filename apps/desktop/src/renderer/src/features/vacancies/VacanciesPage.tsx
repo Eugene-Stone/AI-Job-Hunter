@@ -84,6 +84,7 @@ export function VacanciesPage(): ReactElement {
   const [items, setItems] = useState<JobListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [totalAll, setTotalAll] = useState(0);
+  const [available, setAvailable] = useState(0);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [sourceId, setSourceId] = useState('');
@@ -117,6 +118,7 @@ export function VacanciesPage(): ReactElement {
       setItems(result.items);
       setTotal(result.total);
       setTotalAll(result.totalAll);
+      setAvailable(result.available);
       setError('');
     } catch (caught) {
       setError(errorMessage(caught));
@@ -391,7 +393,10 @@ export function VacanciesPage(): ReactElement {
 
         <div className="toolbar" style={{ marginTop: 12 }}>
           <span className="muted-small">
-            {t('vacancies.availableCount')}: {total} / {totalAll}
+            {t('vacancies.availableCount')}: {available}
+            {' · '}
+            {t('vacancies.shownCount')}: {total} / {totalAll}
+            {totalAll > total ? ` (${t('vacancies.hiddenCount')}: ${totalAll - total})` : ''}
           </span>
           <div className="inline-actions">
             {availability?.running ? (
@@ -493,6 +498,16 @@ export function VacanciesPage(): ReactElement {
           {availability.currentJobTitle ? (
             <p className="muted-small" style={{ marginTop: 6 }}>
               {t('evaluation.current')}: {availability.currentJobTitle}
+            </p>
+          ) : null}
+
+          {!availability.running && availability.finishedAt ? (
+            <p className="muted-small" style={{ marginTop: 6 }}>
+              {t('availability.done')}: {availability.available}{' '}
+              {t('availability.available').toLowerCase()},{' '}
+              {availability.unavailable - availability.alreadyApplied}{' '}
+              {t('availability.unavailable').toLowerCase()}, {availability.alreadyApplied}{' '}
+              {t('availability.already').toLowerCase()}. {t('availability.hiddenNote')}
             </p>
           ) : null}
 

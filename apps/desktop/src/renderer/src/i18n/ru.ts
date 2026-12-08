@@ -139,6 +139,8 @@ export const ru = {
   'vacancies.companyMissing': 'Компания не указана',
   'vacancies.total': 'Всего',
   'vacancies.availableCount': 'Доступно для отклика',
+  'vacancies.shownCount': 'показано',
+  'vacancies.hiddenCount': 'скрыто',
   'salary.monthly': 'в месяц',
   'salary.hourly': 'в час',
   'salary.annual': 'в год',
@@ -159,6 +161,8 @@ export const ru = {
   'availability.already': 'Уже откликались',
   'availability.failed': 'Ошибок',
   'availability.stop': 'Остановить проверку',
+  'availability.done': 'Проверка завершена',
+  'availability.hiddenNote': 'Недоступные скрыты из списка; уже отправленные отклики остаются.',
   'availability.hint':
     'Открывает страницы вакансий в браузере и проверяет, показывает ли Djinni форму отклика.',
   'vacancies.clearHistory': 'Очистить историю',

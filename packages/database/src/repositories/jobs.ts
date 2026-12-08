@@ -1,5 +1,18 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { and, asc, count, desc, eq, inArray, isNull, like, ne, or, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  like,
+  ne,
+  notInArray,
+  or,
+  type SQL,
+} from 'drizzle-orm';
 import { assertJobTransition, type JobStatus } from '@ai-job-hunter/domain';
 import type { JobDetails } from '@ai-job-hunter/source-adapters';
 import type { AppDb } from '../client';
@@ -126,7 +139,7 @@ export interface JobListFilters {
   offset: number;
 }
 
-function listWhere(filters: JobListFilters, includeUnavailable: boolean): SQL | undefined {
+function baseWhere(filters: JobListFilters): SQL[] {
   const clauses: SQL[] = [];
 
   if (filters.sourceId) {
@@ -141,14 +154,31 @@ function listWhere(filters: JobListFilters, includeUnavailable: boolean): SQL | 
     if (search) clauses.push(search);
   }
 
-  if (!filters.statuses || filters.statuses.length === 0) {
+  return clauses;
+}
+
+interface ListWhereOptions {
+  includeUnavailable?: boolean;
+  includeRejected?: boolean;
+}
+
+function listWhere(filters: JobListFilters, options: ListWhereOptions = {}): SQL | undefined {
+  const clauses = baseWhere(filters);
+  const hasStatusFilter = Boolean(filters.statuses && filters.statuses.length > 0);
+
+  if (!hasStatusFilter && !options.includeRejected) {
     // Отклонённые по умолчанию не засоряют список; доступны через фильтр статуса.
     clauses.push(ne(jobs.status, 'REJECTED'));
   }
 
-  if (!includeUnavailable) {
-    // Недоступные для отклика вакансии не показываем; непроверенные оставляем.
-    const availability = or(isNull(jobs.applicationAvailable), eq(jobs.applicationAvailable, true));
+  if (!hasStatusFilter && !options.includeUnavailable) {
+    // Недоступные для отклика вакансии не показываем, но уже отправленные отклики
+    // остаются в списке как история; непроверенные тоже оставляем.
+    const availability = or(
+      inArray(jobs.status, ['APPLIED', 'APPLIED_MANUALLY']),
+      isNull(jobs.applicationAvailable),
+      eq(jobs.applicationAvailable, true),
+    );
     if (availability) clauses.push(availability);
   }
 
@@ -199,9 +229,20 @@ export interface JobListRow {
 export async function listJobs(
   db: AppDb,
   filters: JobListFilters,
-): Promise<{ items: JobListRow[]; total: number; totalAll: number }> {
-  const where = listWhere(filters, false);
-  const whereAll = listWhere(filters, true);
+): Promise<{
+  items: JobListRow[];
+  total: number;
+  totalAll: number;
+  available: number;
+}> {
+  const where = listWhere(filters);
+  const whereAll = listWhere(filters, { includeUnavailable: true, includeRejected: true });
+
+  const availableClauses = [
+    ...baseWhere(filters),
+    notInArray(jobs.status, ['APPLIED', 'APPLIED_MANUALLY', 'REJECTED']),
+    eq(jobs.applicationAvailable, true),
+  ];
 
   const items = await db
     .select(LIST_COLUMNS)
@@ -212,15 +253,20 @@ export async function listJobs(
     .limit(filters.limit)
     .offset(filters.offset);
 
-  const [totalRows, allRows] = await Promise.all([
+  const [totalRows, allRows, availableRows] = await Promise.all([
     db.select({ value: count() }).from(jobs).where(where),
     db.select({ value: count() }).from(jobs).where(whereAll),
+    db
+      .select({ value: count() })
+      .from(jobs)
+      .where(and(...availableClauses)),
   ]);
 
   return {
     items,
     total: totalRows[0]?.value ?? 0,
     totalAll: allRows[0]?.value ?? 0,
+    available: availableRows[0]?.value ?? 0,
   };
 }
 
@@ -287,16 +333,18 @@ export async function markJobAppliedExternally(db: AppDb, id: string): Promise<v
 export async function listJobsForAvailabilityCheck(
   db: AppDb,
   limit: number,
+  options: { includeChecked?: boolean } = {},
 ): Promise<Array<typeof jobs.$inferSelect>> {
+  const conditions = [inArray(jobs.status, ['DISCOVERED', 'MATCH', 'REVIEW'])];
+
+  if (!options.includeChecked) {
+    conditions.push(isNull(jobs.applicationAvailable));
+  }
+
   return db
     .select()
     .from(jobs)
-    .where(
-      and(
-        isNull(jobs.applicationAvailable),
-        inArray(jobs.status, ['DISCOVERED', 'MATCH', 'REVIEW', 'REJECTED']),
-      ),
-    )
+    .where(and(...conditions))
     .orderBy(asc(jobs.discoveredAt))
     .limit(limit);
 }

@@ -22,7 +22,7 @@ function parseRequirements(value: string | null): string[] {
 }
 
 export async function listVacancies(input: VacancyListInput): Promise<VacancyListResult> {
-  const { items, total, totalAll } = await listJobs(getDatabase().db, {
+  const { items, total, totalAll, available } = await listJobs(getDatabase().db, {
     limit: input.limit,
     offset: input.offset,
     ...(input.search ? { search: input.search } : {}),
@@ -33,6 +33,7 @@ export async function listVacancies(input: VacancyListInput): Promise<VacancyLis
   return {
     total,
     totalAll,
+    available,
     items: items.map((row) => ({
       id: row.id,
       sourceId: row.sourceId,

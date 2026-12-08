@@ -85,7 +85,11 @@ export async function startAvailabilityCheck(limit?: number): Promise<Availabili
     throw new HandlerError('UNAVAILABLE', 'Проверка доступности уже выполняется');
   }
 
-  const jobs = await listJobsForAvailabilityCheck(getDatabase().db, Math.min(limit ?? 200, 500));
+  // Кнопка «Проверить отклики» — это явная перепроверка: заново смотрим и уже
+  // проверенные вакансии, чтобы применить актуальные правила доступности.
+  const jobs = await listJobsForAvailabilityCheck(getDatabase().db, Math.min(limit ?? 200, 500), {
+    includeChecked: true,
+  });
 
   if (jobs.length === 0) {
     throw new HandlerError('NOT_FOUND', 'Нет непроверенных вакансий');
