@@ -25,6 +25,11 @@ describe.skipIf(!enabled)('Camoufox integration', () => {
       expect(provider.isRunning()).toBe(true);
 
       await provider.openPage('https://example.com/');
+      expect(provider.getPageCount()).toBe(1);
+
+      await provider.openPage('https://example.org/');
+      expect(provider.getPageCount()).toBe(1);
+
       await provider.close();
       expect(provider.isRunning()).toBe(false);
     } finally {

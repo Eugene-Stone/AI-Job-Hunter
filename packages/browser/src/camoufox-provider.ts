@@ -98,7 +98,16 @@ export class CamoufoxProvider implements BrowserProvider {
       throw new BrowserError('LAUNCH_FAILED', 'Браузер не запущен');
     }
 
-    const page = await context.newPage();
+    // Persistent context от Camoufox уже содержит стартовую пустую страницу.
+    // Переиспользуем её, иначе Firefox показывает второе окно на каждый open.
+    const pages = context.pages();
+    const page = pages[0] ?? (await context.newPage());
+
+    for (const extra of pages.slice(1)) {
+      if (extra.url() === 'about:blank') {
+        await extra.close().catch(() => undefined);
+      }
+    }
 
     try {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: NAVIGATION_TIMEOUT_MS });
@@ -128,5 +137,10 @@ export class CamoufoxProvider implements BrowserProvider {
 
   isRunning(): boolean {
     return this.context !== null;
+  }
+
+  /** Для диагностики и интеграционных тестов: сколько страниц открыто в одном окне. */
+  getPageCount(): number {
+    return this.context?.pages().length ?? 0;
   }
 }
