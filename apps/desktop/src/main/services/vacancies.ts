@@ -1,5 +1,5 @@
 import { shell } from 'electron';
-import { getJob, listJobs } from '@ai-job-hunter/database';
+import { clearJobHistory, getJob, listJobs } from '@ai-job-hunter/database';
 import type { JobDetail, VacancyListInput, VacancyListResult } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { getEvaluationForJob } from './evaluation';
@@ -101,4 +101,11 @@ export async function openVacancy(id: string): Promise<{ opened: boolean; messag
       message: error instanceof Error ? error.message : 'Не удалось открыть ссылку',
     };
   }
+}
+
+export async function clearVacancyHistory(): Promise<{
+  jobsDeleted: number;
+  scanRunsDeleted: number;
+}> {
+  return clearJobHistory(getDatabase().db);
 }

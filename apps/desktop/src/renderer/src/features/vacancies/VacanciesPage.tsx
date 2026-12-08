@@ -90,6 +90,7 @@ export function VacanciesPage(): ReactElement {
 
   const [selected, setSelected] = useState<JobDetail | null>(null);
   const [detailError, setDetailError] = useState('');
+  const [message, setMessage] = useState('');
   const [evaluating, setEvaluating] = useState(false);
   const [analysisBusy, setAnalysisBusy] = useState(false);
   const [analysisMessage, setAnalysisMessage] = useState('');
@@ -300,12 +301,29 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
+  const clearHistory = async (): Promise<void> => {
+    if (!window.confirm(t('vacancies.clearConfirm'))) return;
+    setError('');
+    try {
+      const result = await unwrap(window.api.vacancies.clearHistory());
+      setItems([]);
+      setTotal(0);
+      setSelected(null);
+      setEvalRun(null);
+      setAvailability(null);
+      setMessage(`${t('vacancies.cleared')} (${result.jobsDeleted})`);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  };
+
   const hasFilters = Boolean(search.trim() || status || sourceId);
 
   return (
     <div className="page-stack">
       <PageHeader title={t('vacancies.title')} subtitle={t('vacancies.subtitle')} />
 
+      {message ? <div className="status-line status-line--success">{message}</div> : null}
       {error ? <div className="status-line status-line--error">{error}</div> : null}
       {detailError ? <div className="status-line status-line--error">{detailError}</div> : null}
 
@@ -380,6 +398,13 @@ export function VacanciesPage(): ReactElement {
             )}
             <button type="button" className="button button--small" onClick={() => void reload()}>
               {t('vacancies.refresh')}
+            </button>
+            <button
+              type="button"
+              className="button button--small button--danger"
+              onClick={() => void clearHistory()}
+            >
+              {t('vacancies.clearHistory')}
             </button>
           </div>
         </div>

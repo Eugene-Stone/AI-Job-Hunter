@@ -84,6 +84,7 @@ const api: DesktopApi = {
     list: (filters) => ipcRenderer.invoke(IPC_CHANNELS.vacanciesList, filters),
     get: (id) => ipcRenderer.invoke(IPC_CHANNELS.vacanciesGet, { id }),
     open: (id) => ipcRenderer.invoke(IPC_CHANNELS.vacanciesOpen, { id }),
+    clearHistory: () => ipcRenderer.invoke(IPC_CHANNELS.vacanciesClear),
   },
 };
 

@@ -46,6 +46,7 @@ import {
   vacancyIdSchema,
   vacancyListInputSchema,
   vacancyListResultSchema,
+  vacancyClearResultSchema,
   vacancyOpenResultSchema,
   type IpcErrorCode,
   type IpcResult,
@@ -105,7 +106,7 @@ import {
   removeSource,
   testSourceUrl,
 } from './services/sources';
-import { getVacancy, listVacancies, openVacancy } from './services/vacancies';
+import { clearVacancyHistory, getVacancy, listVacancies, openVacancy } from './services/vacancies';
 
 function failure<T>(code: IpcErrorCode, message: string): IpcResult<T> {
   return { ok: false, error: { code, message } };
@@ -250,6 +251,7 @@ export function registerIpcHandlers(): void {
   expose(IPC_CHANNELS.vacanciesOpen, vacancyIdSchema, vacancyOpenResultSchema, (input) =>
     openVacancy(input.id),
   );
+  expose(IPC_CHANNELS.vacanciesClear, noInput, vacancyClearResultSchema, clearVacancyHistory);
 
   expose(
     IPC_CHANNELS.settingsEvaluationGet,

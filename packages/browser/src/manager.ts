@@ -20,6 +20,7 @@ function messageOf(error: unknown): string {
 export class BrowserManager {
   private phase: BrowserPhase = 'not-installed';
   private lastError: string | null = null;
+  private headlessMode: boolean | null = null;
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
@@ -101,6 +102,13 @@ export class BrowserManager {
 
       await mkdir(this.profilePath, { recursive: true, mode: 0o700 });
 
+      // Если браузер запущен в headless (например, после проверки доступности),
+      // а пользователю нужно окно — перезапускаем в видимом режиме.
+      if (this.provider.isRunning() && this.headlessMode !== options.headless) {
+        await this.provider.close();
+        this.headlessMode = null;
+      }
+
       if (!this.provider.isRunning()) {
         this.phase = 'starting';
         this.lastError = null;
@@ -110,6 +118,7 @@ export class BrowserManager {
             profilePath: this.profilePath,
             headless: options.headless,
           });
+          this.headlessMode = options.headless;
         } catch (error) {
           this.phase = 'error';
           this.lastError = messageOf(error);
@@ -151,6 +160,11 @@ export class BrowserManager {
 
       await mkdir(this.profilePath, { recursive: true, mode: 0o700 });
 
+      if (this.provider.isRunning() && this.headlessMode !== options.headless) {
+        await this.provider.close();
+        this.headlessMode = null;
+      }
+
       if (!this.provider.isRunning()) {
         this.phase = 'starting';
         this.lastError = null;
@@ -160,6 +174,7 @@ export class BrowserManager {
             profilePath: this.profilePath,
             headless: options.headless,
           });
+          this.headlessMode = options.headless;
         } catch (error) {
           this.phase = 'error';
           this.lastError = messageOf(error);
@@ -190,6 +205,7 @@ export class BrowserManager {
     return this.enqueue(async () => {
       try {
         await this.provider.close();
+        this.headlessMode = null;
         this.phase = 'ready';
         this.lastError = null;
       } catch (error) {

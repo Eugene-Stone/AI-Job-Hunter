@@ -58,6 +58,10 @@ export async function closeBrowser(): Promise<BrowserStatus> {
   return getBrowserManager().close();
 }
 
+export function isBrowserRunning(): boolean {
+  return manager?.isRunning() ?? false;
+}
+
 /** Вызывается при выходе: закрывает Firefox и освобождает профиль. */
 export async function closeBrowserOnQuit(): Promise<void> {
   if (manager?.isRunning()) {

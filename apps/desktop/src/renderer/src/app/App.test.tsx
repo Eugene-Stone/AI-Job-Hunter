@@ -148,6 +148,7 @@ function installApi(): void {
         list: vi.fn(() => ok({ items: [], total: 0 })),
         get: vi.fn(),
         open: vi.fn(),
+        clearHistory: vi.fn(),
       },
       availability: {
         start: vi.fn(),

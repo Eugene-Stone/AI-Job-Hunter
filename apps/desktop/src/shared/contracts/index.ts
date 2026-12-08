@@ -17,6 +17,7 @@ import type {
 import type {
   AvailabilityStatus,
   Evaluation,
+  VacancyClearResult,
   EvaluationRunStatus,
   JobDetail,
   ScanStatus,
@@ -94,6 +95,7 @@ export interface DesktopApi {
     list(filters: VacancyListInput): Promise<IpcResult<VacancyListResult>>;
     get(id: string): Promise<IpcResult<JobDetail>>;
     open(id: string): Promise<IpcResult<{ opened: boolean; message?: string }>>;
+    clearHistory(): Promise<IpcResult<VacancyClearResult>>;
   };
   availability: {
     start(limit?: number): Promise<IpcResult<AvailabilityStatus>>;

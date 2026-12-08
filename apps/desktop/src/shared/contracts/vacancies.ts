@@ -141,3 +141,10 @@ export const availabilityStatusSchema = z.object({
 });
 
 export type AvailabilityStatus = z.infer<typeof availabilityStatusSchema>;
+
+export const vacancyClearResultSchema = z.object({
+  jobsDeleted: z.number().int().nonnegative(),
+  scanRunsDeleted: z.number().int().nonnegative(),
+});
+
+export type VacancyClearResult = z.infer<typeof vacancyClearResultSchema>;

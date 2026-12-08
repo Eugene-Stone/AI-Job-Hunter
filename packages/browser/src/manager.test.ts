@@ -15,6 +15,7 @@ class FakeProvider implements BrowserProvider {
   installed = false;
   running = false;
   launchCount = 0;
+  lastHeadless: boolean | null = null;
   pages: string[] = [];
   failLaunch = false;
   failNavigation = false;
@@ -32,8 +33,9 @@ class FakeProvider implements BrowserProvider {
     return this.getInstallation();
   }
 
-  async launch(_options: LaunchOptions & { profilePath: string }): Promise<void> {
+  async launch(options: LaunchOptions & { profilePath: string }): Promise<void> {
     this.launchCount += 1;
+    this.lastHeadless = options.headless;
     if (this.failLaunch) throw new BrowserError('LAUNCH_FAILED', 'launch failed');
     this.running = true;
   }
@@ -118,6 +120,16 @@ describe('BrowserManager', () => {
 
     expect(provider.launchCount).toBe(1);
     expect(provider.pages).toHaveLength(2);
+  });
+
+  it('relaunches when switching between headless and headed mode', async () => {
+    await manager.install();
+
+    await manager.open('https://a.example/', { headless: true });
+    await manager.open('https://b.example/', { headless: false });
+
+    expect(provider.launchCount).toBe(2);
+    expect(provider.lastHeadless).toBe(false);
   });
 
   it('reports a launch error', async () => {

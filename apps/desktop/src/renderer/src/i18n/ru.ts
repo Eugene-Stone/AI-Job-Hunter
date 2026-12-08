@@ -154,6 +154,10 @@ export const ru = {
   'availability.stop': 'Остановить проверку',
   'availability.hint':
     'Открывает страницы вакансий в браузере и проверяет, показывает ли Djinni форму отклика.',
+  'vacancies.clearHistory': 'Очистить историю',
+  'vacancies.clearConfirm':
+    'Удалить все найденные вакансии, оценки и историю разбора? Источники, профиль и настройки останутся.',
+  'vacancies.cleared': 'История вакансий очищена',
   'vacancies.formAdded': 'Результат добавлен в ручной разбор',
   'vacancies.evaluating': 'Оценка…',
   'vacancies.evaluatePending': 'Оценить новые',

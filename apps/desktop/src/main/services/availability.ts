@@ -8,7 +8,7 @@ import type { AvailabilityStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
-import { readBrowserPage } from './browser';
+import { closeBrowser, isBrowserRunning, readBrowserPage } from './browser';
 
 function idleStatus(): AvailabilityStatus {
   return {
@@ -44,6 +44,8 @@ export async function startAvailabilityCheck(limit?: number): Promise<Availabili
     throw new HandlerError('NOT_FOUND', 'Нет непроверенных вакансий');
   }
 
+  const wasRunning = isBrowserRunning();
+
   controller = new AbortController();
   status = {
     ...idleStatus(),
@@ -55,6 +57,7 @@ export async function startAvailabilityCheck(limit?: number): Promise<Availabili
   void runChecks(
     jobs.map((job) => ({ id: job.id, title: job.title, url: job.canonicalUrl })),
     controller.signal,
+    wasRunning,
   );
 
   return getAvailabilityStatus();
@@ -63,6 +66,7 @@ export async function startAvailabilityCheck(limit?: number): Promise<Availabili
 async function runChecks(
   jobs: Array<{ id: string; title: string; url: string }>,
   signal: AbortSignal,
+  wasRunning: boolean,
 ): Promise<void> {
   for (const job of jobs) {
     if (signal.aborted) break;
@@ -101,6 +105,16 @@ async function runChecks(
   status.running = false;
   status.currentJobTitle = null;
   status.finishedAt = new Date().toISOString();
+
+  // Если браузер запускали только для проверки (headless) — закрываем его,
+  // чтобы следующее «Открыть в браузере» создало видимое окно.
+  if (!wasRunning) {
+    try {
+      await closeBrowser();
+    } catch {
+      // Закрытие не критично для результата проверки.
+    }
+  }
 }
 
 export async function stopAvailabilityCheck(): Promise<AvailabilityStatus> {
