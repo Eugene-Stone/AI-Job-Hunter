@@ -142,6 +142,8 @@ export function VacanciesPage(): ReactElement {
 
   const openDetail = async (id: string): Promise<void> => {
     setDetailError('');
+    setAnalysisMessage('');
+    setReadiness(null);
     try {
       setSelected(await unwrap(window.api.vacancies.get(id)));
     } catch (caught) {
