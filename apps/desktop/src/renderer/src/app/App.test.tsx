@@ -146,7 +146,7 @@ function installApi(): void {
         getStatus: vi.fn(() => ok(idleScan)),
       },
       vacancies: {
-        list: vi.fn(() => ok({ items: [], total: 0 })),
+        list: vi.fn(() => ok({ items: [], total: 0, totalAll: 0 })),
         get: vi.fn(),
         open: vi.fn(),
         clearHistory: vi.fn(),

@@ -83,6 +83,7 @@ export function VacanciesPage(): ReactElement {
   const [sources, setSources] = useState<SourceDto[]>([]);
   const [items, setItems] = useState<JobListItem[]>([]);
   const [total, setTotal] = useState(0);
+  const [totalAll, setTotalAll] = useState(0);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [sourceId, setSourceId] = useState('');
@@ -115,6 +116,7 @@ export function VacanciesPage(): ReactElement {
       const result = await unwrap(window.api.vacancies.list(filters));
       setItems(result.items);
       setTotal(result.total);
+      setTotalAll(result.totalAll);
       setError('');
     } catch (caught) {
       setError(errorMessage(caught));
@@ -389,7 +391,7 @@ export function VacanciesPage(): ReactElement {
 
         <div className="toolbar" style={{ marginTop: 12 }}>
           <span className="muted-small">
-            {t('vacancies.total')}: {total}
+            {t('vacancies.availableCount')}: {total} / {totalAll}
           </span>
           <div className="inline-actions">
             {availability?.running ? (

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { and, asc, count, desc, eq, inArray, isNull, like, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, like, ne, or, type SQL } from 'drizzle-orm';
 import { assertJobTransition, type JobStatus } from '@ai-job-hunter/domain';
 import type { JobDetails } from '@ai-job-hunter/source-adapters';
 import type { AppDb } from '../client';
@@ -126,7 +126,7 @@ export interface JobListFilters {
   offset: number;
 }
 
-function listWhere(filters: JobListFilters): SQL | undefined {
+function listWhere(filters: JobListFilters, includeUnavailable: boolean): SQL | undefined {
   const clauses: SQL[] = [];
 
   if (filters.sourceId) {
@@ -141,9 +141,16 @@ function listWhere(filters: JobListFilters): SQL | undefined {
     if (search) clauses.push(search);
   }
 
-  // Недоступные для отклика вакансии не показываем; непроверенные оставляем.
-  const availability = or(isNull(jobs.applicationAvailable), eq(jobs.applicationAvailable, true));
-  if (availability) clauses.push(availability);
+  if (!filters.statuses || filters.statuses.length === 0) {
+    // Отклонённые по умолчанию не засоряют список; доступны через фильтр статуса.
+    clauses.push(ne(jobs.status, 'REJECTED'));
+  }
+
+  if (!includeUnavailable) {
+    // Недоступные для отклика вакансии не показываем; непроверенные оставляем.
+    const availability = or(isNull(jobs.applicationAvailable), eq(jobs.applicationAvailable, true));
+    if (availability) clauses.push(availability);
+  }
 
   if (clauses.length === 0) return undefined;
   return and(...clauses);
@@ -192,8 +199,9 @@ export interface JobListRow {
 export async function listJobs(
   db: AppDb,
   filters: JobListFilters,
-): Promise<{ items: JobListRow[]; total: number }> {
-  const where = listWhere(filters);
+): Promise<{ items: JobListRow[]; total: number; totalAll: number }> {
+  const where = listWhere(filters, false);
+  const whereAll = listWhere(filters, true);
 
   const items = await db
     .select(LIST_COLUMNS)
@@ -204,9 +212,16 @@ export async function listJobs(
     .limit(filters.limit)
     .offset(filters.offset);
 
-  const totalRows = await db.select({ value: count() }).from(jobs).where(where);
+  const [totalRows, allRows] = await Promise.all([
+    db.select({ value: count() }).from(jobs).where(where),
+    db.select({ value: count() }).from(jobs).where(whereAll),
+  ]);
 
-  return { items, total: totalRows[0]?.value ?? 0 };
+  return {
+    items,
+    total: totalRows[0]?.value ?? 0,
+    totalAll: allRows[0]?.value ?? 0,
+  };
 }
 
 export async function getJob(

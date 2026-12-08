@@ -138,6 +138,7 @@ export const ru = {
   'vacancies.salary': 'Зарплата',
   'vacancies.companyMissing': 'Компания не указана',
   'vacancies.total': 'Всего',
+  'vacancies.availableCount': 'Доступно для отклика',
   'salary.monthly': 'в месяц',
   'salary.hourly': 'в час',
   'salary.annual': 'в год',

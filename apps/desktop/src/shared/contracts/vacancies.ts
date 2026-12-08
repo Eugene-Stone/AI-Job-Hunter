@@ -65,6 +65,7 @@ export type VacancyListInput = z.infer<typeof vacancyListInputSchema>;
 export const vacancyListResultSchema = z.object({
   items: z.array(jobListItemSchema),
   total: z.number().int().nonnegative(),
+  totalAll: z.number().int().nonnegative(),
 });
 
 export type VacancyListResult = z.infer<typeof vacancyListResultSchema>;
