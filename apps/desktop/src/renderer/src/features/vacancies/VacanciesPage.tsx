@@ -295,8 +295,14 @@ export function VacanciesPage(): ReactElement {
     setDetailError('');
     setAnalysisMessage('');
     try {
-      await unwrap(window.api.review.analyze(selected.id));
-      setAnalysisMessage(t('vacancies.formAdded'));
+      const analyzed = await unwrap(window.api.review.analyze(selected.id));
+      setAnalysisMessage(
+        analyzed.detectedAnalysis?.classification === 'COMPLEX'
+          ? t('vacancies.formComplex')
+          : analyzed.detectedAnalysis?.classification === 'UNSUPPORTED'
+            ? t('vacancies.formUnsupported')
+            : t('vacancies.formAdded'),
+      );
     } catch (caught) {
       setDetailError(errorMessage(caught));
     } finally {

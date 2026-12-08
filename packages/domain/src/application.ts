@@ -4,10 +4,7 @@ export type FormClassification = 'SIMPLE' | 'COMPLEX' | 'UNSUPPORTED';
 
 export interface ApplicationReadinessInput {
   jobStatus: JobStatus;
-  evaluationCategory: 'MATCH' | 'REVIEW' | 'REJECT' | null;
-  score: number;
-  confidence: number;
-  missingMandatoryRequirements: number;
+  roleRelevant: boolean;
   hardExclusions: number;
   siteEligible: boolean | null;
   formClassification: FormClassification | null;
@@ -19,15 +16,11 @@ export interface ApplicationReadinessInput {
   autoApplyEnabled: boolean;
   alreadyApplied: boolean;
   limitsReached: boolean;
-  thresholds: { minMatchScore: number; minConfidence: number };
 }
 
 export type ReadinessCheckId =
   | 'not_applied'
-  | 'evaluation_match'
-  | 'score'
-  | 'confidence'
-  | 'mandatory_requirements'
+  | 'role_relevant'
   | 'exclusions'
   | 'site_requirements'
   | 'form_analyzed'
@@ -60,20 +53,8 @@ export function evaluateApplicationReadiness(
   const checks: ReadinessCheck[] = [
     { id: 'not_applied', ok: !input.alreadyApplied && !APPLIED_STATUSES.includes(input.jobStatus) },
     {
-      id: 'evaluation_match',
-      ok: input.evaluationCategory === 'MATCH',
-    },
-    {
-      id: 'score',
-      ok: input.score >= input.thresholds.minMatchScore,
-    },
-    {
-      id: 'confidence',
-      ok: input.confidence >= input.thresholds.minConfidence,
-    },
-    {
-      id: 'mandatory_requirements',
-      ok: input.missingMandatoryRequirements === 0,
+      id: 'role_relevant',
+      ok: input.roleRelevant,
     },
     {
       id: 'exclusions',
@@ -117,4 +98,15 @@ export function evaluateApplicationReadiness(
     ready: checks.every((check) => check.ok),
     checks,
   };
+}
+
+/**
+ * Релевантность роли для автоматического отклика: frontend/fullstack/React.
+ * Пользователь разрешил отправлять такие вакансии даже при неполном совпадении.
+ */
+export function isRoleRelevant(title: string, description: string): boolean {
+  const text = `${title}\n${description.slice(0, 4000)}`;
+  return /(front[\s-]?end|full[\s-]?stack|react(?:\.?js| native)?|next\.?js|javascript|typescript|web developer|ui developer)/i.test(
+    text,
+  );
 }

@@ -1,5 +1,6 @@
 import {
   evaluateApplicationReadiness,
+  isRoleRelevant,
   type FormClassification,
   type JobStatus,
 } from '@ai-job-hunter/domain';
@@ -10,7 +11,6 @@ import { logger } from '../logger';
 import { getDatabase } from './database';
 import { getCoverLetter, getCvStatus } from './documents';
 import { analyzeApplication } from './reviews';
-import { getEvaluationSettings } from './settings';
 
 function parseArray(value: string | null): unknown[] {
   if (!value) return [];
@@ -76,16 +76,10 @@ export async function checkApplicationReadiness(jobId: string): Promise<Applicat
   const form = review ? parseForm(review.detectedQuestionsJson) : null;
   const coverLetter = await getCoverLetter();
   const cv = await getCvStatus();
-  const thresholds = await getEvaluationSettings();
 
   return evaluateApplicationReadiness({
     jobStatus: job.status as JobStatus,
-    evaluationCategory: evaluation ? (evaluation.category as 'MATCH' | 'REVIEW' | 'REJECT') : null,
-    score: evaluation?.score ?? 0,
-    confidence: evaluation?.confidence ?? 0,
-    missingMandatoryRequirements: evaluation
-      ? parseArray(evaluation.missingRequirementsJson).length
-      : 1,
+    roleRelevant: isRoleRelevant(job.title, job.description ?? ''),
     hardExclusions: evaluation ? parseArray(evaluation.hardExclusionsJson).length : 0,
     siteEligible: job.applicationAvailable,
     formClassification: form?.classification ?? null,
@@ -97,9 +91,5 @@ export async function checkApplicationReadiness(jobId: string): Promise<Applicat
     autoApplyEnabled: false,
     alreadyApplied: job.status === 'APPLIED' || job.status === 'APPLIED_MANUALLY',
     limitsReached: false,
-    thresholds: {
-      minMatchScore: thresholds.minMatchScore,
-      minConfidence: thresholds.minConfidence,
-    },
   });
 }

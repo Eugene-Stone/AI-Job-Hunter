@@ -164,6 +164,19 @@ export function ReviewQueuePage(): ReactElement {
                 <span className="vacancy-row__meta">{item.reasonText}</span>
               </span>
               <span className="vacancy-row__side">
+                {item.detectedAnalysis ? (
+                  <Badge
+                    tone={
+                      item.detectedAnalysis.classification === 'SIMPLE'
+                        ? 'success'
+                        : item.detectedAnalysis.classification === 'COMPLEX'
+                          ? 'warning'
+                          : 'danger'
+                    }
+                  >
+                    {classificationLabel(item.detectedAnalysis.classification)}
+                  </Badge>
+                ) : null}
                 <Badge tone={statusTone(item.status)}>{statusLabel(item.status)}</Badge>
                 <span className="muted-small">{formatDate(item.createdAt)}</span>
               </span>

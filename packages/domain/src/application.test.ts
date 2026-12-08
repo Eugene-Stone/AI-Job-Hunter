@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateApplicationReadiness, type ApplicationReadinessInput } from './application';
+import {
+  evaluateApplicationReadiness,
+  isRoleRelevant,
+  type ApplicationReadinessInput,
+} from './application';
 
 const base: ApplicationReadinessInput = {
   jobStatus: 'MATCH',
-  evaluationCategory: 'MATCH',
-  score: 80,
-  confidence: 0.9,
-  missingMandatoryRequirements: 0,
+  roleRelevant: true,
   hardExclusions: 0,
   siteEligible: true,
   formClassification: 'SIMPLE',
@@ -18,7 +19,6 @@ const base: ApplicationReadinessInput = {
   autoApplyEnabled: true,
   alreadyApplied: false,
   limitsReached: false,
-  thresholds: { minMatchScore: 65, minConfidence: 0.7 },
 };
 
 function failed(input: Partial<ApplicationReadinessInput>): string[] {
@@ -39,15 +39,19 @@ describe('application readiness', () => {
     expect(failed({ jobStatus: 'APPLIED_MANUALLY' })).toContain('not_applied');
   });
 
-  it('requires MATCH, score and confidence thresholds', () => {
-    expect(failed({ evaluationCategory: 'REVIEW' })).toContain('evaluation_match');
-    expect(failed({ score: 40 })).toContain('score');
-    expect(failed({ confidence: 0.3 })).toContain('confidence');
+  it('requires a relevant frontend/fullstack/React role', () => {
+    expect(failed({ roleRelevant: false })).toContain('role_relevant');
   });
 
-  it('blocks missing mandatory requirements and hard exclusions', () => {
-    expect(failed({ missingMandatoryRequirements: 1 })).toContain('mandatory_requirements');
+  it('blocks hard exclusions', () => {
     expect(failed({ hardExclusions: 1 })).toContain('exclusions');
+  });
+
+  it('recognises frontend, fullstack and React titles', () => {
+    expect(isRoleRelevant('Senior React Engineer', '')).toBe(true);
+    expect(isRoleRelevant('Full Stack Developer', '')).toBe(true);
+    expect(isRoleRelevant('Frontend Developer', '')).toBe(true);
+    expect(isRoleRelevant('Sales Manager', 'Work with clients')).toBe(false);
   });
 
   it('requires site eligibility', () => {

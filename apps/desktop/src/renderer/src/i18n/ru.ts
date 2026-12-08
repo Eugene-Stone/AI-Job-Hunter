@@ -165,6 +165,10 @@ export const ru = {
     'Удалить все найденные вакансии, оценки и историю разбора? Источники, профиль и настройки останутся.',
   'vacancies.cleared': 'История вакансий очищена',
   'vacancies.formAdded': 'Результат добавлен в ручной разбор',
+  'vacancies.formComplex':
+    'Требуется заполнение сложной формы — вакансия добавлена в ручной разбор',
+  'vacancies.formUnsupported': 'Форма не поддерживается — требуется ручное заполнение',
+  'review.complexForm': 'Нужна сложная форма',
   'vacancies.evaluating': 'Оценка…',
   'vacancies.evaluatePending': 'Оценить новые',
   'vacancies.batchDone': 'Обработано вакансий',
@@ -203,10 +207,7 @@ export const ru = {
   'application.ready': 'Все условия выполнены',
   'application.notReady': 'Есть блокирующие условия',
   'application.check.not_applied': 'По вакансии ещё не было отклика',
-  'application.check.evaluation_match': 'Решение AI — MATCH',
-  'application.check.score': 'Score не ниже порога',
-  'application.check.confidence': 'Уверенность не ниже порога',
-  'application.check.mandatory_requirements': 'Нет невыполненных обязательных требований',
+  'application.check.role_relevant': 'Роль относится к Frontend / Fullstack / React',
   'application.check.exclusions': 'Нет жёстких исключений',
   'application.check.site_requirements':
     'Профиль соответствует требованиям сайта (регион, язык, зарплата)',
