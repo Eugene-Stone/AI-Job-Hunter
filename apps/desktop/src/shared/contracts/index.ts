@@ -1,0 +1,65 @@
+import type { CoverLetter, SourceCreateInput, SourceUpdateInput } from '@ai-job-hunter/domain';
+import type { CandidateProfile } from '@ai-job-hunter/domain';
+import type { IpcResult } from './common';
+import type { AppInfo, DashboardSummary, DbHealth, OpenDataDirResult } from './app';
+import type { SourceDto, SourceTestResult } from './sources';
+import type { CvActionResult, CvStatus } from './documents';
+import type {
+  AiConnectionResult,
+  AiSettingsSaveInput,
+  AiSettingsView,
+  BrowserSettingsView,
+  LimitSettingsView,
+} from './settings';
+
+export * from './app';
+export * from './common';
+export * from './documents';
+export * from './profile';
+export * from './settings';
+export * from './sources';
+
+export interface DesktopApi {
+  app: {
+    getInfo(): Promise<IpcResult<AppInfo>>;
+    openDataDir(): Promise<IpcResult<OpenDataDirResult>>;
+  };
+  db: {
+    getHealth(): Promise<IpcResult<DbHealth>>;
+  };
+  dashboard: {
+    getSummary(): Promise<IpcResult<DashboardSummary>>;
+  };
+  sources: {
+    list(): Promise<IpcResult<SourceDto[]>>;
+    create(input: SourceCreateInput): Promise<IpcResult<SourceDto>>;
+    update(input: SourceUpdateInput): Promise<IpcResult<SourceDto>>;
+    remove(id: string): Promise<IpcResult<{ deleted: boolean }>>;
+    reorder(ids: string[]): Promise<IpcResult<{ updated: number }>>;
+    testUrl(url: string): Promise<IpcResult<SourceTestResult>>;
+  };
+  profile: {
+    get(): Promise<IpcResult<CandidateProfile>>;
+    save(profile: CandidateProfile): Promise<IpcResult<CandidateProfile>>;
+  };
+  documents: {
+    getCv(): Promise<IpcResult<CvStatus>>;
+    pickCv(): Promise<IpcResult<CvActionResult>>;
+    removeCv(): Promise<IpcResult<CvActionResult>>;
+    getCoverLetter(): Promise<IpcResult<CoverLetter>>;
+    saveCoverLetter(text: string): Promise<IpcResult<CoverLetter>>;
+  };
+  ai: {
+    getSettings(): Promise<IpcResult<AiSettingsView>>;
+    saveSettings(input: AiSettingsSaveInput): Promise<IpcResult<AiSettingsView>>;
+    testConnection(): Promise<IpcResult<AiConnectionResult>>;
+  };
+  browser: {
+    getSettings(): Promise<IpcResult<BrowserSettingsView>>;
+    saveSettings(input: BrowserSettingsView): Promise<IpcResult<BrowserSettingsView>>;
+  };
+  limits: {
+    getSettings(): Promise<IpcResult<LimitSettingsView>>;
+    saveSettings(input: LimitSettingsView): Promise<IpcResult<LimitSettingsView>>;
+  };
+}

@@ -9,12 +9,45 @@ import type { DesktopApi } from '@shared/contracts';
 const api: DesktopApi = {
   app: {
     getInfo: () => ipcRenderer.invoke(IPC_CHANNELS.appGetInfo),
+    openDataDir: () => ipcRenderer.invoke(IPC_CHANNELS.appOpenDataDir),
   },
   db: {
     getHealth: () => ipcRenderer.invoke(IPC_CHANNELS.dbGetHealth),
   },
   dashboard: {
     getSummary: () => ipcRenderer.invoke(IPC_CHANNELS.dashboardGetSummary),
+  },
+  sources: {
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.sourcesList),
+    create: (input) => ipcRenderer.invoke(IPC_CHANNELS.sourcesCreate, input),
+    update: (input) => ipcRenderer.invoke(IPC_CHANNELS.sourcesUpdate, input),
+    remove: (id) => ipcRenderer.invoke(IPC_CHANNELS.sourcesDelete, { id }),
+    reorder: (ids) => ipcRenderer.invoke(IPC_CHANNELS.sourcesReorder, { ids }),
+    testUrl: (url) => ipcRenderer.invoke(IPC_CHANNELS.sourcesTestUrl, { url }),
+  },
+  profile: {
+    get: () => ipcRenderer.invoke(IPC_CHANNELS.profileGet),
+    save: (profile) => ipcRenderer.invoke(IPC_CHANNELS.profileSave, profile),
+  },
+  documents: {
+    getCv: () => ipcRenderer.invoke(IPC_CHANNELS.documentsGetCv),
+    pickCv: () => ipcRenderer.invoke(IPC_CHANNELS.documentsPickCv),
+    removeCv: () => ipcRenderer.invoke(IPC_CHANNELS.documentsRemoveCv),
+    getCoverLetter: () => ipcRenderer.invoke(IPC_CHANNELS.documentsGetCoverLetter),
+    saveCoverLetter: (text) => ipcRenderer.invoke(IPC_CHANNELS.documentsSaveCoverLetter, { text }),
+  },
+  ai: {
+    getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.aiGetSettings),
+    saveSettings: (input) => ipcRenderer.invoke(IPC_CHANNELS.aiSaveSettings, input),
+    testConnection: () => ipcRenderer.invoke(IPC_CHANNELS.aiTestConnection),
+  },
+  browser: {
+    getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.browserGetSettings),
+    saveSettings: (input) => ipcRenderer.invoke(IPC_CHANNELS.browserSaveSettings, input),
+  },
+  limits: {
+    getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.limitsGetSettings),
+    saveSettings: (input) => ipcRenderer.invoke(IPC_CHANNELS.limitsSaveSettings, input),
   },
 };
 

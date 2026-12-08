@@ -1,0 +1,34 @@
+import { z } from 'zod';
+import {
+  aiSettingsSchema,
+  browserSettingsSchema,
+  limitSettingsSchema,
+} from '@ai-job-hunter/domain';
+
+export const aiSettingsViewSchema = aiSettingsSchema.extend({
+  hasApiKey: z.boolean(),
+});
+
+export type AiSettingsView = z.infer<typeof aiSettingsViewSchema>;
+
+export const aiSettingsSaveSchema = aiSettingsSchema.extend({
+  apiKey: z.string().max(500).optional(),
+  clearApiKey: z.boolean().default(false),
+});
+
+export type AiSettingsSaveInput = z.infer<typeof aiSettingsSaveSchema>;
+
+export const aiConnectionResultSchema = z.object({
+  ok: z.boolean(),
+  message: z.string(),
+  latencyMs: z.number().int().nonnegative(),
+  statusCode: z.number().int().nullable(),
+});
+
+export type AiConnectionResult = z.infer<typeof aiConnectionResultSchema>;
+
+export const browserSettingsViewSchema = browserSettingsSchema;
+export type BrowserSettingsView = z.infer<typeof browserSettingsViewSchema>;
+
+export const limitSettingsViewSchema = limitSettingsSchema;
+export type LimitSettingsView = z.infer<typeof limitSettingsViewSchema>;

@@ -1,0 +1,158 @@
+import { app, safeStorage, shell } from 'electron';
+import {
+  deleteSecret,
+  getSecret,
+  getSetting,
+  setSecret,
+  setSetting,
+} from '@ai-job-hunter/database';
+import {
+  aiSettingsSchema,
+  browserSettingsSchema,
+  defaultAiSettings,
+  defaultBrowserSettings,
+  defaultLimitSettings,
+  limitSettingsSchema,
+  type AiSettings,
+  type BrowserSettings,
+  type LimitSettings,
+} from '@ai-job-hunter/domain';
+import { testOpenAICompatibleConnection } from '@ai-job-hunter/ai';
+import type { AiConnectionResult, AiSettingsSaveInput, AiSettingsView } from '@shared/contracts';
+import { logger } from '../logger';
+import { getDatabase } from './database';
+
+const AI_KEY = 'settings.ai';
+const BROWSER_KEY = 'settings.browser';
+const LIMITS_KEY = 'settings.limits';
+const AI_SECRET_KEY = 'ai.apiKey';
+
+function encryptionAvailable(): boolean {
+  try {
+    return safeStorage.isEncryptionAvailable();
+  } catch {
+    return false;
+  }
+}
+
+function encryptSecret(value: string): string {
+  if (!encryptionAvailable()) {
+    throw new Error('Системное хранилище секретов недоступно');
+  }
+  return safeStorage.encryptString(value).toString('base64');
+}
+
+function decryptSecret(ciphertext: string): string | undefined {
+  try {
+    return safeStorage.decryptString(Buffer.from(ciphertext, 'base64'));
+  } catch {
+    logger.warn('failed to decrypt stored secret');
+    return undefined;
+  }
+}
+
+async function readApiKey(): Promise<string | undefined> {
+  const ciphertext = await getSecret(getDatabase().db, AI_SECRET_KEY);
+  if (!ciphertext) return undefined;
+  return decryptSecret(ciphertext);
+}
+
+export async function getAiSettings(): Promise<AiSettingsView> {
+  const settings = await getSetting(
+    getDatabase().db,
+    AI_KEY,
+    aiSettingsSchema,
+    defaultAiSettings(),
+  );
+  const apiKey = await readApiKey();
+
+  return {
+    baseUrl: settings.baseUrl,
+    model: settings.model,
+    hasApiKey: Boolean(apiKey && apiKey.length > 0),
+  };
+}
+
+export async function saveAiSettings(input: AiSettingsSaveInput): Promise<AiSettingsView> {
+  const settings: AiSettings = aiSettingsSchema.parse({
+    baseUrl: input.baseUrl,
+    model: input.model,
+  });
+
+  await setSetting(getDatabase().db, AI_KEY, aiSettingsSchema, settings);
+
+  if (input.clearApiKey) {
+    await deleteSecret(getDatabase().db, AI_SECRET_KEY);
+    logger.info('ai api key cleared');
+  } else if (input.apiKey && input.apiKey.trim().length > 0) {
+    const ciphertext = encryptSecret(input.apiKey.trim());
+    await setSecret(getDatabase().db, AI_SECRET_KEY, ciphertext);
+    logger.info('ai api key updated');
+  }
+
+  return getAiSettings();
+}
+
+export async function testAiConnection(): Promise<AiConnectionResult> {
+  const apiKey = await readApiKey();
+  if (!apiKey) {
+    return {
+      ok: false,
+      message: 'API-ключ не задан',
+      latencyMs: 0,
+      statusCode: null,
+    };
+  }
+
+  const settings = await getSetting(
+    getDatabase().db,
+    AI_KEY,
+    aiSettingsSchema,
+    defaultAiSettings(),
+  );
+
+  const result = await testOpenAICompatibleConnection({
+    baseUrl: settings.baseUrl,
+    apiKey,
+    model: settings.model,
+  });
+
+  logger.info('ai connection test', {
+    ok: result.ok,
+    statusCode: result.statusCode,
+    latencyMs: result.latencyMs,
+  });
+
+  return result;
+}
+
+export async function getBrowserSettings(): Promise<BrowserSettings> {
+  return getSetting(getDatabase().db, BROWSER_KEY, browserSettingsSchema, defaultBrowserSettings());
+}
+
+export async function saveBrowserSettings(input: BrowserSettings): Promise<BrowserSettings> {
+  return setSetting(
+    getDatabase().db,
+    BROWSER_KEY,
+    browserSettingsSchema,
+    browserSettingsSchema.parse(input),
+  );
+}
+
+export async function getLimitSettings(): Promise<LimitSettings> {
+  return getSetting(getDatabase().db, LIMITS_KEY, limitSettingsSchema, defaultLimitSettings());
+}
+
+export async function saveLimitSettings(input: LimitSettings): Promise<LimitSettings> {
+  return setSetting(
+    getDatabase().db,
+    LIMITS_KEY,
+    limitSettingsSchema,
+    limitSettingsSchema.parse(input),
+  );
+}
+
+export async function openDataDirectory(): Promise<{ opened: boolean; message?: string }> {
+  const error = await shell.openPath(app.getPath('userData'));
+  return error ? { opened: false, message: error } : { opened: true };
+}

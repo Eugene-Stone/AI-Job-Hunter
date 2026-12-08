@@ -1,13 +1,411 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
-import { EmptyState } from '@/components/EmptyState';
+import { isHttpUrl, type AdapterKey } from '@ai-job-hunter/domain';
+import type { SourceDto } from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
+import { EmptyState } from '@/components/EmptyState';
+import { Modal } from '@/components/Modal';
+import { TextField, TextAreaField, SelectField } from '@/components/Form';
+import { Switch } from '@/components/Switch';
 import { t } from '@/i18n';
+import { errorMessage, unwrap } from '@/lib/ipc';
+
+const ADAPTERS: Array<{ value: AdapterKey; label: string }> = [
+  { value: 'djinni', label: t('sources.adapter.djinni') },
+  { value: 'dou', label: t('sources.adapter.dou') },
+  { value: 'workua', label: t('sources.adapter.workua') },
+  { value: 'robota', label: t('sources.adapter.robota') },
+  { value: 'freelancehunt', label: t('sources.adapter.freelancehunt') },
+  { value: 'generic', label: t('sources.adapter.generic') },
+];
+
+const ADAPTER_LABELS: Record<AdapterKey, string> = Object.fromEntries(
+  ADAPTERS.map((adapter) => [adapter.value, adapter.label]),
+) as Record<AdapterKey, string>;
+
+interface FormState {
+  name: string;
+  searchUrl: string;
+  adapterKey: AdapterKey;
+  scanIntervalMinutes: string;
+  notes: string;
+}
+
+function emptyForm(): FormState {
+  return {
+    name: '',
+    searchUrl: '',
+    adapterKey: 'generic',
+    scanIntervalMinutes: '120',
+    notes: '',
+  };
+}
+
+function formatDate(value: string | null): string {
+  if (!value) return t('common.never');
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('ru-RU');
+}
+
+interface SourceFormProps {
+  initial: SourceDto | null;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+function SourceForm({ initial, onClose, onSaved }: SourceFormProps): ReactElement {
+  const [form, setForm] = useState<FormState>(() =>
+    initial
+      ? {
+          name: initial.name,
+          searchUrl: initial.searchUrl,
+          adapterKey: initial.adapterKey,
+          scanIntervalMinutes: String(initial.scanIntervalMinutes),
+          notes: initial.notes ?? '',
+        }
+      : emptyForm(),
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const patch = (update: Partial<FormState>): void => setForm((prev) => ({ ...prev, ...update }));
+
+  const save = async (): Promise<void> => {
+    setError('');
+
+    if (!form.name.trim() || !isHttpUrl(form.searchUrl)) {
+      setError(t('sources.formError'));
+      return;
+    }
+
+    const interval = Number(form.scanIntervalMinutes);
+    if (!Number.isFinite(interval) || interval < 5 || interval > 10_080) {
+      setError(t('sources.interval'));
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const payload = {
+        name: form.name.trim(),
+        searchUrl: form.searchUrl.trim(),
+        adapterKey: form.adapterKey,
+        scanIntervalMinutes: interval,
+        notes: form.notes.trim(),
+      };
+
+      if (initial) {
+        await unwrap(window.api.sources.update({ ...payload, id: initial.id }));
+      } else {
+        await unwrap(window.api.sources.create({ ...payload, enabled: true }));
+      }
+
+      onSaved();
+      onClose();
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      title={initial ? t('sources.editTitle') : t('sources.addTitle')}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="button" onClick={onClose}>
+            {t('common.cancel')}
+          </button>
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={() => void save()}
+            disabled={busy}
+          >
+            {busy ? t('common.saving') : t('common.save')}
+          </button>
+        </>
+      }
+    >
+      <div className="section-stack">
+        <TextField
+          label={t('sources.name')}
+          value={form.name}
+          onChange={(value) => patch({ name: value })}
+        />
+        <TextField
+          label={t('sources.url')}
+          value={form.searchUrl}
+          onChange={(value) => patch({ searchUrl: value })}
+          hint={t('sources.urlHint')}
+          placeholder="https://"
+        />
+        <SelectField
+          label={t('sources.adapter')}
+          value={form.adapterKey}
+          onChange={(value) => patch({ adapterKey: value as AdapterKey })}
+          options={ADAPTERS}
+        />
+        <TextField
+          label={t('sources.interval')}
+          type="number"
+          min={5}
+          max={10_080}
+          value={form.scanIntervalMinutes}
+          onChange={(value) => patch({ scanIntervalMinutes: value })}
+        />
+        <TextAreaField
+          label={t('sources.notes')}
+          value={form.notes}
+          onChange={(value) => patch({ notes: value })}
+          rows={3}
+        />
+        {error ? <div className="status-line status-line--error">{error}</div> : null}
+      </div>
+    </Modal>
+  );
+}
 
 export function SourcesPage(): ReactElement {
+  const [sources, setSources] = useState<SourceDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [editing, setEditing] = useState<SourceDto | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [testResults, setTestResults] = useState<Record<string, string>>({});
+
+  const reload = useCallback(async (): Promise<void> => {
+    try {
+      const list = await unwrap(window.api.sources.list());
+      setSources(list);
+      setError('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  const groups = useMemo(() => {
+    const map = new Map<string, SourceDto[]>();
+    for (const source of sources) {
+      const list = map.get(source.domain) ?? [];
+      list.push(source);
+      map.set(source.domain, list);
+    }
+    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [sources]);
+
+  const toggle = async (source: SourceDto): Promise<void> => {
+    setBusyId(source.id);
+    try {
+      await unwrap(window.api.sources.update({ id: source.id, enabled: !source.enabled }));
+      await reload();
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const move = async (source: SourceDto, direction: -1 | 1): Promise<void> => {
+    // Перемещаем только внутри своей группы домена, не задевая порядок других источников.
+    const group = sources.filter((item) => item.domain === source.domain);
+    const groupIndex = group.findIndex((item) => item.id === source.id);
+    const neighbour = group[groupIndex + direction];
+    if (!neighbour) return;
+
+    const ids = sources.map((item) => item.id);
+    const from = ids.indexOf(source.id);
+    const to = ids.indexOf(neighbour.id);
+    if (from < 0 || to < 0) return;
+
+    const fromId = ids[from];
+    const toId = ids[to];
+    if (!fromId || !toId) return;
+    ids[from] = toId;
+    ids[to] = fromId;
+
+    setBusyId(source.id);
+    try {
+      await unwrap(window.api.sources.reorder(ids));
+      await reload();
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const remove = async (source: SourceDto): Promise<void> => {
+    if (!window.confirm(t('sources.deleteConfirm'))) return;
+
+    setBusyId(source.id);
+    try {
+      await unwrap(window.api.sources.remove(source.id));
+      setMessage(t('common.saved'));
+      await reload();
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const test = async (source: SourceDto): Promise<void> => {
+    setBusyId(source.id);
+    try {
+      const result = await unwrap(window.api.sources.testUrl(source.searchUrl));
+      setTestResults((prev) => ({ ...prev, [source.id]: result.message }));
+    } catch (caught) {
+      setTestResults((prev) => ({ ...prev, [source.id]: errorMessage(caught) }));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <div className="page-stack">
-      <PageHeader title={t('sources.title')} subtitle={t('sources.subtitle')} />
-      <EmptyState title={t('sources.empty.title')} text={t('sources.empty.text')} />
+      <div className="toolbar">
+        <PageHeader title={t('sources.title')} subtitle={t('sources.subtitle')} />
+        <button type="button" className="button button--primary" onClick={() => setCreating(true)}>
+          {t('sources.add')}
+        </button>
+      </div>
+
+      {message ? <div className="status-line status-line--success">{message}</div> : null}
+      {error ? <div className="status-line status-line--error">{error}</div> : null}
+
+      {loading ? (
+        <p className="muted">{t('common.loading')}</p>
+      ) : sources.length === 0 ? (
+        <EmptyState title={t('sources.empty.title')} text={t('sources.empty.text')} />
+      ) : (
+        <div className="source-groups">
+          {groups.map(([domain, items]) => (
+            <section key={domain}>
+              <div className="source-group__header">
+                <h2 className="source-group__title">{domain}</h2>
+                <span className="source-group__count">
+                  {items.length} {t('sources.groupCount')}
+                </span>
+              </div>
+
+              <div className="source-list">
+                {items.map((source) => (
+                  <div
+                    key={source.id}
+                    className={source.enabled ? 'source-row' : 'source-row source-row--disabled'}
+                  >
+                    <Switch
+                      checked={source.enabled}
+                      onChange={() => void toggle(source)}
+                      label={source.enabled ? t('sources.disable') : t('sources.enable')}
+                    />
+
+                    <div className="source-row__main">
+                      <span className="source-row__name">
+                        {source.name}
+                        <span className="adapter-tag">
+                          {ADAPTER_LABELS[source.adapterKey] ?? source.adapterKey}
+                        </span>
+                      </span>
+                      <span className="source-row__url" title={source.searchUrl}>
+                        {source.searchUrl}
+                      </span>
+                      <span className="source-row__meta">
+                        <span>
+                          {t('sources.lastScan')}: {formatDate(source.lastScanAt)}
+                        </span>
+                        {source.lastError ? (
+                          <span className="source-row__error">{source.lastError}</span>
+                        ) : null}
+                        {testResults[source.id] ? <span>{testResults[source.id]}</span> : null}
+                      </span>
+                    </div>
+
+                    <div className="source-row__actions">
+                      <button
+                        type="button"
+                        className="button button--small button--ghost"
+                        onClick={() => void move(source, -1)}
+                        disabled={busyId === source.id}
+                        aria-label={t('sources.moveUp')}
+                        title={t('sources.moveUp')}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="button button--small button--ghost"
+                        onClick={() => void move(source, 1)}
+                        disabled={busyId === source.id}
+                        aria-label={t('sources.moveDown')}
+                        title={t('sources.moveDown')}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="button button--small"
+                        onClick={() => void test(source)}
+                        disabled={busyId === source.id}
+                      >
+                        {busyId === source.id ? t('sources.testing') : t('sources.test')}
+                      </button>
+                      <button
+                        type="button"
+                        className="button button--small button--ghost"
+                        onClick={() => setEditing(source)}
+                      >
+                        {t('common.edit')}
+                      </button>
+                      <button
+                        type="button"
+                        className="button button--small button--danger"
+                        onClick={() => void remove(source)}
+                        disabled={busyId === source.id}
+                      >
+                        {t('common.delete')}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+
+      {creating ? (
+        <SourceForm
+          initial={null}
+          onClose={() => setCreating(false)}
+          onSaved={() => {
+            setMessage(t('common.saved'));
+            void reload();
+          }}
+        />
+      ) : null}
+
+      {editing ? (
+        <SourceForm
+          initial={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setMessage(t('common.saved'));
+            void reload();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

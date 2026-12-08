@@ -1,28 +1,5 @@
 import { z } from 'zod';
 
-/**
- * Контракт IPC. Один и тот же модуль используют main (валидация), preload
- * (типы методов) и renderer (тип window.api). Любой новый метод обязан иметь
- * Zod-схему результата.
- */
-
-export const IPC_ERROR_CODES = [
-  'VALIDATION_ERROR',
-  'NOT_FOUND',
-  'UNAVAILABLE',
-  'INTERNAL_ERROR',
-] as const;
-
-export const ipcErrorSchema = z.object({
-  code: z.enum(IPC_ERROR_CODES),
-  message: z.string().min(1),
-});
-
-export type IpcError = z.infer<typeof ipcErrorSchema>;
-export type IpcErrorCode = (typeof IPC_ERROR_CODES)[number];
-
-export type IpcResult<T> = { ok: true; data: T } | { ok: false; error: IpcError };
-
 export const appInfoSchema = z.object({
   name: z.string(),
   version: z.string(),
@@ -57,14 +34,9 @@ export const dashboardSummarySchema = z.object({
 
 export type DashboardSummary = z.infer<typeof dashboardSummarySchema>;
 
-export interface DesktopApi {
-  app: {
-    getInfo(): Promise<IpcResult<AppInfo>>;
-  };
-  db: {
-    getHealth(): Promise<IpcResult<DbHealth>>;
-  };
-  dashboard: {
-    getSummary(): Promise<IpcResult<DashboardSummary>>;
-  };
-}
+export const openDataDirResultSchema = z.object({
+  opened: z.boolean(),
+  message: z.string().optional(),
+});
+
+export type OpenDataDirResult = z.infer<typeof openDataDirResultSchema>;

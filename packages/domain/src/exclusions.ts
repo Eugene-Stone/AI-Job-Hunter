@@ -8,6 +8,7 @@
  * Термин с `*` на конце — совпадение по началу слова (для языков с окончаниями:
  * «військов*» → «військовий», «військова»). Термин без `*` — точное слово.
  */
+import { z } from 'zod';
 
 export interface ExclusionRule {
   id: string;
@@ -16,6 +17,14 @@ export interface ExclusionRule {
   hard: boolean;
   terms: string[];
 }
+
+export const exclusionRuleSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1).max(200),
+  enabled: z.boolean(),
+  hard: z.boolean(),
+  terms: z.array(z.string().min(1).max(100)).min(1),
+});
 
 export interface ExclusionMatch {
   ruleId: string;

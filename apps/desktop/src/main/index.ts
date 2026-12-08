@@ -1,9 +1,8 @@
 import { app, BrowserWindow, dialog, session } from 'electron';
 import { registerIpcHandlers } from './ipc';
 import { logger } from './logger';
-import { getAppInfo } from './services/app-info';
-import { getDashboardSummary } from './services/dashboard';
-import { closeDatabase, getDbHealth, initDatabase, setDatabaseError } from './services/database';
+import { closeDatabase, initDatabase, setDatabaseError } from './services/database';
+import { initDefaultSources } from './services/sources';
 import { createMainWindow } from './window';
 
 app.setName('AI Job Hunter');
@@ -77,6 +76,7 @@ if (!hasInstanceLock) {
 
       try {
         await initDatabase();
+        await initDefaultSources();
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         setDatabaseError(message);
@@ -89,11 +89,7 @@ if (!hasInstanceLock) {
         return;
       }
 
-      registerIpcHandlers({
-        getAppInfo,
-        getDbHealth,
-        getDashboardSummary,
-      });
+      registerIpcHandlers();
 
       openMainWindow();
 

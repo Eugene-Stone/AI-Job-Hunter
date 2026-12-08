@@ -1,0 +1,27 @@
+appId: com.ai-job-hunter.desktop
+productName: AI Job Hunter
+
+directories:
+  output: ../../release
+
+files:
+  - out/**/*
+  - package.json
+
+asar: true
+
+mac:
+  category: public.app-category.productivity
+  # Electron 43 — последняя официальная ветка с поддержкой macOS 12 Monterey.
+  # Не поднимать минимум выше 12.0, пока нужна Monterey (Electron 44+ требует 13).
+  minimumSystemVersion: '12.0'
+  target:
+    - dmg
+
+win:
+  target:
+    - nsis
+
+linux:
+  target:
+    - AppImage

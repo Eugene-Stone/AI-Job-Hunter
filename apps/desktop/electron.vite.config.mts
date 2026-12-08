@@ -6,8 +6,15 @@ import type { Plugin } from 'vite';
 /**
  * Пакеты монорепозитория собираются в бандл, а не внешним require:
  * так они не зависят от node_modules в установленном приложении.
+ *
+ * ВАЖНО: каждый новый workspace-пакет (@ai-job-hunter/*) нужно добавить сюда,
+ * иначе main попытается импортировать его TypeScript-исходники через Node ESM.
  */
-const WORKSPACE_PACKAGES = ['@ai-job-hunter/database', '@ai-job-hunter/domain'];
+const WORKSPACE_PACKAGES = [
+  '@ai-job-hunter/ai',
+  '@ai-job-hunter/database',
+  '@ai-job-hunter/domain',
+];
 
 /**
  * CSP для production: без inline-скриптов, без eval, без внешних источников.

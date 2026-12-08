@@ -4,8 +4,35 @@
  */
 export const IPC_CHANNELS = {
   appGetInfo: 'app:get-info',
+  appOpenDataDir: 'app:open-data-dir',
   dbGetHealth: 'db:get-health',
   dashboardGetSummary: 'dashboard:get-summary',
+
+  sourcesList: 'sources:list',
+  sourcesCreate: 'sources:create',
+  sourcesUpdate: 'sources:update',
+  sourcesDelete: 'sources:delete',
+  sourcesReorder: 'sources:reorder',
+  sourcesTestUrl: 'sources:test-url',
+
+  profileGet: 'profile:get',
+  profileSave: 'profile:save',
+
+  documentsGetCv: 'documents:get-cv',
+  documentsPickCv: 'documents:pick-cv',
+  documentsRemoveCv: 'documents:remove-cv',
+  documentsGetCoverLetter: 'documents:get-cover-letter',
+  documentsSaveCoverLetter: 'documents:save-cover-letter',
+
+  aiGetSettings: 'ai:get-settings',
+  aiSaveSettings: 'ai:save-settings',
+  aiTestConnection: 'ai:test-connection',
+
+  browserGetSettings: 'browser:get-settings',
+  browserSaveSettings: 'browser:save-settings',
+
+  limitsGetSettings: 'limits:get-settings',
+  limitsSaveSettings: 'limits:save-settings',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];
