@@ -18,6 +18,7 @@ import {
   dashboardSummarySchema,
   dbHealthSchema,
   evaluationRetryInputSchema,
+  applicationReadinessSchema,
   availabilityStatusSchema,
   evaluationRunInputSchema,
   evaluationRunStatusSchema,
@@ -66,6 +67,7 @@ import {
   startAvailabilityCheck,
   stopAvailabilityCheck,
 } from './services/availability';
+import { checkApplicationReadiness } from './services/applications';
 import { getDashboardSummary } from './services/dashboard';
 import { analyzeApplication, getReviewQueue, updateReview } from './services/reviews';
 import {
@@ -277,6 +279,13 @@ export function registerIpcHandlers(): void {
     noInput,
     availabilityStatusSchema,
     getAvailabilityStatus,
+  );
+
+  expose(
+    IPC_CHANNELS.applicationsCheck,
+    z.object({ jobId: z.string().min(1) }),
+    applicationReadinessSchema,
+    (input) => checkApplicationReadiness(input.jobId),
   );
 
   expose(IPC_CHANNELS.reviewList, noInput, reviewListSchema, getReviewQueue);

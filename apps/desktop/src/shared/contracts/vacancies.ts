@@ -148,3 +148,15 @@ export const vacancyClearResultSchema = z.object({
 });
 
 export type VacancyClearResult = z.infer<typeof vacancyClearResultSchema>;
+
+export const applicationReadinessSchema = z.object({
+  ready: z.boolean(),
+  checks: z.array(
+    z.object({
+      id: z.string(),
+      ok: z.boolean(),
+    }),
+  ),
+});
+
+export type ApplicationReadiness = z.infer<typeof applicationReadinessSchema>;

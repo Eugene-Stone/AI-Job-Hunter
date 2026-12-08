@@ -51,6 +51,9 @@ const api: DesktopApi = {
     openFirst: () => ipcRenderer.invoke(IPC_CHANNELS.browserOpenFirst),
     close: () => ipcRenderer.invoke(IPC_CHANNELS.browserClose),
   },
+  applications: {
+    check: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsCheck, { jobId }),
+  },
   availability: {
     start: (limit) => ipcRenderer.invoke(IPC_CHANNELS.availabilityStart, limit ? { limit } : {}),
     stop: () => ipcRenderer.invoke(IPC_CHANNELS.availabilityStop),

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { JOB_STATUSES, type JobStatus } from '@ai-job-hunter/domain';
 import type {
+  ApplicationReadiness,
   AvailabilityStatus,
   Evaluation,
   EvaluationRunStatus,
@@ -94,6 +95,8 @@ export function VacanciesPage(): ReactElement {
   const [evaluating, setEvaluating] = useState(false);
   const [analysisBusy, setAnalysisBusy] = useState(false);
   const [analysisMessage, setAnalysisMessage] = useState('');
+  const [readiness, setReadiness] = useState<ApplicationReadiness | null>(null);
+  const [readinessBusy, setReadinessBusy] = useState(false);
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
   const previousEvalRunning = useRef(false);
@@ -314,6 +317,19 @@ export function VacanciesPage(): ReactElement {
       setMessage(`${t('vacancies.cleared')} (${result.jobsDeleted})`);
     } catch (caught) {
       setError(errorMessage(caught));
+    }
+  };
+
+  const checkReadiness = async (): Promise<void> => {
+    if (!selected) return;
+    setReadinessBusy(true);
+    setDetailError('');
+    try {
+      setReadiness(await unwrap(window.api.applications.check(selected.id)));
+    } catch (caught) {
+      setDetailError(errorMessage(caught));
+    } finally {
+      setReadinessBusy(false);
     }
   };
 
@@ -601,11 +617,38 @@ export function VacanciesPage(): ReactElement {
                 >
                   {analysisBusy ? t('common.loading') : t('vacancies.inspectForm')}
                 </button>
+                <button
+                  type="button"
+                  className="button button--small"
+                  onClick={() => void checkReadiness()}
+                  disabled={readinessBusy}
+                >
+                  {readinessBusy ? t('common.loading') : t('application.check')}
+                </button>
               </div>
             ) : null}
 
             {analysisMessage ? (
               <div className="status-line status-line--success">{analysisMessage}</div>
+            ) : null}
+
+            {readiness ? (
+              <div>
+                <div className="inline-actions">
+                  <span className="field__label">{t('application.readiness')}</span>
+                  <Badge tone={readiness.ready ? 'success' : 'warning'}>
+                    {readiness.ready ? t('application.ready') : t('application.notReady')}
+                  </Badge>
+                </div>
+                <ul className="check-list">
+                  {readiness.checks.map((check) => (
+                    <li key={check.id} className={check.ok ? 'check-list__ok' : 'check-list__fail'}>
+                      <span aria-hidden="true">{check.ok ? '✓' : '✗'}</span>{' '}
+                      {t(`application.check.${check.id}` as MessageKey)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
 
             <div>

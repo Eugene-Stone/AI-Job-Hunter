@@ -15,6 +15,7 @@ import type {
   LimitSettingsView,
 } from './settings';
 import type {
+  ApplicationReadiness,
   AvailabilityStatus,
   Evaluation,
   VacancyClearResult,
@@ -96,6 +97,9 @@ export interface DesktopApi {
     get(id: string): Promise<IpcResult<JobDetail>>;
     open(id: string): Promise<IpcResult<{ opened: boolean; message?: string }>>;
     clearHistory(): Promise<IpcResult<VacancyClearResult>>;
+  };
+  applications: {
+    check(jobId: string): Promise<IpcResult<ApplicationReadiness>>;
   };
   availability: {
     start(limit?: number): Promise<IpcResult<AvailabilityStatus>>;

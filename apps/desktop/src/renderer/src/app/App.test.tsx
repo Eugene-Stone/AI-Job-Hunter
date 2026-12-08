@@ -151,6 +151,9 @@ function installApi(): void {
         open: vi.fn(),
         clearHistory: vi.fn(),
       },
+      applications: {
+        check: vi.fn(),
+      },
       availability: {
         start: vi.fn(),
         stop: vi.fn(),

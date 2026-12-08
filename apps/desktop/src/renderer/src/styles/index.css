@@ -1157,3 +1157,21 @@ select.input {
 .eval-list li + li {
   margin-top: 2px;
 }
+
+.check-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+}
+
+.check-list__ok {
+  color: var(--success);
+}
+
+.check-list__fail {
+  color: var(--danger);
+}
