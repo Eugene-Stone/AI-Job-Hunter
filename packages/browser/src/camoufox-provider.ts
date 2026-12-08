@@ -71,10 +71,17 @@ export class CamoufoxProvider implements BrowserProvider {
     const module = await this.loadModule();
 
     try {
-      this.context = await module.Camoufox({
+      const context = await module.Camoufox({
         persistent_context: true,
         user_data_dir: options.profilePath,
         headless: options.headless,
+      });
+      this.context = context;
+      // Если пользователь закрыл окно вручную, контекст должен считаться закрытым.
+      context.on('close', () => {
+        if (this.context === context) {
+          this.context = null;
+        }
       });
     } catch (error) {
       this.context = null;
