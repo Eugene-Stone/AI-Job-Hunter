@@ -90,6 +90,8 @@ export function VacanciesPage(): ReactElement {
   const [selected, setSelected] = useState<JobDetail | null>(null);
   const [detailError, setDetailError] = useState('');
   const [evaluating, setEvaluating] = useState(false);
+  const [analysisBusy, setAnalysisBusy] = useState(false);
+  const [analysisMessage, setAnalysisMessage] = useState('');
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
   const previousEvalRunning = useRef(false);
@@ -225,6 +227,21 @@ export function VacanciesPage(): ReactElement {
       setDetailError(errorMessage(caught));
     } finally {
       setEvaluating(false);
+    }
+  };
+
+  const inspectForm = async (): Promise<void> => {
+    if (!selected) return;
+    setAnalysisBusy(true);
+    setDetailError('');
+    setAnalysisMessage('');
+    try {
+      await unwrap(window.api.review.analyze(selected.id));
+      setAnalysisMessage(t('vacancies.formAdded'));
+    } catch (caught) {
+      setDetailError(errorMessage(caught));
+    } finally {
+      setAnalysisBusy(false);
     }
   };
 
@@ -435,6 +452,23 @@ export function VacanciesPage(): ReactElement {
             ) : (
               <div className="status-line status-line--info">{t('evaluation.none')}</div>
             )}
+
+            {selected.evaluation ? (
+              <div className="inline-actions">
+                <button
+                  type="button"
+                  className="button button--small"
+                  onClick={() => void inspectForm()}
+                  disabled={analysisBusy}
+                >
+                  {analysisBusy ? t('common.loading') : t('vacancies.inspectForm')}
+                </button>
+              </div>
+            ) : null}
+
+            {analysisMessage ? (
+              <div className="status-line status-line--success">{analysisMessage}</div>
+            ) : null}
 
             <div>
               <span className="field__label">{t('vacancies.description')}</span>

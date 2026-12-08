@@ -143,6 +143,8 @@ export const ru = {
   'vacancies.emptyFiltered.text': 'Измените фильтры или обновите список.',
   'vacancies.detailTitle': 'Вакансия',
   'vacancies.evaluate': 'Оценить AI',
+  'vacancies.inspectForm': 'Проверить форму отклика',
+  'vacancies.formAdded': 'Результат добавлен в ручной разбор',
   'vacancies.evaluating': 'Оценка…',
   'vacancies.evaluatePending': 'Оценить новые',
   'vacancies.batchDone': 'Обработано вакансий',
