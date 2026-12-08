@@ -8,7 +8,6 @@ import {
   inArray,
   isNull,
   like,
-  ne,
   notInArray,
   or,
   type SQL,
@@ -167,18 +166,14 @@ function listWhere(filters: JobListFilters, options: ListWhereOptions = {}): SQL
   const hasStatusFilter = Boolean(filters.statuses && filters.statuses.length > 0);
 
   if (!hasStatusFilter && !options.includeRejected) {
-    // Отклонённые по умолчанию не засоряют список; доступны через фильтр статуса.
-    clauses.push(ne(jobs.status, 'REJECTED'));
+    // Отклонённые и уже отработанные вакансии не засоряют список;
+    // они доступны через фильтр статуса.
+    clauses.push(notInArray(jobs.status, ['REJECTED', 'APPLIED', 'APPLIED_MANUALLY']));
   }
 
   if (!hasStatusFilter && !options.includeUnavailable) {
-    // Недоступные для отклика вакансии не показываем, но уже отправленные отклики
-    // остаются в списке как история; непроверенные тоже оставляем.
-    const availability = or(
-      inArray(jobs.status, ['APPLIED', 'APPLIED_MANUALLY']),
-      isNull(jobs.applicationAvailable),
-      eq(jobs.applicationAvailable, true),
-    );
+    // Недоступные для отклика вакансии не показываем; непроверенные оставляем.
+    const availability = or(isNull(jobs.applicationAvailable), eq(jobs.applicationAvailable, true));
     if (availability) clauses.push(availability);
   }
 

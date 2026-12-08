@@ -63,8 +63,12 @@ function parseResumeOptions(html: string): string[] {
 }
 
 export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
+  // «Відкрити діалог» / «Ви вже маєте діалог» означає, що відгук уже надсилали:
+  // Djinni показує кнопку відкриття переписки замість першого відгуку.
   const alreadyApplied =
-    /(вже відгукнул|уже откликн|already applied|you have already applied)/i.test(html);
+    /(вже відгукнул|уже откликн|already applied|you have already applied|вже маєте діалог|уже (?:є|есть|имеете|маєте) діалог|відкрити діалог|открыть диалог|open (?:the )?dialog)/i.test(
+      html,
+    );
   const resumeOptions = parseResumeOptions(html);
   const notEligible =
     /(профіль не відповідає деяким вимогам|профиль не соответствует некоторым требованиям|profile does not meet some requirements)/i.test(

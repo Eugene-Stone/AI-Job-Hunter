@@ -638,7 +638,7 @@ export function VacanciesPage(): ReactElement {
             </dl>
 
             {selected.evaluation ? (
-              <EvaluationBlock evaluation={selected.evaluation} />
+              <EvaluationBlock evaluation={selected.evaluation} jobStatus={selected.status} />
             ) : (
               <div className="status-line status-line--info">{t('evaluation.none')}</div>
             )}
@@ -677,12 +677,27 @@ export function VacanciesPage(): ReactElement {
                   </Badge>
                 </div>
                 <ul className="check-list">
-                  {readiness.checks.map((check) => (
-                    <li key={check.id} className={check.ok ? 'check-list__ok' : 'check-list__fail'}>
-                      <span aria-hidden="true">{check.ok ? '✓' : '✗'}</span>{' '}
-                      {t(`application.check.${check.id}` as MessageKey)}
-                    </li>
-                  ))}
+                  {readiness.checks.map((check) => {
+                    const state = check.ok ? 'ok' : check.pending ? 'pending' : 'fail';
+                    return (
+                      <li
+                        key={check.id}
+                        className={
+                          state === 'ok'
+                            ? 'check-list__ok'
+                            : state === 'pending'
+                              ? 'muted-small'
+                              : 'check-list__fail'
+                        }
+                      >
+                        <span aria-hidden="true">
+                          {state === 'ok' ? '✓' : state === 'pending' ? '—' : '✗'}
+                        </span>{' '}
+                        {t(`application.check.${check.id}` as MessageKey)}
+                        {state === 'pending' ? ` (${t('application.notChecked')})` : ''}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             ) : null}
@@ -720,10 +735,20 @@ function EvaluationList({ title, items }: { title: string; items: string[] }): R
   );
 }
 
-function EvaluationBlock({ evaluation }: { evaluation: Evaluation }): ReactElement {
+function EvaluationBlock({
+  evaluation,
+  jobStatus,
+}: {
+  evaluation: Evaluation;
+  jobStatus: string;
+}): ReactElement {
+  const aiRejectedButAllowed =
+    evaluation.category === 'REJECT' && (jobStatus === 'REVIEW' || jobStatus === 'MATCH');
+
   return (
     <div className="evaluation-card">
       <div className="inline-actions">
+        <span className="field__label">{t('evaluation.aiLabel')}</span>
         <Badge tone={evaluationTone(evaluation.category)}>
           {t(`evaluation.category.${evaluation.category}` as MessageKey)}
         </Badge>
@@ -738,6 +763,12 @@ function EvaluationBlock({ evaluation }: { evaluation: Evaluation }): ReactEleme
       <p className="muted-small">
         {evaluation.provider} · {evaluation.model} · {formatDate(evaluation.evaluatedAt)}
       </p>
+
+      {aiRejectedButAllowed ? (
+        <div className="status-line status-line--info" style={{ marginBottom: 8 }}>
+          {t('evaluation.aiRejectedButAllowed')}
+        </div>
+      ) : null}
 
       <EvaluationList title={t('evaluation.reasons')} items={evaluation.reasons} />
       <EvaluationList title={t('evaluation.matched')} items={evaluation.matchedRequirements} />

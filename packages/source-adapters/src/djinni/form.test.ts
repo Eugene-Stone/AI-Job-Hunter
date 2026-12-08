@@ -111,4 +111,15 @@ describe('Djinni eligibility mismatch', () => {
     expect(analysis.eligibilityIssues.join(' ')).toContain('Ірландія');
     expect(analysis.eligibilityIssues.join(' ')).toContain('Англійська');
   });
+
+  it('treats an existing recruiter dialog as an already sent application', () => {
+    const html = `<html><body>
+      <div>Ви вже маєте діалог з цим рекрутером.</div>
+      <a href="/inbox">Відкрити діалог</a>
+      <form id="apply_form"><textarea name="message"></textarea><button type="submit">Надіслати відгук</button></form>
+    </body></html>`;
+    const analysis = analyzeDjinniApplicationForm(html);
+    expect(analysis.applicationState).toBe('ALREADY_APPLIED');
+    expect(analysis.classification).toBe('UNSUPPORTED');
+  });
 });

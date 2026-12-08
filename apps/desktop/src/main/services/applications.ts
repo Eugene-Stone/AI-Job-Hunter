@@ -57,12 +57,19 @@ export async function checkApplicationReadiness(jobId: string): Promise<Applicat
   let job = await getJob(db, jobId);
   if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
 
-  // Если доступность ещё не проверялась, проверяем форму в браузере прямо сейчас:
-  // так чек-лист сразу учитывает ограничения Djinni (регион, язык, зарплата).
-  if (job.applicationAvailable === null && ['MATCH', 'REVIEW'].includes(job.status)) {
+  const analyzable = ['MATCH', 'REVIEW', 'REJECTED'].includes(job.status);
+  let review = await getReviewItemByJob(db, jobId);
+  let form = review ? parseForm(review.detectedQuestionsJson) : null;
+
+  // Если доступность или форма ещё не проверялись, проверяем прямо сейчас:
+  // так чек-лист сразу учитывает ограничения Djinni (регион, язык, зарплата)
+  // и существующий диалог с рекрутером (значит, отклик уже отправляли).
+  if (analyzable && (job.applicationAvailable === null || form === null)) {
     try {
       await analyzeApplication(jobId);
       job = (await getJob(db, jobId)) ?? job;
+      review = await getReviewItemByJob(db, jobId);
+      form = review ? parseForm(review.detectedQuestionsJson) : null;
     } catch (error) {
       logger.warn('readiness form check failed', {
         jobId,
@@ -72,8 +79,6 @@ export async function checkApplicationReadiness(jobId: string): Promise<Applicat
   }
 
   const evaluation = await getLatestEvaluation(db, jobId);
-  const review = await getReviewItemByJob(db, jobId);
-  const form = review ? parseForm(review.detectedQuestionsJson) : null;
   const coverLetter = await getCoverLetter();
   const cv = await getCvStatus();
 

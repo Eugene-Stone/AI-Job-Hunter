@@ -66,11 +66,20 @@ describe('application readiness', () => {
     expect(failed({ formClassification: 'UNSUPPORTED' })).toContain('form_simple');
   });
 
+  it('marks unverified form checks as pending rather than blocking', () => {
+    const result = evaluateApplicationReadiness({ ...base, formClassification: null });
+    const pendingIds = result.checks.filter((check) => check.pending).map((check) => check.id);
+    expect(pendingIds).toContain('form_analyzed');
+    expect(pendingIds).toContain('form_simple');
+    expect(result.ready).toBe(false);
+  });
+
   it('requires a cover letter', () => {
     expect(failed({ hasCoverLetter: false })).toContain('cover_letter');
   });
 
   it('respects CV policy', () => {
+    expect(failed({ hasCv: true, formClassification: null })).not.toContain('cv');
     expect(failed({ hasCv: false, cvSupportedByForm: true })).toContain('cv');
     expect(
       failed({ hasCv: false, cvSupportedByForm: false, allowCoverLetterOnly: false }),

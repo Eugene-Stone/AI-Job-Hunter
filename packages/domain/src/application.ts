@@ -34,6 +34,8 @@ export type ReadinessCheckId =
 export interface ReadinessCheck {
   id: ReadinessCheckId;
   ok: boolean;
+  /** Условие ещё не проверено (например, форма не анализировалась) — не блокер. */
+  pending?: boolean;
 }
 
 export interface ApplicationReadiness {
@@ -63,14 +65,17 @@ export function evaluateApplicationReadiness(
     {
       id: 'site_requirements',
       ok: input.siteEligible === true,
+      pending: input.siteEligible === null,
     },
     {
       id: 'form_analyzed',
       ok: input.formClassification !== null,
+      pending: input.formClassification === null,
     },
     {
       id: 'form_simple',
       ok: input.formClassification === 'SIMPLE',
+      pending: input.formClassification === null,
     },
     {
       id: 'cover_letter',
@@ -78,7 +83,13 @@ export function evaluateApplicationReadiness(
     },
     {
       id: 'cv',
-      ok: input.cvSupportedByForm ? input.hasCv : input.allowCoverLetterOnly,
+      // Наличие CV проверяется независимо от того, проанализирована ли форма.
+      // Отклик без CV допускается только для простой формы без загрузки резюме.
+      ok:
+        input.hasCv ||
+        (input.formClassification !== null &&
+          !input.cvSupportedByForm &&
+          input.allowCoverLetterOnly),
     },
     {
       id: 'adapter_submit',

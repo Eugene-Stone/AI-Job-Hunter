@@ -157,6 +157,7 @@ export const applicationReadinessSchema = z.object({
     z.object({
       id: z.string(),
       ok: z.boolean(),
+      pending: z.boolean().optional(),
     }),
   ),
 });
