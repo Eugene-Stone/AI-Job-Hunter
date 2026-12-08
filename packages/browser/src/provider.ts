@@ -28,6 +28,7 @@ export interface BrowserProvider {
   install(): Promise<BrowserInstallation>;
   launch(options: LaunchOptions & { profilePath: string }): Promise<void>;
   openPage(url: string): Promise<void>;
+  getPageHtml(): Promise<{ html: string; url: string }>;
   close(): Promise<void>;
   isRunning(): boolean;
 }

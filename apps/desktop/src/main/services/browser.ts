@@ -25,6 +25,12 @@ export async function installBrowser(): Promise<BrowserStatus> {
   return getBrowserManager().install();
 }
 
+/** HTML страницы из профиля Camoufox — с cookies и авторизацией пользователя. */
+export async function readBrowserPage(url: string): Promise<{ html: string; url: string }> {
+  const settings = await getBrowserSettings();
+  return getBrowserManager().readPage(url, { headless: settings.headless });
+}
+
 export async function openBrowser(url: string): Promise<BrowserStatus> {
   const settings = await getBrowserSettings();
   return getBrowserManager().open(url, { headless: settings.headless });

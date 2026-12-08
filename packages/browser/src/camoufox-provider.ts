@@ -120,6 +120,21 @@ export class CamoufoxProvider implements BrowserProvider {
     }
   }
 
+  async getPageHtml(): Promise<{ html: string; url: string }> {
+    const context = this.context;
+    if (!context) {
+      throw new BrowserError('LAUNCH_FAILED', 'Браузер не запущен');
+    }
+
+    const pages = context.pages();
+    const page = pages[0];
+    if (!page) {
+      throw new BrowserError('LAUNCH_FAILED', 'В браузере нет открытой страницы');
+    }
+
+    return { html: await page.content(), url: page.url() };
+  }
+
   async close(): Promise<void> {
     const context = this.context;
     this.context = null;

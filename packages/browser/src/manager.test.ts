@@ -43,6 +43,10 @@ class FakeProvider implements BrowserProvider {
     this.pages.push(url);
   }
 
+  async getPageHtml(): Promise<{ html: string; url: string }> {
+    return { html: '<html></html>', url: 'https://example.com/' };
+  }
+
   async close(): Promise<void> {
     this.running = false;
   }

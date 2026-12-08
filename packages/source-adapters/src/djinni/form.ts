@@ -73,7 +73,10 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
     });
   }
 
-  const supportsCvUpload = /<input\b[^>]*type="file"/i.test(body);
+  const supportsCvUpload =
+    /<input\b[^>]*type="file"/i.test(body) ||
+    /<select\b[^>]*name="[^"]*(resume|cv|file)[^"]*"/i.test(body) ||
+    /(Додати резюме|Добавить резюме)/i.test(body);
 
   const questions = fields
     .filter(
@@ -108,8 +111,8 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
   }
 
   const reason = supportsCvUpload
-    ? 'Есть содержательные или нестандартные поля; требуется ручная проверка.'
-    : 'Есть содержательные или нестандартные поля; загрузка CV в этой форме не предусмотрена.';
+    ? 'Есть содержательные поля, требуется ручная проверка; резюме можно выбрать или прикрепить.'
+    : 'Есть содержательные поля, требуется ручная проверка; загрузка или выбор резюме не обнаружены (возможно, не выполнен вход).';
 
   return {
     classification: 'COMPLEX',

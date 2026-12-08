@@ -138,6 +138,52 @@ export class BrowserManager {
     });
   }
 
+  /**
+   * Открывает URL в persistent-профиле и возвращает HTML — анализ формы видит
+   * авторизованную сессию (выбранное резюме, скрытые поля и т.п.).
+   */
+  readPage(url: string, options: { headless: boolean }): Promise<{ html: string; url: string }> {
+    return this.enqueue(async () => {
+      const installation = await this.readInstallation();
+      if (!installation.installed) {
+        throw new BrowserError('NOT_INSTALLED', 'Сначала подготовьте браузер в настройках');
+      }
+
+      await mkdir(this.profilePath, { recursive: true, mode: 0o700 });
+
+      if (!this.provider.isRunning()) {
+        this.phase = 'starting';
+        this.lastError = null;
+
+        try {
+          await this.provider.launch({
+            profilePath: this.profilePath,
+            headless: options.headless,
+          });
+        } catch (error) {
+          this.phase = 'error';
+          this.lastError = messageOf(error);
+          throw error instanceof BrowserError
+            ? error
+            : new BrowserError('LAUNCH_FAILED', this.lastError);
+        }
+      }
+
+      try {
+        await this.provider.openPage(url);
+        this.phase = 'running';
+        this.lastError = null;
+        return await this.provider.getPageHtml();
+      } catch (error) {
+        this.phase = this.provider.isRunning() ? 'running' : 'error';
+        this.lastError = messageOf(error);
+        throw error instanceof BrowserError
+          ? error
+          : new BrowserError('NAVIGATION_FAILED', this.lastError);
+      }
+    });
+  }
+
   close(): Promise<BrowserStatusSnapshot> {
     return this.enqueue(async () => {
       try {

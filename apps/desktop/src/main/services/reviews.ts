@@ -17,6 +17,7 @@ import {
 import type { DetectedAnalysis, ReviewItemDto, ReviewUpdateInput } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { getDatabase } from './database';
+import { readBrowserPage } from './browser';
 import { fetchPage } from './http';
 
 function parseDetected(value: string): DetectedAnalysis | null {
@@ -82,22 +83,35 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
     );
   }
 
-  let page;
+  let html: string;
+  let usedBrowser = false;
+
   try {
-    page = await fetchPage(job.canonicalUrl);
+    const page = await readBrowserPage(job.canonicalUrl);
+    html = page.html;
+    usedBrowser = true;
   } catch {
-    throw new HandlerError('UNAVAILABLE', 'Не удалось загрузить страницу вакансии');
+    // Браузер не установлен или не запустился — пробуем анонимный HTTP-запрос.
+    try {
+      const page = await fetchPage(job.canonicalUrl);
+      if (page.status >= 400) {
+        throw new HandlerError('UNAVAILABLE', `Сайт ответил HTTP ${page.status}`);
+      }
+      html = page.body;
+    } catch (error) {
+      if (error instanceof HandlerError) throw error;
+      throw new HandlerError('UNAVAILABLE', 'Не удалось загрузить страницу вакансии');
+    }
   }
 
-  if (page.status >= 400) {
-    throw new HandlerError('UNAVAILABLE', `Сайт ответил HTTP ${page.status}`);
-  }
-
-  const analysis = analyzeDjinniApplicationForm(page.body);
+  const analysis = analyzeDjinniApplicationForm(html);
+  const reason = usedBrowser
+    ? analysis.reason
+    : `${analysis.reason} Анализ выполнен без авторизованной браузерной сессии.`;
   const item = await createReviewItemIfNeeded(db, {
     jobId,
     reasonCode: `FORM_${analysis.classification}`,
-    reasonText: analysis.reason,
+    reasonText: reason,
     detectedAnalysis: {
       classification: analysis.classification,
       fields: analysis.fieldsDetailed,

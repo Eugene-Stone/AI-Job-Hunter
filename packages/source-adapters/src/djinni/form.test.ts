@@ -45,6 +45,22 @@ describe('Djinni application form analysis', () => {
     expect(analysis.questions).toEqual([]);
   });
 
+  it('detects a resume selector from the authorized form', () => {
+    const html = `
+      <form id="apply_form">
+        <label for="message">Повідомлення</label>
+        <textarea id="message" name="message"></textarea>
+        <label for="id_resume">Резюме</label>
+        <select name="resume" id="id_resume"><option>_CV.pdf</option></select>
+        <a href="#">+ Додати резюме</a>
+        <button type="submit">Надіслати відгук</button>
+      </form>`;
+
+    const analysis = analyzeDjinniApplicationForm(html);
+    expect(analysis.supportsCvUpload).toBe(true);
+    expect(analysis.reason).toContain('резюме');
+  });
+
   it('reports an unavailable form instead of pretending it is simple', () => {
     const analysis = analyzeDjinniApplicationForm('<html><body>login required</body></html>');
 
