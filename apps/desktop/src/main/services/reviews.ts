@@ -18,6 +18,7 @@ import type { DetectedAnalysis, ReviewItemDto, ReviewUpdateInput } from '@shared
 import { HandlerError } from '../errors';
 import { getDatabase } from './database';
 import { readBrowserPage } from './browser';
+import { getCvStatus } from './documents';
 import { fetchPage } from './http';
 
 function parseDetected(value: string): DetectedAnalysis | null {
@@ -108,19 +109,63 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
   const reason = usedBrowser
     ? analysis.reason
     : `${analysis.reason} Анализ выполнен без авторизованной браузерной сессии.`;
+
+  const cv = await getCvStatus();
+  const ourCvName = cv.metadata?.originalName ?? null;
+  const normalizeName = (value: string): string =>
+    value
+      .toLowerCase()
+      .replace(/\.[a-z0-9]+$/i, '')
+      .replace(/[^a-z0-9а-яіїєґ]+/gi, '');
+
+  const resumeMatch =
+    ourCvName && analysis.resumeOptions.length > 0
+      ? analysis.resumeOptions.some((option) => normalizeName(option) === normalizeName(ourCvName))
+      : null;
+
+  const salaryHint =
+    analysis.salaryWarning || analysis.salaryEditable
+      ? job.salaryMax !== null
+        ? `Укажите зарплатные ожидания на верхней границе вакансии: ${job.salaryMax} ${job.salaryCurrency ?? ''}`.trim()
+        : 'Djinni может блокировать отклик при зарплатных ожиданиях выше диапазона вакансии.'
+      : analysis.salaryHint;
   const item = await createReviewItemIfNeeded(db, {
     jobId,
-    reasonCode: `FORM_${analysis.classification}`,
+    reasonCode:
+      analysis.applicationState === 'ALREADY_APPLIED'
+        ? 'ALREADY_APPLIED'
+        : `FORM_${analysis.classification}`,
     reasonText: reason,
     detectedAnalysis: {
       classification: analysis.classification,
       fields: analysis.fieldsDetailed,
       questions: analysis.questions,
       supportsCvUpload: analysis.supportsCvUpload,
+      applicationState: analysis.applicationState,
+      resumeOptions: analysis.resumeOptions,
+      resumeMatch,
+      ourCvName,
+      salaryHint,
     },
   });
 
-  if (job.status === 'MATCH') {
+  if (analysis.applicationState === 'ALREADY_APPLIED') {
+    if (item.status !== 'COMPLETED_MANUALLY') {
+      assertReviewTransition(item.status, 'COMPLETED_MANUALLY');
+      await updateReviewItem(db, item.id, { status: 'COMPLETED_MANUALLY' });
+    }
+
+    const current = await getJob(db, jobId);
+    if (current && current.status !== 'APPLIED_MANUALLY' && current.status !== 'APPLIED') {
+      if (current.status === 'MATCH') {
+        await setJobStatus(db, jobId, 'REVIEW');
+      }
+      const after = await getJob(db, jobId);
+      if (after?.status === 'REVIEW') {
+        await setJobStatus(db, jobId, 'APPLIED_MANUALLY');
+      }
+    }
+  } else if (job.status === 'MATCH') {
     await setJobStatus(db, jobId, 'REVIEW');
   }
 

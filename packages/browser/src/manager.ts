@@ -171,6 +171,8 @@ export class BrowserManager {
 
       try {
         await this.provider.openPage(url);
+        // Даём странице дорисовать формы, которые подгружаются скриптами.
+        await new Promise((resolve) => setTimeout(resolve, 1500));
         this.phase = 'running';
         this.lastError = null;
         return await this.provider.getPageHtml();

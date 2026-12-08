@@ -225,7 +225,46 @@ export function ReviewQueuePage(): ReactElement {
                     {t('review.cvUpload')}:{' '}
                     {selected.detectedAnalysis.supportsCvUpload ? t('review.yes') : t('review.no')}
                   </span>
+                  <Badge
+                    tone={
+                      selected.detectedAnalysis.applicationState === 'ALREADY_APPLIED'
+                        ? 'danger'
+                        : selected.detectedAnalysis.applicationState === 'NOT_APPLIED'
+                          ? 'neutral'
+                          : 'warning'
+                    }
+                  >
+                    {selected.detectedAnalysis.applicationState === 'ALREADY_APPLIED'
+                      ? t('review.appliedAlready')
+                      : selected.detectedAnalysis.applicationState === 'NOT_APPLIED'
+                        ? t('review.notApplied')
+                        : t('review.unknownState')}
+                  </Badge>
                 </div>
+
+                {selected.detectedAnalysis.resumeOptions.length > 0 ? (
+                  <div style={{ marginTop: 8 }}>
+                    <span className="field__label">{t('review.resumeOptions')}</span>
+                    <ul className="eval-list">
+                      {selected.detectedAnalysis.resumeOptions.map((option) => (
+                        <li key={option}>{option}</li>
+                      ))}
+                    </ul>
+                    {selected.detectedAnalysis.ourCvName ? (
+                      <p className="muted-small">
+                        {t('review.ourCv')}: {selected.detectedAnalysis.ourCvName} ·{' '}
+                        {t('review.resumeMatch')}:{' '}
+                        {selected.detectedAnalysis.resumeMatch ? t('review.yes') : t('review.no')}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {selected.detectedAnalysis.salaryHint ? (
+                  <div className="warning-box" style={{ marginTop: 8 }}>
+                    {t('review.salaryHint')}: {selected.detectedAnalysis.salaryHint}
+                  </div>
+                ) : null}
 
                 {selected.detectedAnalysis.fields.length > 0 ? (
                   <div style={{ marginTop: 8 }}>

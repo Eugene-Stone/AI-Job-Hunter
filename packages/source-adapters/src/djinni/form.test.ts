@@ -58,6 +58,7 @@ describe('Djinni application form analysis', () => {
 
     const analysis = analyzeDjinniApplicationForm(html);
     expect(analysis.supportsCvUpload).toBe(true);
+    expect(analysis.resumeOptions).toEqual(['_CV.pdf']);
     expect(analysis.reason).toContain('резюме');
   });
 
@@ -66,5 +67,30 @@ describe('Djinni application form analysis', () => {
 
     expect(analysis.classification).toBe('UNSUPPORTED');
     expect(analysis.reason).toContain('вход');
+  });
+});
+
+describe('Djinni application state and salary signals', () => {
+  it('detects an existing application', () => {
+    const analysis = analyzeDjinniApplicationForm(
+      '<html><body>Ви вже відгукнулись на цю вакансію. Відкрити діалог</body></html>',
+    );
+
+    expect(analysis.applicationState).toBe('ALREADY_APPLIED');
+    expect(analysis.classification).toBe('UNSUPPORTED');
+    expect(analysis.reason).toContain('повторно');
+  });
+
+  it('detects salary expectation warnings and editability', () => {
+    const analysis = analyzeDjinniApplicationForm(`
+      <form id="apply_form">
+        <textarea name="message"></textarea>
+        <p>Зарплатні очікування $2000 Змінити для цієї вакансії</p>
+        <p>Ваші зарплатні очікування значно вищі, ніж вказано у вакансії</p>
+      </form>`);
+
+    expect(analysis.salaryEditable).toBe(true);
+    expect(analysis.salaryWarning).toBe(true);
+    expect(analysis.salaryHint).toContain('изменить');
   });
 });

@@ -7,8 +7,15 @@ export interface DetectedField {
   required: boolean;
 }
 
+export type ApplicationState = 'NOT_APPLIED' | 'ALREADY_APPLIED' | 'UNKNOWN';
+
 export type DjinniFormAnalysis = ApplicationFormAnalysis & {
   fieldsDetailed: DetectedField[];
+  applicationState: ApplicationState;
+  resumeOptions: string[];
+  salaryEditable: boolean;
+  salaryWarning: boolean;
+  salaryHint: string | null;
 };
 
 const SKIP_NAMES = new Set(['csrfmiddlewaretoken', 'anon_apply', 'job_apply', 'submit']);
@@ -38,17 +45,63 @@ function attr(attrs: string, name: string): string | undefined {
  * почему кандидат подходит. Это содержательный вопрос, поэтому форма считается
  * сложной и уходит в ручной разбор; автоотправка запрещена.
  */
+function parseResumeOptions(html: string): string[] {
+  const options: string[] = [];
+  for (const select of html.matchAll(
+    /<select\b[^>]*name="[^"]*(resume|cv|file)[^"]*"[^>]*>([\s\S]*?)<\/select>/gi,
+  )) {
+    for (const option of (select[2] ?? '').matchAll(/<option\b[^>]*>([\s\S]*?)<\/option>/gi)) {
+      const text = (option[1] ?? '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (text) options.push(text);
+    }
+  }
+  return [...new Set(options)];
+}
+
 export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
+  const alreadyApplied =
+    /(вже відгукнул|уже откликн|already applied|you have already applied)/i.test(html);
+  const resumeOptions = parseResumeOptions(html);
+  const salaryEditable = /(Змінити для цієї вакансії|Изменить для этой вакансии)/i.test(html);
+  const salaryWarning = /(значно вищі|значительно выше|significantly higher)/i.test(html);
+  const salaryHint = salaryEditable
+    ? 'Зарплатные ожидания можно изменить для этой вакансии.'
+    : null;
+
+  if (alreadyApplied) {
+    return {
+      classification: 'UNSUPPORTED',
+      fields: [],
+      questions: [],
+      supportsCvUpload: resumeOptions.length > 0,
+      reason: 'Вы уже откликнулись на эту вакансию. Djinni не позволяет отправить отклик повторно.',
+      fieldsDetailed: [],
+      applicationState: 'ALREADY_APPLIED',
+      resumeOptions,
+      salaryEditable,
+      salaryWarning,
+      salaryHint,
+    };
+  }
+
   const form = /<form\b[^>]*id="apply_form"[^>]*>([\s\S]*?)<\/form>/i.exec(html);
   if (!form) {
     return {
       classification: 'UNSUPPORTED',
       fields: [],
       questions: [],
-      supportsCvUpload: false,
+      supportsCvUpload: resumeOptions.length > 0,
       reason:
-        'Форма отклика не найдена. Возможно, требуется вход на сайт или форма недоступна без сессии.',
+        'Форма отклика не найдена. Возможно, требуется вход на сайт, активен другой тип аккаунта или форма уже недоступна.',
       fieldsDetailed: [],
+      applicationState: 'UNKNOWN',
+      resumeOptions,
+      salaryEditable,
+      salaryWarning,
+      salaryHint,
     };
   }
 
@@ -75,7 +128,7 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
 
   const supportsCvUpload =
     /<input\b[^>]*type="file"/i.test(body) ||
-    /<select\b[^>]*name="[^"]*(resume|cv|file)[^"]*"/i.test(body) ||
+    resumeOptions.length > 0 ||
     /(Додати резюме|Добавить резюме)/i.test(body);
 
   const questions = fields
@@ -93,6 +146,11 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
       supportsCvUpload,
       reason: 'В форме отклика не найдено полей, которые можно заполнить автоматически.',
       fieldsDetailed: [],
+      applicationState: 'NOT_APPLIED',
+      resumeOptions,
+      salaryEditable,
+      salaryWarning,
+      salaryHint,
     };
   }
 
@@ -107,6 +165,11 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
       supportsCvUpload,
       reason: 'Только стандартные контактные поля и (опционально) загрузка CV.',
       fieldsDetailed: fields,
+      applicationState: 'NOT_APPLIED',
+      resumeOptions,
+      salaryEditable,
+      salaryWarning,
+      salaryHint,
     };
   }
 
@@ -121,5 +184,10 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
     supportsCvUpload,
     reason,
     fieldsDetailed: fields,
+    applicationState: 'NOT_APPLIED',
+    resumeOptions,
+    salaryEditable,
+    salaryWarning,
+    salaryHint,
   };
 }
