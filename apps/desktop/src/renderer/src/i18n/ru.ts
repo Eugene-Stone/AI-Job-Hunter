@@ -156,7 +156,7 @@ export const ru = {
   'vacancies.detailTitle': 'Вакансия',
   'vacancies.evaluate': 'Оценить AI',
   'vacancies.inspectForm': 'Проверить форму отклика',
-  'availability.check': 'Проверить отклики',
+  'availability.check': 'Проверить доступность',
   'availability.progress': 'Проверка доступности откликов',
   'availability.processed': 'Проверено',
   'availability.available': 'Доступны',
@@ -167,8 +167,16 @@ export const ru = {
   'availability.done': 'Проверка завершена',
   'availability.hiddenNote': 'Недоступные скрыты из списка; уже отправленные отклики остаются.',
   'availability.hint':
-    'Открывает страницы вакансий в браузере и проверяет, показывает ли Djinni форму отклика.',
+    'Проверяет на сайте, есть ли форма и кнопка отклика, не откликались ли вы раньше и подходите ли по стране/языку/зарплате.',
+  'evaluation.hint':
+    'Отправляет неоценённые вакансии в AI и ставит статус: Подходит / На разбор / Отклонена. Доступность формы не проверяет.',
   'vacancies.clearHistory': 'Очистить историю',
+  'vacancies.refreshHint':
+    'Перечитать список из локальной базы. Скан и AI не запускаются, токены не тратятся.',
+  'vacancies.clearHint':
+    'Удалить вакансии, оценки и историю разбора. Источники, профиль и настройки сохранятся.',
+  'vacancies.actionsHint':
+    '«Проверить доступность» — можно ли технически откликнуться. «Оценить AI» — насколько вакансия подходит вам по профилю.',
   'vacancies.clearConfirm':
     'Удалить все найденные вакансии, оценки и историю разбора? Источники, профиль и настройки останутся.',
   'vacancies.cleared': 'История вакансий очищена',
@@ -199,7 +207,7 @@ export const ru = {
   'evaluation.evaluatedAt': 'Оценено',
   'evaluation.noAutoApply':
     'Автоотклики по-прежнему отключены для всех вакансий — включаются отдельно в Phase 7.',
-  'evaluation.run': 'Оценить новые',
+  'evaluation.run': 'Оценить AI',
   'evaluation.starting': 'Запуск…',
   'evaluation.progress': 'Оценка вакансий',
   'evaluation.processed': 'Обработано',

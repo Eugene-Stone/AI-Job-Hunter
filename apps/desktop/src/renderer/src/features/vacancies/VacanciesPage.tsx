@@ -455,22 +455,33 @@ export function VacanciesPage(): ReactElement {
                 className="button button--small button--primary"
                 onClick={() => void startEvaluation()}
                 disabled={evalBusy}
+                title={t('evaluation.hint')}
               >
                 {evalBusy ? t('evaluation.starting') : t('evaluation.run')}
               </button>
             )}
-            <button type="button" className="button button--small" onClick={() => void reload()}>
+            <button
+              type="button"
+              className="button button--small"
+              onClick={() => void reload()}
+              title={t('vacancies.refreshHint')}
+            >
               {t('vacancies.refresh')}
             </button>
             <button
               type="button"
               className="button button--small button--danger"
               onClick={() => void clearHistory()}
+              title={t('vacancies.clearHint')}
             >
               {t('vacancies.clearHistory')}
             </button>
           </div>
         </div>
+
+        <p className="muted-small" style={{ marginTop: 8 }}>
+          {t('vacancies.actionsHint')}
+        </p>
       </section>
 
       {!evalRun?.running && items.some((item) => item.status === 'DISCOVERED') ? (
