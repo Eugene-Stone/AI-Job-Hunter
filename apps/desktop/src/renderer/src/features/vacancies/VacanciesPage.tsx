@@ -96,6 +96,7 @@ export function VacanciesPage(): ReactElement {
   const [analysisBusy, setAnalysisBusy] = useState(false);
   const [analysisMessage, setAnalysisMessage] = useState('');
   const [readiness, setReadiness] = useState<ApplicationReadiness | null>(null);
+  const [readinessCache, setReadinessCache] = useState<Record<string, ApplicationReadiness>>({});
   const [readinessBusy, setReadinessBusy] = useState(false);
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
@@ -143,7 +144,7 @@ export function VacanciesPage(): ReactElement {
   const openDetail = async (id: string): Promise<void> => {
     setDetailError('');
     setAnalysisMessage('');
-    setReadiness(null);
+    setReadiness(readinessCache[id] ?? null);
     try {
       setSelected(await unwrap(window.api.vacancies.get(id)));
     } catch (caught) {
@@ -298,6 +299,12 @@ export function VacanciesPage(): ReactElement {
     setAnalysisMessage('');
     try {
       const analyzed = await unwrap(window.api.review.analyze(selected.id));
+      setReadiness(null);
+      setReadinessCache((prev) => {
+        const next = { ...prev };
+        delete next[selected.id];
+        return next;
+      });
       setAnalysisMessage(
         analyzed.detectedAnalysis?.classification === 'COMPLEX'
           ? t('vacancies.formComplex')
@@ -322,6 +329,7 @@ export function VacanciesPage(): ReactElement {
       setSelected(null);
       setEvalRun(null);
       setAvailability(null);
+      setReadinessCache({});
       setMessage(`${t('vacancies.cleared')} (${result.jobsDeleted})`);
     } catch (caught) {
       setError(errorMessage(caught));
@@ -333,7 +341,9 @@ export function VacanciesPage(): ReactElement {
     setReadinessBusy(true);
     setDetailError('');
     try {
-      setReadiness(await unwrap(window.api.applications.check(selected.id)));
+      const result = await unwrap(window.api.applications.check(selected.id));
+      setReadiness(result);
+      setReadinessCache((prev) => ({ ...prev, [selected.id]: result }));
       await reload();
     } catch (caught) {
       setDetailError(errorMessage(caught));

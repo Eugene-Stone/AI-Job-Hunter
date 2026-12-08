@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sourceCreateSchema } from '@ai-job-hunter/domain';
 import { createDatabase, type AppDatabase } from '../client';
 import { createSource } from './sources';
-import { getJob, listJobs, saveCollectedJobs, setJobStatus } from './jobs';
+import { getJob, listJobs, saveCollectedJobs, setJobAvailability, setJobStatus } from './jobs';
 import { getLatestEvaluation, resetAiFailureReviews, saveJobEvaluation } from './evaluations';
 import {
   createReviewItemIfNeeded,
@@ -266,6 +266,11 @@ describe('review queue repository', () => {
     const list = await listJobs(database.db, { limit: 1, offset: 0 });
     const jobId = list.items[0]?.id;
     expect(jobId).toBeTruthy();
+
+    await setJobStatus(database.db, jobId!, 'EXTRACTED');
+    await setJobStatus(database.db, jobId!, 'EVALUATION_PENDING');
+    await setJobStatus(database.db, jobId!, 'REVIEW');
+    await setJobAvailability(database.db, jobId!, true);
 
     const first = await createReviewItemIfNeeded(database.db, {
       jobId: jobId!,

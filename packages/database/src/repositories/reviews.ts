@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import type { AppDb } from '../client';
 import { jobs, reviewItems, sources } from '../schema';
 
@@ -91,6 +91,12 @@ export async function listReviewItems(db: AppDb): Promise<ReviewItemRow[]> {
     .from(reviewItems)
     .innerJoin(jobs, eq(reviewItems.jobId, jobs.id))
     .leftJoin(sources, eq(jobs.sourceId, sources.id))
+    .where(
+      and(
+        inArray(jobs.status, ['MATCH', 'REVIEW']),
+        or(isNull(jobs.applicationAvailable), eq(jobs.applicationAvailable, true)),
+      ),
+    )
     .orderBy(desc(reviewItems.createdAt), asc(reviewItems.id));
 }
 
