@@ -1,0 +1,1 @@
+ALTER TABLE `jobs` ADD `application_available` integer;

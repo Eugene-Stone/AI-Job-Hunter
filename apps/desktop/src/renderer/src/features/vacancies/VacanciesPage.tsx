@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { JOB_STATUSES, type JobStatus } from '@ai-job-hunter/domain';
 import type {
+  AvailabilityStatus,
   Evaluation,
   EvaluationRunStatus,
   JobDetail,
@@ -95,6 +96,9 @@ export function VacanciesPage(): ReactElement {
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
   const previousEvalRunning = useRef(false);
+  const [availability, setAvailability] = useState<AvailabilityStatus | null>(null);
+  const [availabilityBusy, setAvailabilityBusy] = useState(false);
+  const previousAvailabilityRunning = useRef(false);
 
   const reload = useCallback(async (): Promise<void> => {
     const filters: VacancyListInput = { limit: 50, offset: 0 };
@@ -174,6 +178,57 @@ export function VacanciesPage(): ReactElement {
       clearInterval(timer);
     };
   }, [reload]);
+
+  useEffect(() => {
+    let active = true;
+
+    const tick = async (): Promise<void> => {
+      try {
+        const result = await window.api.availability.getStatus();
+        if (!active || !result.ok) return;
+        setAvailability(result.data);
+
+        if (previousAvailabilityRunning.current && !result.data.running) {
+          await reload();
+        }
+        previousAvailabilityRunning.current = result.data.running;
+      } catch {
+        // Фоновый опрос статуса не должен ломать страницу.
+      }
+    };
+
+    void tick();
+    const timer = setInterval(() => void tick(), 2000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [reload]);
+
+  const startAvailability = async (): Promise<void> => {
+    setAvailabilityBusy(true);
+    setError('');
+    try {
+      const result = await unwrap(window.api.availability.start());
+      setAvailability(result);
+      previousAvailabilityRunning.current = true;
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAvailabilityBusy(false);
+    }
+  };
+
+  const stopAvailability = async (): Promise<void> => {
+    setAvailabilityBusy(true);
+    try {
+      setAvailability(await unwrap(window.api.availability.stop()));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setAvailabilityBusy(false);
+    }
+  };
 
   const startEvaluation = async (): Promise<void> => {
     setEvalBusy(true);
@@ -284,6 +339,26 @@ export function VacanciesPage(): ReactElement {
             {t('vacancies.total')}: {total}
           </span>
           <div className="inline-actions">
+            {availability?.running ? (
+              <button
+                type="button"
+                className="button button--small button--danger"
+                onClick={() => void stopAvailability()}
+                disabled={availabilityBusy}
+              >
+                {t('availability.stop')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="button button--small"
+                onClick={() => void startAvailability()}
+                disabled={availabilityBusy}
+                title={t('availability.hint')}
+              >
+                {t('availability.check')}
+              </button>
+            )}
             {evalRun?.running ? (
               <button
                 type="button"
@@ -337,6 +412,44 @@ export function VacanciesPage(): ReactElement {
           {evalRun.lastError ? (
             <div className="status-line status-line--error" style={{ marginTop: 10 }}>
               {evalRun.lastError}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {availability && (availability.running || availability.total > 0) ? (
+        <section className="panel" aria-label={t('availability.progress')}>
+          <div className="toolbar">
+            <h2 className="panel__title" style={{ marginBottom: 0 }}>
+              {t('availability.progress')}
+            </h2>
+            <span className="muted-small">
+              {t('availability.processed')}: {availability.processed} / {availability.total}
+            </span>
+          </div>
+
+          {availability.currentJobTitle ? (
+            <p className="muted-small" style={{ marginTop: 6 }}>
+              {t('evaluation.current')}: {availability.currentJobTitle}
+            </p>
+          ) : null}
+
+          <div className="inline-actions" style={{ marginTop: 8 }}>
+            <Badge tone="success">
+              {`${t('availability.available')}: ${availability.available}`}
+            </Badge>
+            <Badge tone="danger">
+              {`${t('availability.unavailable')}: ${availability.unavailable}`}
+            </Badge>
+            <Badge tone="warning">
+              {`${t('availability.already')}: ${availability.alreadyApplied}`}
+            </Badge>
+            <Badge tone="neutral">{`${t('availability.failed')}: ${availability.failed}`}</Badge>
+          </div>
+
+          {availability.lastError ? (
+            <div className="status-line status-line--error" style={{ marginTop: 10 }}>
+              {availability.lastError}
             </div>
           ) : null}
         </section>

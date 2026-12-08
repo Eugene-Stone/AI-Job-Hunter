@@ -10,6 +10,7 @@ import {
   getJob,
   getReviewItem,
   listReviewItems,
+  setJobAvailability,
   setJobStatus,
   updateReviewItem,
   type ReviewItemRow,
@@ -150,6 +151,7 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
   });
 
   if (analysis.applicationState === 'ALREADY_APPLIED') {
+    await setJobAvailability(db, jobId, false);
     if (item.status !== 'COMPLETED_MANUALLY') {
       assertReviewTransition(item.status, 'COMPLETED_MANUALLY');
       await updateReviewItem(db, item.id, { status: 'COMPLETED_MANUALLY' });
@@ -165,8 +167,16 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
         await setJobStatus(db, jobId, 'APPLIED_MANUALLY');
       }
     }
-  } else if (job.status === 'MATCH') {
-    await setJobStatus(db, jobId, 'REVIEW');
+  } else {
+    if (analysis.classification === 'UNSUPPORTED') {
+      if (usedBrowser) await setJobAvailability(db, jobId, false);
+    } else {
+      await setJobAvailability(db, jobId, true);
+    }
+
+    if (job.status === 'MATCH') {
+      await setJobStatus(db, jobId, 'REVIEW');
+    }
   }
 
   const full = await getReviewItem(db, item.id);

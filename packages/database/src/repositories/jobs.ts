@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { and, count, desc, eq, inArray, like, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, like, or, type SQL } from 'drizzle-orm';
 import { assertJobTransition, type JobStatus } from '@ai-job-hunter/domain';
 import type { JobDetails } from '@ai-job-hunter/source-adapters';
 import type { AppDb } from '../client';
@@ -141,6 +141,10 @@ function listWhere(filters: JobListFilters): SQL | undefined {
     if (search) clauses.push(search);
   }
 
+  // Недоступные для отклика вакансии не показываем; непроверенные оставляем.
+  const availability = or(isNull(jobs.applicationAvailable), eq(jobs.applicationAvailable, true));
+  if (availability) clauses.push(availability);
+
   if (clauses.length === 0) return undefined;
   return and(...clauses);
 }
@@ -159,6 +163,7 @@ const LIST_COLUMNS = {
   salaryCurrency: jobs.salaryCurrency,
   salaryPeriod: jobs.salaryPeriod,
   status: jobs.status,
+  applicationAvailable: jobs.applicationAvailable,
   canonicalUrl: jobs.canonicalUrl,
   externalId: jobs.externalId,
   discoveredAt: jobs.discoveredAt,
@@ -178,6 +183,7 @@ export interface JobListRow {
   salaryCurrency: string | null;
   salaryPeriod: string | null;
   status: string;
+  applicationAvailable: boolean | null;
   canonicalUrl: string;
   externalId: string | null;
   discoveredAt: Date;
@@ -239,4 +245,43 @@ export async function setJobStatus(db: AppDb, id: string, status: JobStatus): Pr
  */
 export async function resetJobForEvaluation(db: AppDb, id: string): Promise<void> {
   await db.update(jobs).set({ status: 'EXTRACTED', updatedAt: new Date() }).where(eq(jobs.id, id));
+}
+
+export async function setJobAvailability(
+  db: AppDb,
+  id: string,
+  available: boolean | null,
+): Promise<void> {
+  await db
+    .update(jobs)
+    .set({ applicationAvailable: available, updatedAt: new Date() })
+    .where(eq(jobs.id, id));
+}
+
+/**
+ * Пометка «отклик уже отправлен вне приложения». Прямой переход нужен потому,
+ * что вакансия могла быть найдена, но отклик отправлен на сайте раньше.
+ */
+export async function markJobAppliedExternally(db: AppDb, id: string): Promise<void> {
+  await db
+    .update(jobs)
+    .set({ status: 'APPLIED_MANUALLY', applicationAvailable: false, updatedAt: new Date() })
+    .where(eq(jobs.id, id));
+}
+
+export async function listJobsForAvailabilityCheck(
+  db: AppDb,
+  limit: number,
+): Promise<Array<typeof jobs.$inferSelect>> {
+  return db
+    .select()
+    .from(jobs)
+    .where(
+      and(
+        isNull(jobs.applicationAvailable),
+        inArray(jobs.status, ['DISCOVERED', 'MATCH', 'REVIEW', 'REJECTED']),
+      ),
+    )
+    .orderBy(asc(jobs.discoveredAt))
+    .limit(limit);
 }

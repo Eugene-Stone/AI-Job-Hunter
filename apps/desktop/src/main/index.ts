@@ -3,6 +3,7 @@ import { registerIpcHandlers } from './ipc';
 import { logger } from './logger';
 import { closeBrowser, closeBrowserOnQuit, openBrowser } from './services/browser';
 import { closeDatabase, initDatabase, setDatabaseError } from './services/database';
+import { getAvailabilityStatus, startAvailabilityCheck } from './services/availability';
 import { getScanStatus, startScanAll } from './services/scans';
 import { initDefaultSources } from './services/sources';
 import { createMainWindow } from './window';
@@ -145,6 +146,36 @@ if (!hasInstanceLock) {
                   return;
                 } finally {
                   clearTimeout(browserTimeout);
+                }
+              }
+
+              if (process.env['AJH_AVAILABILITY_SMOKE'] === '1') {
+                try {
+                  await startAvailabilityCheck(1);
+                  const deadline = Date.now() + 120_000;
+                  let final = await getAvailabilityStatus();
+                  while (final.running && Date.now() < deadline) {
+                    await new Promise((resolve) => setTimeout(resolve, 1000));
+                    final = await getAvailabilityStatus();
+                  }
+                  logger.info('availability smoke: finished', {
+                    running: final.running,
+                    processed: final.processed,
+                    available: final.available,
+                    unavailable: final.unavailable,
+                    alreadyApplied: final.alreadyApplied,
+                    error: final.lastError,
+                  });
+                  if (final.running || final.processed === 0 || final.failed > 0) {
+                    app.exit(1);
+                    return;
+                  }
+                } catch (error) {
+                  logger.error('availability smoke: failed', {
+                    error: error instanceof Error ? error.message : String(error),
+                  });
+                  app.exit(1);
+                  return;
                 }
               }
 

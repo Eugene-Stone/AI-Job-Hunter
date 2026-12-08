@@ -18,6 +18,7 @@ import {
   dashboardSummarySchema,
   dbHealthSchema,
   evaluationRetryInputSchema,
+  availabilityStatusSchema,
   evaluationRunInputSchema,
   evaluationRunStatusSchema,
   evaluationSchema,
@@ -59,6 +60,11 @@ import {
   openBrowser,
   openFirstSourceInBrowser,
 } from './services/browser';
+import {
+  getAvailabilityStatus,
+  startAvailabilityCheck,
+  stopAvailabilityCheck,
+} from './services/availability';
 import { getDashboardSummary } from './services/dashboard';
 import { analyzeApplication, getReviewQueue, updateReview } from './services/reviews';
 import {
@@ -257,6 +263,20 @@ export function registerIpcHandlers(): void {
     evaluationSettingsViewSchema,
     saveEvaluationSettings,
   );
+  expose(
+    IPC_CHANNELS.availabilityStart,
+    evaluationStartInputSchema,
+    availabilityStatusSchema,
+    (input) => startAvailabilityCheck(input.limit),
+  );
+  expose(IPC_CHANNELS.availabilityStop, noInput, availabilityStatusSchema, stopAvailabilityCheck);
+  expose(
+    IPC_CHANNELS.availabilityGetStatus,
+    noInput,
+    availabilityStatusSchema,
+    getAvailabilityStatus,
+  );
+
   expose(IPC_CHANNELS.reviewList, noInput, reviewListSchema, getReviewQueue);
   expose(IPC_CHANNELS.reviewAnalyze, reviewAnalyzeInputSchema, reviewItemSchema, (input) =>
     analyzeApplication(input.jobId),

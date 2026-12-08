@@ -15,6 +15,7 @@ export const jobListItemSchema = z.object({
   salaryCurrency: z.string().nullable(),
   salaryPeriod: z.string().nullable(),
   status: z.string(),
+  applicationAvailable: z.boolean().nullable(),
   canonicalUrl: z.string(),
   externalId: z.string().nullable(),
   discoveredAt: z.string(),
@@ -124,3 +125,19 @@ export const evaluationRunStatusSchema = z.object({
 export type EvaluationRunStatus = z.infer<typeof evaluationRunStatusSchema>;
 
 export { httpUrlSchema };
+
+export const availabilityStatusSchema = z.object({
+  running: z.boolean(),
+  total: z.number().int().nonnegative(),
+  processed: z.number().int().nonnegative(),
+  available: z.number().int().nonnegative(),
+  unavailable: z.number().int().nonnegative(),
+  alreadyApplied: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+  currentJobTitle: z.string().nullable(),
+  startedAt: z.string().nullable(),
+  finishedAt: z.string().nullable(),
+  lastError: z.string().nullable(),
+});
+
+export type AvailabilityStatus = z.infer<typeof availabilityStatusSchema>;

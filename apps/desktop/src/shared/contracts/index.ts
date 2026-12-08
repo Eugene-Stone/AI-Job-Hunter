@@ -15,6 +15,7 @@ import type {
   LimitSettingsView,
 } from './settings';
 import type {
+  AvailabilityStatus,
   Evaluation,
   EvaluationRunStatus,
   JobDetail,
@@ -93,6 +94,11 @@ export interface DesktopApi {
     list(filters: VacancyListInput): Promise<IpcResult<VacancyListResult>>;
     get(id: string): Promise<IpcResult<JobDetail>>;
     open(id: string): Promise<IpcResult<{ opened: boolean; message?: string }>>;
+  };
+  availability: {
+    start(limit?: number): Promise<IpcResult<AvailabilityStatus>>;
+    stop(): Promise<IpcResult<AvailabilityStatus>>;
+    getStatus(): Promise<IpcResult<AvailabilityStatus>>;
   };
   review: {
     list(): Promise<IpcResult<ReviewItemDto[]>>;

@@ -49,6 +49,10 @@ export const IPC_CHANNELS = {
   vacanciesGet: 'vacancies:get',
   vacanciesOpen: 'vacancies:open',
 
+  availabilityStart: 'availability:start',
+  availabilityStop: 'availability:stop',
+  availabilityGetStatus: 'availability:get-status',
+
   reviewList: 'review:list',
   reviewAnalyze: 'review:analyze',
   reviewUpdate: 'review:update',

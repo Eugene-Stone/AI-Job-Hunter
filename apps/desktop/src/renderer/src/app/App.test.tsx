@@ -149,6 +149,25 @@ function installApi(): void {
         get: vi.fn(),
         open: vi.fn(),
       },
+      availability: {
+        start: vi.fn(),
+        stop: vi.fn(),
+        getStatus: vi.fn(() =>
+          ok({
+            running: false,
+            total: 0,
+            processed: 0,
+            available: 0,
+            unavailable: 0,
+            alreadyApplied: 0,
+            failed: 0,
+            currentJobTitle: null,
+            startedAt: null,
+            finishedAt: null,
+            lastError: null,
+          }),
+        ),
+      },
       review: {
         list: vi.fn(() => ok([])),
         analyze: vi.fn(),
