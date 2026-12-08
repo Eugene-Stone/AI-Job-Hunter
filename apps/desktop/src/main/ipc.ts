@@ -24,6 +24,10 @@ import {
   evaluationStartInputSchema,
   evaluationSettingsViewSchema,
   jobDetailSchema,
+  reviewAnalyzeInputSchema,
+  reviewItemSchema,
+  reviewListSchema,
+  reviewUpdateInputSchema,
   limitSettingsViewSchema,
   openDataDirResultSchema,
   profileSchema,
@@ -56,6 +60,7 @@ import {
   openFirstSourceInBrowser,
 } from './services/browser';
 import { getDashboardSummary } from './services/dashboard';
+import { analyzeApplication, getReviewQueue, updateReview } from './services/reviews';
 import {
   evaluateJob,
   getEvaluationRunStatus,
@@ -252,6 +257,12 @@ export function registerIpcHandlers(): void {
     evaluationSettingsViewSchema,
     saveEvaluationSettings,
   );
+  expose(IPC_CHANNELS.reviewList, noInput, reviewListSchema, getReviewQueue);
+  expose(IPC_CHANNELS.reviewAnalyze, reviewAnalyzeInputSchema, reviewItemSchema, (input) =>
+    analyzeApplication(input.jobId),
+  );
+  expose(IPC_CHANNELS.reviewUpdate, reviewUpdateInputSchema, reviewItemSchema, updateReview);
+
   expose(IPC_CHANNELS.evaluationRun, evaluationRunInputSchema, evaluationSchema, (input) =>
     evaluateJob(input.id),
   );

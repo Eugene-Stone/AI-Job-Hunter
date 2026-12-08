@@ -13,6 +13,7 @@ import {
   type VacancyDecision,
 } from '@ai-job-hunter/ai';
 import {
+  createReviewItemIfNeeded,
   getJob,
   getLatestEvaluation,
   resetAiFailureReviews,
@@ -96,6 +97,16 @@ async function saveAndApply(input: {
   const db = getDatabase().db;
   const row = await saveJobEvaluation(db, input);
   await setJobStatus(db, input.jobId, STATUS_BY_CATEGORY[input.category]);
+
+  if (input.category === 'REVIEW') {
+    await createReviewItemIfNeeded(db, {
+      jobId: input.jobId,
+      reasonCode: 'AI_REVIEW',
+      reasonText: input.reasons.slice(0, 5).join('; ') || 'Требуется ручная проверка',
+      detectedAnalysis: null,
+    });
+  }
+
   return toEvaluationDto(row);
 }
 

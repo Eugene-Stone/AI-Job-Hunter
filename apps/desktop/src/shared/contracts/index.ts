@@ -22,12 +22,14 @@ import type {
   VacancyListInput,
   VacancyListResult,
 } from './vacancies';
+import type { ReviewItemDto, ReviewUpdateInput } from './reviews';
 
 export * from './app';
 export * from './browser';
 export * from './common';
 export * from './documents';
 export * from './profile';
+export * from './reviews';
 export * from './settings';
 export * from './sources';
 export * from './vacancies';
@@ -91,6 +93,11 @@ export interface DesktopApi {
     list(filters: VacancyListInput): Promise<IpcResult<VacancyListResult>>;
     get(id: string): Promise<IpcResult<JobDetail>>;
     open(id: string): Promise<IpcResult<{ opened: boolean; message?: string }>>;
+  };
+  review: {
+    list(): Promise<IpcResult<ReviewItemDto[]>>;
+    analyze(jobId: string): Promise<IpcResult<ReviewItemDto>>;
+    update(input: ReviewUpdateInput): Promise<IpcResult<ReviewItemDto>>;
   };
   evaluation: {
     run(id: string): Promise<IpcResult<Evaluation>>;

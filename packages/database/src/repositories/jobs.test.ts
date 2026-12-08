@@ -7,6 +7,12 @@ import { createDatabase, type AppDatabase } from '../client';
 import { createSource } from './sources';
 import { getJob, listJobs, saveCollectedJobs, setJobStatus } from './jobs';
 import { getLatestEvaluation, resetAiFailureReviews, saveJobEvaluation } from './evaluations';
+import {
+  createReviewItemIfNeeded,
+  getReviewItem,
+  listReviewItems,
+  updateReviewItem,
+} from './reviews';
 
 type CollectedJob = Parameters<typeof saveCollectedJobs>[2][number];
 
@@ -250,5 +256,49 @@ describe('automatic retry of AI failures', () => {
     const byId = new Map(after.items.map((item) => [item.id, item]));
     expect(byId.get(failedJob!.id)?.status).toBe('EXTRACTED');
     expect(byId.get(genuineJob!.id)?.status).toBe('REVIEW');
+  });
+});
+
+describe('review queue repository', () => {
+  it('creates one active review item per job and updates it', async () => {
+    const sourceId = await makeSource();
+    await saveCollectedJobs(database.db, sourceId, [job()]);
+    const list = await listJobs(database.db, { limit: 1, offset: 0 });
+    const jobId = list.items[0]?.id;
+    expect(jobId).toBeTruthy();
+
+    const first = await createReviewItemIfNeeded(database.db, {
+      jobId: jobId!,
+      reasonCode: 'AI_REVIEW',
+      reasonText: 'Требуется ручная проверка',
+      detectedAnalysis: null,
+    });
+
+    const second = await createReviewItemIfNeeded(database.db, {
+      jobId: jobId!,
+      reasonCode: 'FORM_COMPLEX',
+      reasonText: 'Есть поле мотивации',
+      detectedAnalysis: {
+        classification: 'COMPLEX',
+        fields: [{ name: 'message', type: 'textarea', label: 'Повідомлення', required: false }],
+        questions: ['Повідомлення'],
+        supportsCvUpload: false,
+      },
+    });
+
+    expect(second.id).toBe(first.id);
+    expect(await listReviewItems(database.db)).toHaveLength(1);
+
+    const saved = await getReviewItem(database.db, first.id);
+    expect(saved?.reasonCode).toBe('FORM_COMPLEX');
+    expect(JSON.parse(saved?.detectedQuestionsJson ?? '{}').classification).toBe('COMPLEX');
+
+    await updateReviewItem(database.db, first.id, {
+      status: 'READY_FOR_USER',
+      userNotes: 'Проверить вручную',
+    });
+    const updated = await getReviewItem(database.db, first.id);
+    expect(updated?.status).toBe('READY_FOR_USER');
+    expect(updated?.userNotes).toBe('Проверить вручную');
   });
 });

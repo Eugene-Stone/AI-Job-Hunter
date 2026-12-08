@@ -1,6 +1,6 @@
 import type { CandidateProfile } from '@ai-job-hunter/domain';
 
-export const PROMPT_VERSION = 'vacancy-eval-v1';
+export const PROMPT_VERSION = 'vacancy-eval-v2';
 
 export interface VacancyInput {
   title: string;
@@ -84,6 +84,8 @@ Rules:
   mentioned as a concern. Only treat a format mismatch as a blocker when the profile has
   allowOfficeOrUnknown = false.
 - Be conservative: if uncertain, choose REVIEW.
+- Write ALL human-readable strings in Russian: reasons, matchedRequirements,
+  missingMandatoryRequirements, concerns. Keep JSON keys and enum values exactly as specified.
 - Score 0..100 is advisory. Confidence 0..1 is your certainty.
 
 Return ONLY a JSON object with exactly this shape:

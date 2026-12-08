@@ -1,20 +1,19 @@
-import { net } from 'electron';
 import {
   createScanRun,
   finishScanRun,
   markSourceScan,
   saveCollectedJobs,
 } from '@ai-job-hunter/database';
-import { DjinniAdapter, type FetchPage } from '@ai-job-hunter/source-adapters';
+import { DjinniAdapter } from '@ai-job-hunter/source-adapters';
 import type { ScanStatus, SourceDto } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
+import { fetchPage } from './http';
 import { getLimitSettings } from './settings';
 import { getSources } from './sources';
 
 const REQUEST_DELAY_MS = 1200;
-const USER_AGENT = 'AI Job Hunter/0.1 (local desktop app)';
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -40,23 +39,6 @@ function idleStatus(): ScanStatus {
 
 let status: ScanStatus = idleStatus();
 let controller: AbortController | null = null;
-
-const fetchPage: FetchPage = async (url, options) => {
-  const response = await net.fetch(url, {
-    redirect: 'follow',
-    headers: {
-      Accept: 'text/html,application/xhtml+xml',
-      'User-Agent': USER_AGENT,
-    },
-    ...(options?.signal ? { signal: options.signal } : {}),
-  });
-
-  return {
-    status: response.status,
-    url: response.url || url,
-    body: await response.text(),
-  };
-};
 
 async function scanSource(source: SourceDto, signal: AbortSignal): Promise<void> {
   const db = getDatabase().db;

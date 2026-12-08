@@ -149,6 +149,11 @@ function installApi(): void {
         get: vi.fn(),
         open: vi.fn(),
       },
+      review: {
+        list: vi.fn(() => ok([])),
+        analyze: vi.fn(),
+        update: vi.fn(),
+      },
       evaluation: {
         run: vi.fn(),
         retry: vi.fn(),
@@ -215,6 +220,15 @@ describe('application shell', () => {
       await screen.findByText(/Военная тематика и оборонная промышленность/),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Профиль и документы' })).toBeInTheDocument();
+  });
+
+  it('shows the manual review queue', async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Ручной разбор' }));
+
+    expect(await screen.findByRole('heading', { name: 'Ручной разбор' })).toBeInTheDocument();
+    expect(await screen.findByText('Очередь пуста')).toBeInTheDocument();
   });
 
   it('shows an honest empty state when no vacancies were collected', async () => {

@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { analyzeDjinniApplicationForm } from './form';
+
+const formHtml = `
+<form method="post" id="apply_form" enctype="multipart/form-data" style="display:none">
+  <input type="hidden" name="anon_apply" value="true">
+  <label for="message">Повідомлення</label>
+  <textarea id="message" name="message" placeholder="Розкажіть, що вас зацікавило"></textarea>
+  <label for="email">Електронна пошта</label>
+  <input type="email" name="email" id="email" required>
+  <label for="name_input">Ваше ім'я</label>
+  <input type="text" name="name" id="name_input">
+  <button name="job_apply" id="job_apply" type="submit">Надіслати відгук</button>
+  <input type="hidden" name="csrfmiddlewaretoken" value="x">
+</form>`;
+
+const simpleHtml = `
+<form id="apply_form">
+  <label for="email">Email</label>
+  <input type="email" name="email" id="email" required>
+  <input type="file" name="cv">
+  <button type="submit">Send</button>
+</form>`;
+
+describe('Djinni application form analysis', () => {
+  it('classifies the anonymous motivation form as complex', () => {
+    const analysis = analyzeDjinniApplicationForm(formHtml);
+
+    expect(analysis.classification).toBe('COMPLEX');
+    expect(analysis.supportsCvUpload).toBe(false);
+    expect(analysis.questions).toEqual(['Повідомлення']);
+    expect(analysis.fieldsDetailed.map((field) => field.name)).toEqual([
+      'message',
+      'email',
+      'name',
+    ]);
+    expect(analysis.fieldsDetailed.find((field) => field.name === 'email')?.required).toBe(true);
+  });
+
+  it('classifies a standard contact+CV form as simple', () => {
+    const analysis = analyzeDjinniApplicationForm(simpleHtml);
+
+    expect(analysis.classification).toBe('SIMPLE');
+    expect(analysis.supportsCvUpload).toBe(true);
+    expect(analysis.questions).toEqual([]);
+  });
+
+  it('reports an unavailable form instead of pretending it is simple', () => {
+    const analysis = analyzeDjinniApplicationForm('<html><body>login required</body></html>');
+
+    expect(analysis.classification).toBe('UNSUPPORTED');
+    expect(analysis.reason).toContain('вход');
+  });
+});
