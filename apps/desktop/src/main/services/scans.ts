@@ -4,12 +4,14 @@ import {
   markSourceScan,
   saveCollectedJobs,
 } from '@ai-job-hunter/database';
-import { DjinniAdapter } from '@ai-job-hunter/source-adapters';
+import { hasHardExclusion } from '@ai-job-hunter/domain';
+import { DjinniAdapter, type JobDetails } from '@ai-job-hunter/source-adapters';
 import type { ScanStatus, SourceDto } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
 import { fetchPage } from './http';
+import { getProfile } from './profile';
 import { getLimitSettings } from './settings';
 import { getSources } from './sources';
 
@@ -68,7 +70,18 @@ async function scanSource(source: SourceDto, signal: AbortSignal): Promise<void>
       },
     });
 
-    const saved = await saveCollectedJobs(db, source.id, result.jobs);
+    // Жёсткие исключения применяются детерминированно ещё при сборе:
+    // военные вакансии не должны попадать в рабочий список даже до оценки AI.
+    const profile = await getProfile();
+    const saved = await saveCollectedJobs(db, source.id, result.jobs, {
+      statusFor: (job: JobDetails) =>
+        hasHardExclusion(
+          `${job.title}\n${job.company ?? ''}\n${job.description ?? ''}`,
+          profile.exclusions,
+        )
+          ? 'REJECTED'
+          : 'DISCOVERED',
+    });
     status.jobsCreated += saved.created;
     status.jobsUpdated += saved.updated;
 

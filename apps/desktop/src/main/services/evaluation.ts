@@ -1,5 +1,6 @@
 import {
   findExclusionMatches,
+  hasHardExclusion,
   isRoleRelevant,
   jobStatusForEvaluation,
   type CandidateProfile,
@@ -436,4 +437,30 @@ export async function normalizeRoleRejectedJobs(): Promise<number> {
     logger.info('role-relevant rejected jobs restored to review', { count: restored });
   }
   return restored;
+}
+
+/**
+ * Приводит статус уже сохранённых DISCOVERED-вакансий в соответствие с фактами:
+ * жёсткие исключения (например, военная тематика) и недоступная форма отклика
+ * дают REJECTED без ожидания оценки AI.
+ */
+export async function normalizeDiscoveredJobs(): Promise<number> {
+  const db = getDatabase().db;
+  const profile = await getProfile();
+  const discovered = await listJobsByStatus(db, 'DISCOVERED');
+  let rejected = 0;
+
+  for (const job of discovered) {
+    const text = [job.title, job.company ?? '', job.description ?? ''].join('\n');
+    const hardExcluded = hasHardExclusion(text, profile.exclusions);
+    const unavailable = job.applicationAvailable === false;
+    if (!hardExcluded && !unavailable) continue;
+    await overrideJobStatus(db, job.id, 'REJECTED');
+    rejected += 1;
+  }
+
+  if (rejected > 0) {
+    logger.info('discovered jobs normalized to rejected', { count: rejected });
+  }
+  return rejected;
 }

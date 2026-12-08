@@ -78,6 +78,7 @@ export async function saveCollectedJobs(
   db: AppDb,
   sourceId: string,
   items: readonly JobDetails[],
+  options: { statusFor?: (job: JobDetails) => JobStatus } = {},
 ): Promise<SaveJobsResult> {
   let created = 0;
   let updated = 0;
@@ -114,7 +115,7 @@ export async function saveCollectedJobs(
       .values({
         id: randomUUID(),
         sourceId,
-        status: 'DISCOVERED',
+        status: options.statusFor?.(job) ?? 'DISCOVERED',
         ...values,
       })
       .onConflictDoNothing()

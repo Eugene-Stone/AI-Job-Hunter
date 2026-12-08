@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, session } from 'electron';
 import { registerIpcHandlers } from './ipc';
 import { logger } from './logger';
 import { closeBrowser, closeBrowserOnQuit, openBrowser } from './services/browser';
-import { normalizeRoleRejectedJobs } from './services/evaluation';
+import { normalizeDiscoveredJobs, normalizeRoleRejectedJobs } from './services/evaluation';
 import { importProfileFromPdfFile } from './services/cv-import';
 import { closeDatabase, initDatabase, setDatabaseError } from './services/database';
 import { getAvailabilityStatus, startAvailabilityCheck } from './services/availability';
@@ -83,6 +83,7 @@ if (!hasInstanceLock) {
         await initDatabase();
         await initDefaultSources();
         await normalizeRoleRejectedJobs();
+        await normalizeDiscoveredJobs();
 
         const importPath = process.env['AJH_IMPORT_CV_PATH'];
         if (importPath) {

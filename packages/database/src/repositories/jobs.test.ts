@@ -80,6 +80,23 @@ describe('jobs repository', () => {
     expect(rows.items[0]?.title).toContain('updated');
   });
 
+  it('honours a status resolver for deterministically excluded jobs', async () => {
+    const sourceId = await makeSource();
+    await saveCollectedJobs(database.db, sourceId, [job()], {
+      statusFor: () => 'REJECTED',
+    });
+
+    const visible = await listJobs(database.db, { limit: 10, offset: 0 });
+    expect(visible.total).toBe(0);
+
+    const rejected = await listJobs(database.db, {
+      limit: 10,
+      offset: 0,
+      statuses: ['REJECTED'],
+    });
+    expect(rejected.total).toBe(1);
+  });
+
   it('suppresses cross-source duplicates by canonical URL', async () => {
     const firstSource = await makeSource('https://djinni.co/jobs/?primary_keyword=React');
     const secondSource = await makeSource('https://djinni.co/jobs/?primary_keyword=JavaScript');

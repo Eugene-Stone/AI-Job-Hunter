@@ -41,6 +41,18 @@ function statusLabel(status: string): string {
   return status;
 }
 
+function rowStatus(item: { status: string; applicationAvailable: boolean | null }): {
+  label: string;
+  tone: 'neutral' | 'success' | 'warning' | 'danger';
+} {
+  // После проверки доступности «Найдена» уже неполная информация:
+  // показываем, что вакансия реально доступна для отклика.
+  if (item.status === 'DISCOVERED' && item.applicationAvailable === true) {
+    return { label: t('status.READY_TO_APPLY'), tone: 'success' };
+  }
+  return { label: statusLabel(item.status), tone: statusTone(item.status) };
+}
+
 function statusTone(status: string): 'neutral' | 'success' | 'warning' | 'danger' {
   switch (status) {
     case 'MATCH':
@@ -452,6 +464,10 @@ export function VacanciesPage(): ReactElement {
         </div>
       </section>
 
+      {!evalRun?.running && items.some((item) => item.status === 'DISCOVERED') ? (
+        <p className="muted-small">{t('vacancies.unevaluatedHint')}</p>
+      ) : null}
+
       {evalRun && (evalRun.running || evalRun.total > 0) ? (
         <section className="panel" aria-label={t('evaluation.progress')}>
           <div className="toolbar">
@@ -558,7 +574,7 @@ export function VacanciesPage(): ReactElement {
               </span>
               <span className="vacancy-row__side">
                 <span className="vacancy-row__salary">{formatSalary(item)}</span>
-                <Badge tone={statusTone(item.status)}>{statusLabel(item.status)}</Badge>
+                <Badge tone={rowStatus(item).tone}>{rowStatus(item).label}</Badge>
                 <span className="muted-small">{formatDate(item.discoveredAt)}</span>
               </span>
             </button>
@@ -614,7 +630,7 @@ export function VacanciesPage(): ReactElement {
             </div>
 
             <div className="inline-actions">
-              <Badge tone={statusTone(selected.status)}>{statusLabel(selected.status)}</Badge>
+              <Badge tone={rowStatus(selected).tone}>{rowStatus(selected).label}</Badge>
               <span className="adapter-tag">{formatSalary(selected)}</span>
               {selected.location ? <span className="adapter-tag">{selected.location}</span> : null}
               {selected.workFormat ? (

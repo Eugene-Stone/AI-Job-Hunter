@@ -61,7 +61,7 @@ export async function verifyJobAvailability(jobId: string): Promise<JobAvailabil
     }
 
     if (analysis.classification === 'UNSUPPORTED') {
-      await setJobAvailability(db, jobId, false);
+      await markJobNotEligible(db, jobId);
       return 'unavailable';
     }
 

@@ -141,6 +141,8 @@ export const ru = {
   'vacancies.availableCount': 'Доступно для отклика',
   'vacancies.shownCount': 'показано',
   'vacancies.hiddenCount': 'скрыто',
+  'vacancies.unevaluatedHint':
+    'Есть неоценённые вакансии. Запустите оценку, чтобы получить статусы «На разбор» / «Отклонена».',
   'salary.monthly': 'в месяц',
   'salary.hourly': 'в час',
   'salary.annual': 'в год',
@@ -232,6 +234,7 @@ export const ru = {
   'evaluation.category.REJECT': 'Отклонена',
   'vacancies.notFound': 'Вакансия не найдена',
   'status.DISCOVERED': 'Найдена',
+  'status.READY_TO_APPLY': 'Можно откликаться',
   'status.EXTRACTED': 'Извлечена',
   'status.EVALUATION_PENDING': 'Ждёт оценки',
   'status.MATCH': 'Подходит',
