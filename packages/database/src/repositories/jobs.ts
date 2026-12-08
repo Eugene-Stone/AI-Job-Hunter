@@ -293,3 +293,15 @@ export async function markJobNotEligible(db: AppDb, id: string): Promise<void> {
     .set({ status: 'REJECTED', applicationAvailable: false, updatedAt: new Date() })
     .where(eq(jobs.id, id));
 }
+
+export async function listJobsByStatus(
+  db: AppDb,
+  status: string,
+): Promise<Array<typeof jobs.$inferSelect>> {
+  return db.select().from(jobs).where(eq(jobs.status, status));
+}
+
+/** Прямая коррекция рабочего статуса (миграция старых AI-отклонений). */
+export async function overrideJobStatus(db: AppDb, id: string, status: JobStatus): Promise<void> {
+  await db.update(jobs).set({ status, updatedAt: new Date() }).where(eq(jobs.id, id));
+}

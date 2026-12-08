@@ -110,3 +110,18 @@ export function isRoleRelevant(title: string, description: string): boolean {
     text,
   );
 }
+
+/**
+ * Рабочий статус после оценки. AI-категория REJECT не отклоняет релевантную роль:
+ * пользователь хочет отправлять отклики на frontend/fullstack/React даже при
+ * неполном совпадении. Жёсткие исключения остаются REJECTED.
+ */
+export function jobStatusForEvaluation(
+  category: 'MATCH' | 'REVIEW' | 'REJECT',
+  options: { roleRelevant: boolean; hardExclusion: boolean },
+): JobStatus {
+  if (options.hardExclusion) return 'REJECTED';
+  if (category === 'MATCH') return 'MATCH';
+  if (category === 'REVIEW') return 'REVIEW';
+  return options.roleRelevant ? 'REVIEW' : 'REJECTED';
+}

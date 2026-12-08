@@ -1,5 +1,7 @@
 import {
   findExclusionMatches,
+  isRoleRelevant,
+  jobStatusForEvaluation,
   type CandidateProfile,
   type ExclusionMatch,
 } from '@ai-job-hunter/domain';
@@ -18,7 +20,9 @@ import {
   getLatestEvaluation,
   resetAiFailureReviews,
   resetJobForEvaluation,
+  listJobsByStatus,
   listJobsForEvaluation,
+  overrideJobStatus,
   saveJobEvaluation,
   setJobStatus,
   type JobEvaluationRecord,
@@ -73,18 +77,14 @@ async function prepareEvaluationStatus(jobId: string, currentStatus: string): Pr
   await setJobStatus(db, jobId, 'EVALUATION_PENDING');
 }
 
-const STATUS_BY_CATEGORY = {
-  MATCH: 'MATCH',
-  REVIEW: 'REVIEW',
-  REJECT: 'REJECTED',
-} as const;
-
 async function saveAndApply(input: {
   jobId: string;
   provider: string;
   model: string;
   promptVersion: string;
   category: Evaluation['category'];
+  roleRelevant: boolean;
+  hardExclusion: boolean;
   score: number;
   confidence: number;
   reasons: string[];
@@ -95,8 +95,13 @@ async function saveAndApply(input: {
   rawResponse: string | null;
 }): Promise<Evaluation> {
   const db = getDatabase().db;
-  const row = await saveJobEvaluation(db, input);
-  await setJobStatus(db, input.jobId, STATUS_BY_CATEGORY[input.category]);
+  const { roleRelevant, hardExclusion, ...evaluationInput } = input;
+  const row = await saveJobEvaluation(db, evaluationInput);
+  await setJobStatus(
+    db,
+    input.jobId,
+    jobStatusForEvaluation(input.category, { roleRelevant, hardExclusion }),
+  );
 
   if (input.category === 'REVIEW') {
     await createReviewItemIfNeeded(db, {
@@ -142,6 +147,7 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
   const thresholds = await getEvaluationSettings();
 
   const text = [job.title, job.company ?? '', job.description ?? ''].join('\n');
+  const roleRelevant = isRoleRelevant(job.title, job.description ?? '');
   const exclusions = findExclusionMatches(text, profile.exclusions).filter((match) => match.hard);
 
   if (exclusions.length > 0) {
@@ -154,6 +160,8 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
       model: 'hard-exclusions',
       promptVersion: 'exclusions-v1',
       category: 'REJECT',
+      roleRelevant,
+      hardExclusion: true,
       score: 0,
       confidence: 1,
       reasons: payload.reasons,
@@ -218,6 +226,8 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
       model: config.model,
       promptVersion: PROMPT_VERSION,
       category: 'REVIEW',
+      roleRelevant,
+      hardExclusion: false,
       score: 0,
       confidence: 0,
       reasons: [message],
@@ -246,6 +256,8 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
     model: config.model,
     promptVersion: PROMPT_VERSION,
     category: finalized.category,
+    roleRelevant,
+    hardExclusion: false,
     score: decision.score,
     confidence: decision.confidence,
     reasons,
@@ -392,4 +404,30 @@ export async function stopEvaluationRun(): Promise<EvaluationRunStatus> {
 export async function getEvaluationForJob(jobId: string): Promise<Evaluation | null> {
   const row = await getLatestEvaluation(getDatabase().db, jobId);
   return row ? toEvaluationDto(row) : null;
+}
+
+/**
+ * Старые вакансии, отклонённые AI, но относящиеся к frontend/fullstack/React,
+ * возвращаются в REVIEW. Жёсткие исключения остаются REJECTED.
+ */
+export async function normalizeRoleRejectedJobs(): Promise<number> {
+  const db = getDatabase().db;
+  const rejected = await listJobsByStatus(db, 'REJECTED');
+  let restored = 0;
+
+  for (const job of rejected) {
+    if (!isRoleRelevant(job.title, job.description ?? '')) continue;
+
+    const evaluation = await getLatestEvaluation(db, job.id);
+    if (!evaluation) continue;
+    if (parseJsonArray(evaluation.hardExclusionsJson).length > 0) continue;
+
+    await overrideJobStatus(db, job.id, 'REVIEW');
+    restored += 1;
+  }
+
+  if (restored > 0) {
+    logger.info('role-relevant rejected jobs restored to review', { count: restored });
+  }
+  return restored;
 }

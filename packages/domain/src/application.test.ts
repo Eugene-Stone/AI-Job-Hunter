@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   evaluateApplicationReadiness,
   isRoleRelevant,
+  jobStatusForEvaluation,
   type ApplicationReadinessInput,
 } from './application';
 
@@ -83,5 +84,31 @@ describe('application readiness', () => {
     expect(failed({ adapterSupportsSubmit: false })).toContain('adapter_submit');
     expect(failed({ autoApplyEnabled: false })).toContain('auto_apply_enabled');
     expect(failed({ limitsReached: true })).toContain('limits');
+  });
+});
+
+describe('workflow status after AI evaluation', () => {
+  it('does not reject a role-relevant vacancy just because AI said REJECT', () => {
+    expect(jobStatusForEvaluation('REJECT', { roleRelevant: true, hardExclusion: false })).toBe(
+      'REVIEW',
+    );
+  });
+
+  it('rejects irrelevant vacancies and honours hard exclusions', () => {
+    expect(jobStatusForEvaluation('REJECT', { roleRelevant: false, hardExclusion: false })).toBe(
+      'REJECTED',
+    );
+    expect(jobStatusForEvaluation('MATCH', { roleRelevant: true, hardExclusion: true })).toBe(
+      'REJECTED',
+    );
+  });
+
+  it('keeps MATCH and REVIEW categories', () => {
+    expect(jobStatusForEvaluation('MATCH', { roleRelevant: true, hardExclusion: false })).toBe(
+      'MATCH',
+    );
+    expect(jobStatusForEvaluation('REVIEW', { roleRelevant: false, hardExclusion: false })).toBe(
+      'REVIEW',
+    );
   });
 });
