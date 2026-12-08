@@ -34,10 +34,22 @@ export const limitSettingsSchema = z.object({
   maxApplicationsPerDay: z.number().int().min(0).max(200).default(5),
   minActionDelayMs: z.number().int().min(500).max(60_000).default(3000),
   sourceCooldownMinutes: z.number().int().min(1).max(1440).default(30),
+  maxPagesPerSource: z.number().int().min(1).max(100).default(20),
 });
 
 export type LimitSettings = z.infer<typeof limitSettingsSchema>;
 
 export function defaultLimitSettings(): LimitSettings {
   return limitSettingsSchema.parse({});
+}
+
+export const evaluationSettingsSchema = z.object({
+  minMatchScore: z.number().int().min(0).max(100).default(65),
+  minConfidence: z.number().min(0).max(1).default(0.7),
+});
+
+export type EvaluationSettings = z.infer<typeof evaluationSettingsSchema>;
+
+export function defaultEvaluationSettings(): EvaluationSettings {
+  return evaluationSettingsSchema.parse({});
 }

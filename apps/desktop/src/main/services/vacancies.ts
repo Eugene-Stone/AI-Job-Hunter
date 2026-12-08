@@ -2,6 +2,7 @@ import { shell } from 'electron';
 import { getJob, listJobs } from '@ai-job-hunter/database';
 import type { JobDetail, VacancyListInput, VacancyListResult } from '@shared/contracts';
 import { HandlerError } from '../errors';
+import { getEvaluationForJob } from './evaluation';
 import { getDatabase } from './database';
 
 function iso(value: Date | null | undefined): string | null {
@@ -79,6 +80,7 @@ export async function getVacancy(id: string): Promise<JobDetail> {
     publishedAt: iso(row.publishedAt),
     requirements: parseRequirements(row.requirementsJson),
     duplicateOfId: row.duplicateOfId,
+    evaluation: await getEvaluationForJob(row.id),
   };
 }
 

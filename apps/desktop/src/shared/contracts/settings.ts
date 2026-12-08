@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   aiSettingsSchema,
   browserSettingsSchema,
+  evaluationSettingsSchema,
   limitSettingsSchema,
 } from '@ai-job-hunter/domain';
 
@@ -32,3 +33,6 @@ export type BrowserSettingsView = z.infer<typeof browserSettingsViewSchema>;
 
 export const limitSettingsViewSchema = limitSettingsSchema;
 export type LimitSettingsView = z.infer<typeof limitSettingsViewSchema>;
+
+export const evaluationSettingsViewSchema = evaluationSettingsSchema;
+export type EvaluationSettingsView = z.infer<typeof evaluationSettingsViewSchema>;

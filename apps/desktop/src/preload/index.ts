@@ -50,6 +50,12 @@ const api: DesktopApi = {
     openFirst: () => ipcRenderer.invoke(IPC_CHANNELS.browserOpenFirst),
     close: () => ipcRenderer.invoke(IPC_CHANNELS.browserClose),
   },
+  evaluation: {
+    run: (id) => ipcRenderer.invoke(IPC_CHANNELS.evaluationRun, { id }),
+    runPending: (limit) => ipcRenderer.invoke(IPC_CHANNELS.evaluationRunPending, { limit }),
+    getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.settingsEvaluationGet),
+    saveSettings: (input) => ipcRenderer.invoke(IPC_CHANNELS.settingsEvaluationSave, input),
+  },
   limits: {
     getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.limitsGetSettings),
     saveSettings: (input) => ipcRenderer.invoke(IPC_CHANNELS.limitsSaveSettings, input),

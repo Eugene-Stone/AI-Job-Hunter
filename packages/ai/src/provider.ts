@@ -1,0 +1,186 @@
+import { vacancyDecisionSchema, type VacancyDecision } from './decision';
+import { buildEvaluationMessages, type EvaluationProfile, type VacancyInput } from './prompt';
+import {
+  testOpenAICompatibleConnection,
+  type OpenAICompatibleConfig,
+  type ProviderConnectionResult,
+} from './openai-compatible';
+
+export type AIErrorCode =
+  | 'AUTH'
+  | 'RATE_LIMIT'
+  | 'TIMEOUT'
+  | 'NETWORK'
+  | 'INVALID_RESPONSE'
+  | 'PROVIDER_ERROR'
+  | 'DISABLED';
+
+export class AIError extends Error {
+  readonly code: AIErrorCode;
+
+  constructor(code: AIErrorCode, message: string) {
+    super(message);
+    this.name = 'AIError';
+    this.code = code;
+  }
+}
+
+export interface AIConfig {
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  timeoutMs?: number;
+}
+
+export interface ClassificationResult {
+  decision: VacancyDecision;
+  rawResponse: string;
+  model: string;
+  latencyMs: number;
+}
+
+export interface ClassificationInput {
+  vacancy: VacancyInput;
+  profile: EvaluationProfile;
+}
+
+export interface AIProvider {
+  testConnection(config: AIConfig): Promise<ProviderConnectionResult>;
+  classifyVacancy(input: ClassificationInput, config: AIConfig): Promise<ClassificationResult>;
+}
+
+const DEFAULT_TIMEOUT_MS = 45_000;
+const MAX_RAW_RESPONSE = 6000;
+
+function extractJsonObject(text: string): string {
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text);
+  const candidate = fenced?.[1] ?? text;
+  const start = candidate.indexOf('{');
+  const end = candidate.lastIndexOf('}');
+  if (start < 0 || end <= start) {
+    throw new AIError('INVALID_RESPONSE', 'Ответ модели не содержит JSON-объект');
+  }
+  return candidate.slice(start, end + 1);
+}
+
+function readContent(payload: unknown): string {
+  if (!payload || typeof payload !== 'object') {
+    throw new AIError('INVALID_RESPONSE', 'Пустой ответ провайдера');
+  }
+
+  const choices = (payload as { choices?: unknown }).choices;
+  if (!Array.isArray(choices) || choices.length === 0) {
+    throw new AIError('INVALID_RESPONSE', 'Провайдер не вернул вариантов ответа');
+  }
+
+  const message = (choices[0] as { message?: unknown }).message;
+  const content =
+    message && typeof message === 'object' ? (message as { content?: unknown }).content : undefined;
+
+  if (typeof content !== 'string' || content.trim().length === 0) {
+    throw new AIError('INVALID_RESPONSE', 'Провайдер вернул пустой текст');
+  }
+
+  return content;
+}
+
+/**
+ * OpenAI-совместимый провайдер: DeepSeek, OpenRouter, локальные серверы и т.п.
+ * Вендор не зашит — base URL, ключ и модель приходят из настроек.
+ */
+export class OpenAICompatibleProvider implements AIProvider {
+  constructor(private readonly fetchImpl: typeof fetch = fetch) {}
+
+  async testConnection(config: AIConfig): Promise<ProviderConnectionResult> {
+    const options: OpenAICompatibleConfig = {
+      baseUrl: config.baseUrl,
+      apiKey: config.apiKey,
+      model: config.model,
+      fetchImpl: this.fetchImpl,
+    };
+    return testOpenAICompatibleConnection(options);
+  }
+
+  async classifyVacancy(
+    input: ClassificationInput,
+    config: AIConfig,
+  ): Promise<ClassificationResult> {
+    const baseUrl = config.baseUrl.trim().replace(/\/+$/, '');
+    if (!baseUrl || !config.apiKey.trim()) {
+      throw new AIError('AUTH', 'AI-провайдер не настроен');
+    }
+
+    const messages = buildEvaluationMessages(input);
+    const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const startedAt = Date.now();
+
+    try {
+      const response = await this.fetchImpl(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${config.apiKey.trim()}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          model: config.model,
+          messages: [
+            { role: 'system', content: messages.system },
+            { role: 'user', content: messages.user },
+          ],
+          temperature: 0.1,
+          max_tokens: 1200,
+          stream: false,
+        }),
+        signal: controller.signal,
+      });
+
+      if (response.status === 401 || response.status === 403) {
+        throw new AIError('AUTH', 'Провайдер отклонил API-ключ');
+      }
+      if (response.status === 429) {
+        throw new AIError('RATE_LIMIT', 'Провайдер ограничил частоту запросов');
+      }
+      if (!response.ok) {
+        throw new AIError('PROVIDER_ERROR', `Провайдер ответил HTTP ${response.status}`);
+      }
+
+      const payload: unknown = await response.json();
+      const content = readContent(payload);
+      let parsedJson: unknown;
+      try {
+        parsedJson = JSON.parse(extractJsonObject(content));
+      } catch (error) {
+        if (error instanceof AIError) throw error;
+        throw new AIError('INVALID_RESPONSE', 'Модель вернула невалидный JSON');
+      }
+
+      const parsed = vacancyDecisionSchema.safeParse(parsedJson);
+      if (!parsed.success) {
+        throw new AIError('INVALID_RESPONSE', 'JSON модели не соответствует схеме решения');
+      }
+
+      return {
+        decision: parsed.data,
+        rawResponse: content.slice(0, MAX_RAW_RESPONSE),
+        model: config.model,
+        latencyMs: Date.now() - startedAt,
+      };
+    } catch (error) {
+      if (error instanceof AIError) throw error;
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new AIError('TIMEOUT', 'Превышено время ожидания ответа модели');
+      }
+      throw new AIError(
+        'NETWORK',
+        `Не удалось связаться с провайдером: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
+
+export type { ProviderConnectionResult };

@@ -47,6 +47,11 @@ export const IPC_CHANNELS = {
   vacanciesList: 'vacancies:list',
   vacanciesGet: 'vacancies:get',
   vacanciesOpen: 'vacancies:open',
+
+  evaluationRun: 'evaluation:run',
+  evaluationRunPending: 'evaluation:run-pending',
+  settingsEvaluationGet: 'settings:evaluation-get',
+  settingsEvaluationSave: 'settings:evaluation-save',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

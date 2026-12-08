@@ -22,11 +22,31 @@ export const jobListItemSchema = z.object({
 
 export type JobListItem = z.infer<typeof jobListItemSchema>;
 
+export const evaluationSchema = z.object({
+  id: z.string(),
+  jobId: z.string(),
+  provider: z.string(),
+  model: z.string(),
+  promptVersion: z.string(),
+  category: z.enum(['MATCH', 'REVIEW', 'REJECT']),
+  score: z.number(),
+  confidence: z.number(),
+  reasons: z.array(z.string()),
+  matchedRequirements: z.array(z.string()),
+  missingRequirements: z.array(z.string()),
+  concerns: z.array(z.string()),
+  hardExclusions: z.array(z.string()),
+  evaluatedAt: z.string(),
+});
+
+export type Evaluation = z.infer<typeof evaluationSchema>;
+
 export const jobDetailSchema = jobListItemSchema.extend({
   description: z.string(),
   publishedAt: z.string().nullable(),
   requirements: z.array(z.string()),
   duplicateOfId: z.string().nullable(),
+  evaluation: evaluationSchema.nullable(),
 });
 
 export type JobDetail = z.infer<typeof jobDetailSchema>;
@@ -74,5 +94,19 @@ export const scanStatusSchema = z.object({
 export type ScanStatus = z.infer<typeof scanStatusSchema>;
 
 export const scanStartSourceInputSchema = z.object({ sourceId: z.string().min(1) });
+
+export const evaluationRunInputSchema = z.object({ id: z.string().min(1) });
+
+export const evaluationBatchInputSchema = z.object({
+  limit: z.number().int().min(1).max(25).default(10),
+});
+
+export const evaluationBatchResultSchema = z.object({
+  evaluated: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+  lastError: z.string().nullable(),
+});
+
+export type EvaluationBatchResult = z.infer<typeof evaluationBatchResultSchema>;
 
 export { httpUrlSchema };

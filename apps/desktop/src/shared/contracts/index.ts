@@ -10,9 +10,17 @@ import type {
   AiSettingsSaveInput,
   AiSettingsView,
   BrowserSettingsView,
+  EvaluationSettingsView,
   LimitSettingsView,
 } from './settings';
-import type { JobDetail, ScanStatus, VacancyListInput, VacancyListResult } from './vacancies';
+import type {
+  Evaluation,
+  EvaluationBatchResult,
+  JobDetail,
+  ScanStatus,
+  VacancyListInput,
+  VacancyListResult,
+} from './vacancies';
 
 export * from './app';
 export * from './browser';
@@ -81,5 +89,11 @@ export interface DesktopApi {
     list(filters: VacancyListInput): Promise<IpcResult<VacancyListResult>>;
     get(id: string): Promise<IpcResult<JobDetail>>;
     open(id: string): Promise<IpcResult<{ opened: boolean; message?: string }>>;
+  };
+  evaluation: {
+    run(id: string): Promise<IpcResult<Evaluation>>;
+    runPending(limit: number): Promise<IpcResult<EvaluationBatchResult>>;
+    getSettings(): Promise<IpcResult<EvaluationSettingsView>>;
+    saveSettings(input: EvaluationSettingsView): Promise<IpcResult<EvaluationSettingsView>>;
   };
 }

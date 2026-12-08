@@ -1133,3 +1133,27 @@ select.input {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Evaluation ---------- */
+
+.evaluation-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.eval-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.eval-list li + li {
+  margin-top: 2px;
+}

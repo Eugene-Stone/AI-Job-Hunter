@@ -134,6 +134,7 @@ describe('settings repository', () => {
       maxApplicationsPerDay: 9,
       minActionDelayMs: 900,
       sourceCooldownMinutes: 9,
+      maxPagesPerSource: 20,
     });
 
     expect(loaded.maxApplicationsPerRun).toBe(9);
@@ -168,6 +169,7 @@ describe('profile repository', () => {
       maxApplicationsPerDay: 7,
       minActionDelayMs: 2500,
       sourceCooldownMinutes: 45,
+      maxPagesPerSource: 20,
     });
 
     const profile = await getCandidateProfile(database.db);

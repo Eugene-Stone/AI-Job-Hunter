@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sourceCreateSchema } from '@ai-job-hunter/domain';
 import { createDatabase, type AppDatabase } from '../client';
 import { createSource } from './sources';
-import { getJob, listJobs, saveCollectedJobs } from './jobs';
+import { getJob, listJobs, saveCollectedJobs, setJobStatus } from './jobs';
+import { getLatestEvaluation, saveJobEvaluation } from './evaluations';
 
 type CollectedJob = Parameters<typeof saveCollectedJobs>[2][number];
 
@@ -140,5 +141,51 @@ describe('jobs repository', () => {
     expect(detail?.description).toContain('React and TypeScript');
     expect(detail?.sourceName).toBe('Djinni — Fullstack');
     expect(detail?.workFormat).toBe('remote');
+  });
+});
+
+describe('job evaluation persistence', () => {
+  it('stores an evaluation and applies the status transition', async () => {
+    const sourceId = await makeSource();
+    await saveCollectedJobs(database.db, sourceId, [job()]);
+
+    const list = await listJobs(database.db, { limit: 1, offset: 0 });
+    const jobId = list.items[0]?.id;
+    expect(jobId).toBeTruthy();
+
+    await setJobStatus(database.db, jobId!, 'EXTRACTED');
+    await setJobStatus(database.db, jobId!, 'EVALUATION_PENDING');
+    await setJobStatus(database.db, jobId!, 'REVIEW');
+
+    const saved = await saveJobEvaluation(database.db, {
+      jobId: jobId!,
+      provider: 'openai-compatible',
+      model: 'Flash',
+      promptVersion: 'vacancy-eval-v1',
+      category: 'REVIEW',
+      score: 70,
+      confidence: 0.6,
+      reasons: ['Confidence below threshold'],
+      matchedRequirements: ['React'],
+      missingRequirements: [],
+      concerns: ['Unclear seniority'],
+      hardExclusions: [],
+      rawResponse: '{"category":"REVIEW"}',
+    });
+
+    expect(saved.category).toBe('REVIEW');
+
+    const latest = await getLatestEvaluation(database.db, jobId!);
+    expect(latest?.score).toBe(70);
+    expect(latest?.model).toBe('Flash');
+  });
+
+  it('rejects illegal status transitions', async () => {
+    const sourceId = await makeSource();
+    await saveCollectedJobs(database.db, sourceId, [job()]);
+    const list = await listJobs(database.db, { limit: 1, offset: 0 });
+    const jobId = list.items[0]?.id;
+
+    await expect(setJobStatus(database.db, jobId!, 'APPLIED')).rejects.toThrow();
   });
 });

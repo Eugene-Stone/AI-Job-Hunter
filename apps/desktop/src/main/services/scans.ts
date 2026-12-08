@@ -10,9 +10,9 @@ import type { ScanStatus, SourceDto } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
+import { getLimitSettings } from './settings';
 import { getSources } from './sources';
 
-const MAX_PAGES_PER_SOURCE = 3;
 const REQUEST_DELAY_MS = 1200;
 const USER_AGENT = 'AI Job Hunter/0.1 (local desktop app)';
 
@@ -65,13 +65,13 @@ async function scanSource(source: SourceDto, signal: AbortSignal): Promise<void>
 
   status.currentSourceId = source.id;
   status.currentSourceName = source.name;
-  status.pagesScanned = 0;
 
+  const limits = await getLimitSettings();
   let foundOnPages = 0;
 
   try {
     const result = await adapter.collectListings(source.searchUrl, {
-      maxPages: MAX_PAGES_PER_SOURCE,
+      maxPages: limits.maxPagesPerSource,
       requestDelayMs: REQUEST_DELAY_MS,
       signal,
       onPage: (page) => {

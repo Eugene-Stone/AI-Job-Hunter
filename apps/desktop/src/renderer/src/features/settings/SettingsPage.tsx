@@ -44,6 +44,7 @@ interface LimitForm {
   maxApplicationsPerDay: string;
   minActionDelayMs: string;
   sourceCooldownMinutes: string;
+  maxPagesPerSource: string;
 }
 
 function toLimitForm(limits: LimitSettings): LimitForm {
@@ -52,6 +53,7 @@ function toLimitForm(limits: LimitSettings): LimitForm {
     maxApplicationsPerDay: String(limits.maxApplicationsPerDay),
     minActionDelayMs: String(limits.minActionDelayMs),
     sourceCooldownMinutes: String(limits.sourceCooldownMinutes),
+    maxPagesPerSource: String(limits.maxPagesPerSource),
   };
 }
 
@@ -64,6 +66,10 @@ export function SettingsPage(): ReactElement {
   const [browserStatus, setBrowserStatus] = useState<BrowserStatus | null>(null);
   const [browserAction, setBrowserAction] = useState<'install' | 'open' | 'close' | null>(null);
   const [limits, setLimits] = useState<LimitForm | null>(null);
+  const [evalSettings, setEvalSettings] = useState<{
+    minMatchScore: string;
+    minConfidence: string;
+  } | null>(null);
   const [dataPath, setDataPath] = useState('');
 
   const [loading, setLoading] = useState(true);
@@ -74,22 +80,35 @@ export function SettingsPage(): ReactElement {
   const [aiError, setAiError] = useState('');
   const [browserMessage, setBrowserMessage] = useState('');
   const [limitsMessage, setLimitsMessage] = useState('');
+  const [evalBusy, setEvalBusy] = useState(false);
+  const [evalMessage, setEvalMessage] = useState('');
   const [globalError, setGlobalError] = useState('');
 
   const load = useCallback(async (): Promise<void> => {
     try {
-      const [loadedAi, loadedBrowser, loadedBrowserStatus, loadedLimits, appInfo] =
-        await Promise.all([
-          unwrap(window.api.ai.getSettings()),
-          unwrap(window.api.browser.getSettings()),
-          unwrap(window.api.browser.getStatus()),
-          unwrap(window.api.limits.getSettings()),
-          unwrap(window.api.app.getInfo()),
-        ]);
+      const [
+        loadedAi,
+        loadedBrowser,
+        loadedBrowserStatus,
+        loadedLimits,
+        loadedEvaluation,
+        appInfo,
+      ] = await Promise.all([
+        unwrap(window.api.ai.getSettings()),
+        unwrap(window.api.browser.getSettings()),
+        unwrap(window.api.browser.getStatus()),
+        unwrap(window.api.limits.getSettings()),
+        unwrap(window.api.evaluation.getSettings()),
+        unwrap(window.api.app.getInfo()),
+      ]);
       setAi(loadedAi);
       setBrowser(loadedBrowser);
       setBrowserStatus(loadedBrowserStatus);
       setLimits(toLimitForm(loadedLimits));
+      setEvalSettings({
+        minMatchScore: String(loadedEvaluation.minMatchScore),
+        minConfidence: String(loadedEvaluation.minConfidence),
+      });
       setDataPath(appInfo.userDataPath);
       setGlobalError('');
     } catch (caught) {
@@ -194,6 +213,29 @@ export function SettingsPage(): ReactElement {
     }
   };
 
+  const saveEvaluationSettings = async (): Promise<void> => {
+    if (!evalSettings) return;
+    setEvalBusy(true);
+    setEvalMessage('');
+    try {
+      const saved = await unwrap(
+        window.api.evaluation.saveSettings({
+          minMatchScore: Number(evalSettings.minMatchScore),
+          minConfidence: Number(evalSettings.minConfidence),
+        }),
+      );
+      setEvalSettings({
+        minMatchScore: String(saved.minMatchScore),
+        minConfidence: String(saved.minConfidence),
+      });
+      setEvalMessage(t('settings.evaluation.saved'));
+    } catch (caught) {
+      setGlobalError(errorMessage(caught));
+    } finally {
+      setEvalBusy(false);
+    }
+  };
+
   const saveLimits = async (): Promise<void> => {
     if (!limits) return;
     setLimitsBusy(true);
@@ -204,6 +246,7 @@ export function SettingsPage(): ReactElement {
         maxApplicationsPerDay: Number(limits.maxApplicationsPerDay),
         minActionDelayMs: Number(limits.minActionDelayMs),
         sourceCooldownMinutes: Number(limits.sourceCooldownMinutes),
+        maxPagesPerSource: Number(limits.maxPagesPerSource),
       };
       const saved = await unwrap(window.api.limits.saveSettings(payload));
       setLimits(toLimitForm(saved));
@@ -224,7 +267,7 @@ export function SettingsPage(): ReactElement {
     }
   };
 
-  if (loading || !ai || !browser || !browserStatus || !limits) {
+  if (loading || !ai || !browser || !browserStatus || !limits || !evalSettings) {
     return (
       <div className="page-stack">
         <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
@@ -330,6 +373,46 @@ export function SettingsPage(): ReactElement {
 
           {aiMessage ? <div className="status-line status-line--success">{aiMessage}</div> : null}
           {aiError ? <div className="status-line status-line--error">{aiError}</div> : null}
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2 className="panel__title">{t('settings.evaluation.title')}</h2>
+        <p className="muted-small">{t('settings.evaluation.hint')}</p>
+
+        <div className="section-stack" style={{ marginTop: 12 }}>
+          <div className="form-grid">
+            <TextField
+              label={t('settings.evaluation.minScore')}
+              type="number"
+              min={0}
+              max={100}
+              value={evalSettings.minMatchScore}
+              onChange={(value) => setEvalSettings({ ...evalSettings, minMatchScore: value })}
+            />
+            <TextField
+              label={t('settings.evaluation.minConfidence')}
+              type="number"
+              min={0}
+              max={1}
+              step={0.05}
+              value={evalSettings.minConfidence}
+              onChange={(value) => setEvalSettings({ ...evalSettings, minConfidence: value })}
+            />
+          </div>
+          <div className="inline-actions">
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={() => void saveEvaluationSettings()}
+              disabled={evalBusy}
+            >
+              {evalBusy ? t('common.saving') : t('common.save')}
+            </button>
+          </div>
+          {evalMessage ? (
+            <div className="status-line status-line--success">{evalMessage}</div>
+          ) : null}
         </div>
       </section>
 
@@ -474,6 +557,14 @@ export function SettingsPage(): ReactElement {
               max={1440}
               value={limits.sourceCooldownMinutes}
               onChange={(value) => setLimits({ ...limits, sourceCooldownMinutes: value })}
+            />
+            <TextField
+              label={t('settings.limits.pages')}
+              type="number"
+              min={1}
+              max={100}
+              value={limits.maxPagesPerSource}
+              onChange={(value) => setLimits({ ...limits, maxPagesPerSource: value })}
             />
           </div>
           <div className="inline-actions">

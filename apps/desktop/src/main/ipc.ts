@@ -16,6 +16,11 @@ import {
   cvStatusSchema,
   dashboardSummarySchema,
   dbHealthSchema,
+  evaluationBatchInputSchema,
+  evaluationBatchResultSchema,
+  evaluationRunInputSchema,
+  evaluationSchema,
+  evaluationSettingsViewSchema,
   jobDetailSchema,
   limitSettingsViewSchema,
   openDataDirResultSchema,
@@ -49,6 +54,7 @@ import {
   openFirstSourceInBrowser,
 } from './services/browser';
 import { getDashboardSummary } from './services/dashboard';
+import { evaluateJob, evaluatePending } from './services/evaluation';
 import { getDbHealth } from './services/database';
 import { getScanStatus, startScanAll, startScanSource, stopScan } from './services/scans';
 import {
@@ -62,10 +68,12 @@ import { getProfile, saveProfile } from './services/profile';
 import {
   getAiSettings,
   getBrowserSettings,
+  getEvaluationSettings,
   getLimitSettings,
   openDataDirectory,
   saveAiSettings,
   saveBrowserSettings,
+  saveEvaluationSettings,
   saveLimitSettings,
   testAiConnection,
 } from './services/settings';
@@ -220,6 +228,28 @@ export function registerIpcHandlers(): void {
   );
   expose(IPC_CHANNELS.vacanciesOpen, vacancyIdSchema, vacancyOpenResultSchema, (input) =>
     openVacancy(input.id),
+  );
+
+  expose(
+    IPC_CHANNELS.settingsEvaluationGet,
+    noInput,
+    evaluationSettingsViewSchema,
+    getEvaluationSettings,
+  );
+  expose(
+    IPC_CHANNELS.settingsEvaluationSave,
+    evaluationSettingsViewSchema,
+    evaluationSettingsViewSchema,
+    saveEvaluationSettings,
+  );
+  expose(IPC_CHANNELS.evaluationRun, evaluationRunInputSchema, evaluationSchema, (input) =>
+    evaluateJob(input.id),
+  );
+  expose(
+    IPC_CHANNELS.evaluationRunPending,
+    evaluationBatchInputSchema,
+    evaluationBatchResultSchema,
+    (input) => evaluatePending(input.limit),
   );
 
   logger.info('ipc handlers registered', { count: Object.keys(IPC_CHANNELS).length });

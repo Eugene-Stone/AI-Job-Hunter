@@ -11,20 +11,25 @@ import {
   browserSettingsSchema,
   defaultAiSettings,
   defaultBrowserSettings,
+  defaultEvaluationSettings,
   defaultLimitSettings,
+  evaluationSettingsSchema,
   limitSettingsSchema,
   type AiSettings,
   type BrowserSettings,
+  type EvaluationSettings,
   type LimitSettings,
 } from '@ai-job-hunter/domain';
 import { testOpenAICompatibleConnection } from '@ai-job-hunter/ai';
 import type { AiConnectionResult, AiSettingsSaveInput, AiSettingsView } from '@shared/contracts';
+import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
 
 const AI_KEY = 'settings.ai';
 const BROWSER_KEY = 'settings.browser';
 const LIMITS_KEY = 'settings.limits';
+const EVALUATION_KEY = 'settings.evaluation';
 const AI_SECRET_KEY = 'ai.apiKey';
 
 function encryptionAvailable(): boolean {
@@ -150,6 +155,49 @@ export async function saveLimitSettings(input: LimitSettings): Promise<LimitSett
     limitSettingsSchema,
     limitSettingsSchema.parse(input),
   );
+}
+
+export async function getEvaluationSettings(): Promise<EvaluationSettings> {
+  return getSetting(
+    getDatabase().db,
+    EVALUATION_KEY,
+    evaluationSettingsSchema,
+    defaultEvaluationSettings(),
+  );
+}
+
+export async function saveEvaluationSettings(
+  input: EvaluationSettings,
+): Promise<EvaluationSettings> {
+  return setSetting(
+    getDatabase().db,
+    EVALUATION_KEY,
+    evaluationSettingsSchema,
+    evaluationSettingsSchema.parse(input),
+  );
+}
+
+export interface AiRuntimeConfig {
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+}
+
+/** Конфигурация AI для запросов. Бросает HandlerError, если ключ не задан. */
+export async function getAiRuntimeConfig(): Promise<AiRuntimeConfig> {
+  const apiKey = await readApiKey();
+  if (!apiKey) {
+    throw new HandlerError('UNAVAILABLE', 'AI-ключ не задан. Укажите его в Настройках.');
+  }
+
+  const settings = await getSetting(
+    getDatabase().db,
+    AI_KEY,
+    aiSettingsSchema,
+    defaultAiSettings(),
+  );
+
+  return { baseUrl: settings.baseUrl, model: settings.model, apiKey };
 }
 
 export async function openDataDirectory(): Promise<{ opened: boolean; message?: string }> {

@@ -114,6 +114,7 @@ function installApi(): void {
             maxApplicationsPerDay: 5,
             minActionDelayMs: 3000,
             sourceCooldownMinutes: 30,
+            maxPagesPerSource: 20,
           }),
         ),
         saveSettings: vi.fn(),
@@ -128,6 +129,12 @@ function installApi(): void {
         list: vi.fn(() => ok({ items: [], total: 0 })),
         get: vi.fn(),
         open: vi.fn(),
+      },
+      evaluation: {
+        run: vi.fn(),
+        runPending: vi.fn(),
+        getSettings: vi.fn(() => ok({ minMatchScore: 65, minConfidence: 0.7 })),
+        saveSettings: vi.fn(),
       },
     },
   });

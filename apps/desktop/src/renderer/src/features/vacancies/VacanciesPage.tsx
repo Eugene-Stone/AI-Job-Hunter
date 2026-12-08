@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { JOB_STATUSES, type JobStatus } from '@ai-job-hunter/domain';
-import type { JobDetail, JobListItem, SourceDto, VacancyListInput } from '@shared/contracts';
+import type {
+  Evaluation,
+  JobDetail,
+  JobListItem,
+  SourceDto,
+  VacancyListInput,
+} from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { Badge } from '@/components/Badge';
@@ -82,6 +88,9 @@ export function VacanciesPage(): ReactElement {
 
   const [selected, setSelected] = useState<JobDetail | null>(null);
   const [detailError, setDetailError] = useState('');
+  const [evaluating, setEvaluating] = useState(false);
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [evalMessage, setEvalMessage] = useState('');
 
   const reload = useCallback(async (): Promise<void> => {
     const filters: VacancyListInput = { limit: 50, offset: 0 };
@@ -136,6 +145,39 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
+  const evaluateBatch = async (): Promise<void> => {
+    setBatchBusy(true);
+    setEvalMessage('');
+    setError('');
+    try {
+      const result = await unwrap(window.api.evaluation.runPending(10));
+      setEvalMessage(
+        `${t('vacancies.batchDone')}: ${result.evaluated} · ${t('vacancies.batchFailed')}: ${result.failed}`,
+      );
+      if (result.lastError) setError(result.lastError);
+      await reload();
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
+  const evaluateSelected = async (): Promise<void> => {
+    if (!selected) return;
+    setEvaluating(true);
+    setDetailError('');
+    try {
+      await unwrap(window.api.evaluation.run(selected.id));
+      setSelected(await unwrap(window.api.vacancies.get(selected.id)));
+      await reload();
+    } catch (caught) {
+      setDetailError(errorMessage(caught));
+    } finally {
+      setEvaluating(false);
+    }
+  };
+
   const hasFilters = Boolean(search.trim() || status || sourceId);
 
   return (
@@ -143,6 +185,7 @@ export function VacanciesPage(): ReactElement {
       <PageHeader title={t('vacancies.title')} subtitle={t('vacancies.subtitle')} />
 
       {error ? <div className="status-line status-line--error">{error}</div> : null}
+      {evalMessage ? <div className="status-line status-line--success">{evalMessage}</div> : null}
       {detailError ? <div className="status-line status-line--error">{detailError}</div> : null}
 
       <section className="panel">
@@ -174,9 +217,19 @@ export function VacanciesPage(): ReactElement {
           <span className="muted-small">
             {t('vacancies.total')}: {total}
           </span>
-          <button type="button" className="button button--small" onClick={() => void reload()}>
-            {t('vacancies.refresh')}
-          </button>
+          <div className="inline-actions">
+            <button
+              type="button"
+              className="button button--small button--primary"
+              onClick={() => void evaluateBatch()}
+              disabled={batchBusy}
+            >
+              {batchBusy ? t('vacancies.evaluating') : t('vacancies.evaluatePending')}
+            </button>
+            <button type="button" className="button button--small" onClick={() => void reload()}>
+              {t('vacancies.refresh')}
+            </button>
+          </div>
         </div>
       </section>
 
@@ -223,6 +276,16 @@ export function VacanciesPage(): ReactElement {
               <button type="button" className="button" onClick={() => setSelected(null)}>
                 {t('common.close')}
               </button>
+              {!selected.evaluation ? (
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => void evaluateSelected()}
+                  disabled={evaluating}
+                >
+                  {evaluating ? t('vacancies.evaluating') : t('vacancies.evaluate')}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="button button--primary"
@@ -266,6 +329,12 @@ export function VacanciesPage(): ReactElement {
               </div>
             </dl>
 
+            {selected.evaluation ? (
+              <EvaluationBlock evaluation={selected.evaluation} />
+            ) : (
+              <div className="status-line status-line--info">{t('evaluation.none')}</div>
+            )}
+
             <div>
               <span className="field__label">{t('vacancies.description')}</span>
               <div className="preview-box" style={{ maxHeight: 420 }}>
@@ -275,6 +344,56 @@ export function VacanciesPage(): ReactElement {
           </div>
         </Modal>
       ) : null}
+    </div>
+  );
+}
+
+function evaluationTone(category: Evaluation['category']): 'success' | 'warning' | 'danger' {
+  if (category === 'MATCH') return 'success';
+  if (category === 'REVIEW') return 'warning';
+  return 'danger';
+}
+
+function EvaluationList({ title, items }: { title: string; items: string[] }): ReactElement | null {
+  if (items.length === 0) return null;
+  return (
+    <div>
+      <span className="field__label">{title}</span>
+      <ul className="eval-list">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function EvaluationBlock({ evaluation }: { evaluation: Evaluation }): ReactElement {
+  return (
+    <div className="evaluation-card">
+      <div className="inline-actions">
+        <Badge tone={evaluationTone(evaluation.category)}>
+          {t(`evaluation.category.${evaluation.category}` as MessageKey)}
+        </Badge>
+        <span className="adapter-tag">
+          {t('evaluation.score')}: {evaluation.score}
+        </span>
+        <span className="adapter-tag">
+          {t('evaluation.confidence')}: {evaluation.confidence.toFixed(2)}
+        </span>
+      </div>
+
+      <p className="muted-small">
+        {evaluation.provider} · {evaluation.model} · {formatDate(evaluation.evaluatedAt)}
+      </p>
+
+      <EvaluationList title={t('evaluation.reasons')} items={evaluation.reasons} />
+      <EvaluationList title={t('evaluation.matched')} items={evaluation.matchedRequirements} />
+      <EvaluationList title={t('evaluation.missing')} items={evaluation.missingRequirements} />
+      <EvaluationList title={t('evaluation.concerns')} items={evaluation.concerns} />
+      <EvaluationList title={t('evaluation.exclusions')} items={evaluation.hardExclusions} />
+
+      <div className="warning-box">{t('evaluation.noAutoApply')}</div>
     </div>
   );
 }

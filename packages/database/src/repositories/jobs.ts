@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { and, count, desc, eq, inArray, like, or, type SQL } from 'drizzle-orm';
+import { assertJobTransition, type JobStatus } from '@ai-job-hunter/domain';
 import type { JobDetails } from '@ai-job-hunter/source-adapters';
 import type { AppDb } from '../client';
 import { jobs, sources } from '../schema';
@@ -220,4 +221,14 @@ export async function getJob(
 export async function countJobs(db: AppDb): Promise<number> {
   const rows = await db.select({ value: count() }).from(jobs);
   return rows[0]?.value ?? 0;
+}
+
+/** Меняет статус вакансии только по разрешённому переходу из домена. */
+export async function setJobStatus(db: AppDb, id: string, status: JobStatus): Promise<void> {
+  const rows = await db.select({ status: jobs.status }).from(jobs).where(eq(jobs.id, id)).limit(1);
+  const current = rows[0];
+  if (!current) throw new Error('Job not found');
+
+  assertJobTransition(current.status, status);
+  await db.update(jobs).set({ status, updatedAt: new Date() }).where(eq(jobs.id, id));
 }
