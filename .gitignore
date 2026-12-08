@@ -1,1 +1,50 @@
+# Локальное состояние разработки
+node_modules/
+.pnpm-store/
+
+# Сборка
+dist/
+out/
+build/
+release/
+*.tsbuildinfo
+
+# Тесты
+coverage/
+test-results/
+playwright-report/
+blob-report/
+
+# Логи
+/logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Секреты и локальные настройки
+.env
+.env.*
+!.env.example
+
+# Данные приложения (в реальной работе лежат в userData, здесь — на случай локальных прогонов).
+# Ведущий слеш обязателен: иначе шаблон затронет любые src/data и т.п.
+/data/
+/files/
+/browser-profiles/
+/screenshots/
+/exports/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# ОС
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Редакторы
 .idea
+.vscode/

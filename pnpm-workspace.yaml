@@ -1,0 +1,11 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Нативные модули, которым разрешено выполнять install-скрипты (pnpm >= 10).
+# electron — скачивание бинарника, better-sqlite3 — сборка под ABI Electron,
+# esbuild — бинарник для Vite/Vitest.
+onlyBuiltDependencies:
+  - electron
+  - better-sqlite3
+  - esbuild
