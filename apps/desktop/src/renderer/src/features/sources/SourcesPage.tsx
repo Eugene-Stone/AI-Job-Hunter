@@ -349,7 +349,7 @@ export function SourcesPage(): ReactElement {
                           {ADAPTER_LABELS[source.adapterKey] ?? source.adapterKey}
                         </span>
                         <Badge
-                          tone={SUPPORTED_ADAPTERS.has(source.adapterKey) ? 'success' : 'neutral'}
+                          tone={SUPPORTED_ADAPTERS.has(source.adapterKey) ? 'success' : 'warning'}
                         >
                           {SUPPORTED_ADAPTERS.has(source.adapterKey)
                             ? t('sources.status.ready')

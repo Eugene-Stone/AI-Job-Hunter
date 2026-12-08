@@ -607,8 +607,8 @@ export function VacanciesPage(): ReactElement {
               <div className="status-line status-line--info">{t('evaluation.none')}</div>
             )}
 
-            {selected.evaluation ? (
-              <div className="inline-actions">
+            <div className="inline-actions">
+              {selected.evaluation ? (
                 <button
                   type="button"
                   className="button button--small"
@@ -617,16 +617,16 @@ export function VacanciesPage(): ReactElement {
                 >
                   {analysisBusy ? t('common.loading') : t('vacancies.inspectForm')}
                 </button>
-                <button
-                  type="button"
-                  className="button button--small"
-                  onClick={() => void checkReadiness()}
-                  disabled={readinessBusy}
-                >
-                  {readinessBusy ? t('common.loading') : t('application.check')}
-                </button>
-              </div>
-            ) : null}
+              ) : null}
+              <button
+                type="button"
+                className="button button--small"
+                onClick={() => void checkReadiness()}
+                disabled={readinessBusy}
+              >
+                {readinessBusy ? t('common.loading') : t('application.check')}
+              </button>
+            </div>
 
             {analysisMessage ? (
               <div className="status-line status-line--success">{analysisMessage}</div>
