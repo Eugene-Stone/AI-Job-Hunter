@@ -114,7 +114,8 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
   let usedBrowser = false;
 
   try {
-    const page = await readBrowserPage(job.canonicalUrl);
+    // Анализ формы не должен открывать видимое окно браузера.
+    const page = await readBrowserPage(job.canonicalUrl, { headless: true });
     html = page.html;
     usedBrowser = true;
   } catch {

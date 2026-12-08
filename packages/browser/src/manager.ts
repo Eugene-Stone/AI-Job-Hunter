@@ -160,11 +160,8 @@ export class BrowserManager {
 
       await mkdir(this.profilePath, { recursive: true, mode: 0o700 });
 
-      if (this.provider.isRunning() && this.headlessMode !== options.headless) {
-        await this.provider.close();
-        this.headlessMode = null;
-      }
-
+      // Чтение страницы не должно перезапускать уже открытый браузер:
+      // если пользователь вошёл в видимом окне, просто используем его.
       if (!this.provider.isRunning()) {
         this.phase = 'starting';
         this.lastError = null;

@@ -118,11 +118,21 @@ async function saveAndApply(input: {
     await setJobRejectionReason(db, input.jobId, reason);
   }
 
-  if (workflowStatus === 'REVIEW') {
-    // Обязательная проверка: нет формы/кнопки отклика — вакансия отклоняется.
-    const availability = await verifyJobAvailability(input.jobId);
+  if (workflowStatus === 'MATCH' || workflowStatus === 'REVIEW') {
+    // Проверяем доступность и для MATCH, и для REVIEW: «Подходит» по мнению AI
+    // ещё не значит, что на сайте есть форма отклика. Уже подтверждённую
+    // доступность повторно не перепроверяем, чтобы не открывать браузер зря.
+    const current = await getJob(db, input.jobId);
+    const availability =
+      current?.applicationAvailable === true
+        ? 'available'
+        : await verifyJobAvailability(input.jobId);
 
-    if (availability !== 'unavailable' && availability !== 'already_applied') {
+    if (
+      workflowStatus === 'REVIEW' &&
+      availability !== 'unavailable' &&
+      availability !== 'already_applied'
+    ) {
       await createReviewItemIfNeeded(db, {
         jobId: input.jobId,
         reasonCode: 'AI_REVIEW',
