@@ -6,6 +6,7 @@ import {
   backfillRejectionReasons,
   normalizeDiscoveredJobs,
   normalizeRoleRejectedJobs,
+  cleanSalaryRejectionReasons,
   normalizeUnsupportedStackJobs,
 } from './services/evaluation';
 import { importProfileFromPdfFile } from './services/cv-import';
@@ -90,6 +91,7 @@ if (!hasInstanceLock) {
         await normalizeRoleRejectedJobs();
         await normalizeDiscoveredJobs();
         await normalizeUnsupportedStackJobs();
+        await cleanSalaryRejectionReasons();
         await backfillRejectionReasons();
 
         const importPath = process.env['AJH_IMPORT_CV_PATH'];

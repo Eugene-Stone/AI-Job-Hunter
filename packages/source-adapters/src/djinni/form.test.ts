@@ -135,20 +135,58 @@ describe('Djinni application state and salary signals', () => {
 });
 
 describe('Djinni eligibility mismatch', () => {
-  it('marks a vacancy with profile mismatch as not eligible', () => {
+  it('marks a vacancy with hard profile mismatch as not eligible', () => {
     const analysis = analyzeDjinniApplicationForm(`
       <html><body>
-        <h3>Ваш профіль не відповідає деяким вимогам, вказаним компанією</h3>
-        <p>Ваші зарплатні очікування нижчі, ніж вказано у вакансії</p>
-        <p>Країни, де розглядаємо кандидатів: Ірландія</p>
-        <p>В профілі: Україна</p>
-        <p>Англійська C1 — Просунутий</p>
+        <div><strong>Ваш профіль не відповідає деяким вимогам, вказаним компанією</strong></div>
+        <div class="card card-body">
+          <ul class="job-matching-info list-unstyled list-mb-3 font-size-small mb-0">
+            <li>
+              <svg class="bi bi-svg text-secondary"><use href="/static/icons.svg#exclamation-circle"></use></svg>
+              <strong>Ваші зарплатні очікування нижчі, ніж вказано у вакансії</strong>
+            </li>
+            <li>
+              <svg class="bi bi-svg text-danger"><use href="/static/icons.svg#x-circle"></use></svg>
+              <span>Ірландія</span>
+              <div>Країни, де розглядаємо кандидатів</div>
+              <div>В профілі: Україна</div>
+            </li>
+            <li>
+              <svg class="bi bi-svg text-danger"><use href="/static/icons.svg#x-circle"></use></svg>
+              <strong>Англійська C1 — Просунутий</strong>
+            </li>
+          </ul>
+        </div>
       </body></html>`);
 
     expect(analysis.applicationState).toBe('NOT_ELIGIBLE');
     expect(analysis.classification).toBe('UNSUPPORTED');
     expect(analysis.eligibilityIssues.join(' ')).toContain('Ірландія');
     expect(analysis.eligibilityIssues.join(' ')).toContain('Англійська');
+    expect(analysis.eligibilityIssues.join(' ')).not.toContain('зарплат');
+  });
+
+  it('does not reject a vacancy only because of salary expectations', () => {
+    const analysis = analyzeDjinniApplicationForm(`
+      <html><body>
+        <div><strong>Ваш профіль не відповідає деяким вимогам, вказаним компанією</strong></div>
+        <ul class="job-matching-info list-unstyled">
+          <li>
+            <svg class="bi bi-svg text-secondary"><use href="/static/icons.svg#exclamation-circle"></use></svg>
+            <strong>Ваші зарплатні очікування нижчі, ніж вказано у вакансії</strong>
+            <div>Ваші очікування: $2000</div>
+          </li>
+        </ul>
+        <form id="apply_form">
+          <textarea name="message"></textarea>
+          <button type="submit">Надіслати відгук</button>
+        </form>
+      </body></html>`);
+
+    expect(analysis.applicationState).toBe('NOT_APPLIED');
+    expect(analysis.classification).toBe('SIMPLE');
+    expect(analysis.eligibilityIssues).toEqual([]);
+    expect(analysis.salaryWarning).toBe(true);
   });
 
   it('treats an existing recruiter dialog as an already sent application', () => {

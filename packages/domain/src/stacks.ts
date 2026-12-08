@@ -5,6 +5,16 @@ const UNSUPPORTED_STACKS: Array<{ label: string; pattern: RegExp }> = [
   { label: 'Vue.js', pattern: /\bvue(?:\.?js)?\b|\bnuxt(?:\.?js)?\b/i },
   { label: 'Svelte', pattern: /\bsvelte(?:kit)?\b/i },
   { label: 'iOS', pattern: /\bios\b|\bswift(?:ui)?\b/i },
+  { label: 'Laravel', pattern: /\blaravel\b/i },
+  { label: 'Shopify', pattern: /\bshopify\b/i },
+  { label: 'Java', pattern: /\bjava\b/i },
+  {
+    label: 'Go',
+    pattern: /\bgolang\b|\bgo(?=\s*[/,+&]|\s+(?:developer|engineer|programming|language|lang)\b)/i,
+  },
+  { label: 'Python', pattern: /\bpython\b/i },
+  { label: '.NET', pattern: /\.net\b|\bdotnet\b/i },
+  { label: 'PHP', pattern: /\bphp\b/i },
 ];
 
 export function hasReactStack(title: string, description: string): boolean {

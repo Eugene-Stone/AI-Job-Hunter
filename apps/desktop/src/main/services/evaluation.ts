@@ -25,6 +25,7 @@ import {
   listJobsByStatus,
   listJobsForEvaluation,
   overrideJobStatus,
+  restoreJobForRecheck,
   saveJobEvaluation,
   setJobRejectionReason,
   setJobStatus,
@@ -526,6 +527,54 @@ export async function normalizeUnsupportedStackJobs(): Promise<number> {
     logger.info('unsupported-stack jobs rejected', { count: rejected });
   }
   return rejected;
+}
+
+const SALARY_REASON_PATTERN = /(зарплат|зарплатн|очікуван|ожидан|salary)/i;
+const ELIGIBILITY_PREFIX = /^Профиль не соответствует требованиям сайта:\s*/i;
+
+/**
+ * Убирает зарплатные ожидания из старых причин отклонения. Зарплата — не блокер:
+ * её можно изменить для конкретной вакансии. Если после удаления не осталось
+ * других причин, вакансия возвращается в проверку.
+ */
+export async function cleanSalaryRejectionReasons(): Promise<number> {
+  const db = getDatabase().db;
+  const rejectedJobs = await listJobsByStatus(db, 'REJECTED');
+  let cleaned = 0;
+
+  for (const job of rejectedJobs) {
+    const reason = job.rejectionReason?.trim();
+    if (!reason || !SALARY_REASON_PATTERN.test(reason)) continue;
+
+    const segments = reason
+      .split(/;\s*/)
+      .map((segment) => segment.trim())
+      .filter((segment) => segment.length > 0);
+    const kept = segments.filter((segment) => !SALARY_REASON_PATTERN.test(segment));
+
+    if (kept.length === 0) {
+      // Отклонение было только из-за зарплаты — возвращаем в работу.
+      const status = isRoleRelevant(job.title, job.description ?? '') ? 'REVIEW' : 'DISCOVERED';
+      await restoreJobForRecheck(db, job.id, status);
+      cleaned += 1;
+      continue;
+    }
+
+    const rebuilt = kept.join('; ');
+    const nextReason = ELIGIBILITY_PREFIX.test(reason)
+      ? `Профиль не соответствует требованиям сайта: ${rebuilt}`
+      : rebuilt;
+
+    if (nextReason !== reason) {
+      await setJobRejectionReason(db, job.id, nextReason);
+      cleaned += 1;
+    }
+  }
+
+  if (cleaned > 0) {
+    logger.info('salary expectations removed from rejection reasons', { count: cleaned });
+  }
+  return cleaned;
 }
 
 export async function backfillRejectionReasons(): Promise<number> {

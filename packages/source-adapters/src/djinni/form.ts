@@ -62,6 +62,58 @@ function parseResumeOptions(html: string): string[] {
   return [...new Set(options)];
 }
 
+function stripHtml(value: string): string {
+  return value
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&[a-z]+;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+interface EligibilityMismatches {
+  /** Пункты с красным крестом: страна, язык, обязательный опыт и т.п. */
+  hard: string[];
+  /** Есть предупреждение о зарплатных ожиданиях (не блокер). */
+  salary: boolean;
+}
+
+/**
+ * Разбирает только блок «Ваш профіль не відповідає…». Раньше регулярки
+ * искали по всей странице и находили «Країни/Англійська» в боковой панели,
+ * из-за чего зарплатное предупреждение ошибочно считалось жёстким отказом.
+ */
+function readEligibilityMismatches(html: string): EligibilityMismatches {
+  const marker =
+    /(?:Ваш[іи]?\s+)?профіль не відповідає|(?:Ваш[и]?\s+)?профиль не соответствует|profile does not meet some requirements/i.exec(
+      html,
+    );
+  if (!marker) return { hard: [], salary: false };
+
+  const slice = html.slice(marker.index, marker.index + 20_000);
+  const list = /<ul\b[^>]*class="[^"]*job-matching-info[^"]*"[^>]*>([\s\S]*?)<\/ul>/i.exec(slice);
+  if (!list) {
+    return { hard: [], salary: /(зарплатн|зарплат|salary)/i.test(slice) };
+  }
+
+  const hard: string[] = [];
+  let salary = false;
+
+  for (const item of (list[1] ?? '').matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)) {
+    const body = item[1] ?? '';
+    const text = stripHtml(body);
+    if (!text) continue;
+    if (/(зарплатн|зарплат|salary)/i.test(text)) salary = true;
+
+    // Красный крест (x-circle) — реальное несоответствие. Жёлтый
+    // восклицательный знак (exclamation-circle) — лишь предупреждение.
+    const hardIcon = /#x-circle|text-danger/i.test(body);
+    if (hardIcon && !hard.includes(text)) hard.push(text);
+  }
+
+  return { hard, salary };
+}
+
 export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
   // «Відкрити діалог» / «Ви вже маєте діалог» означає, що відгук уже надсилали:
   // Djinni показує кнопку відкриття переписки замість першого відгуку.
@@ -70,36 +122,13 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
       html,
     );
   const resumeOptions = parseResumeOptions(html);
-  const notEligible =
-    /(профіль не відповідає деяким вимогам|профиль не соответствует некоторым требованиям|profile does not meet some requirements)/i.test(
-      html,
-    );
-
-  const eligibilityIssues: string[] = [];
-  if (notEligible) {
-    for (const pattern of [
-      /Ваш[іи] зарплатні очікування[^<]{0,180}/i,
-      /Ваши зарплатные ожидания[^<]{0,180}/i,
-      /Країни, де розглядаємо кандидатів[^<]{0,160}/i,
-      /Страны, где рассматриваем кандидатов[^<]{0,160}/i,
-      /В профілі:[^<]{0,100}/i,
-      /В профиле:[^<]{0,100}/i,
-      /Англійська[^<]{0,120}/i,
-      /Английский[^<]{0,120}/i,
-    ]) {
-      const match = pattern.exec(html);
-      if (match?.[0]) {
-        const text = match[0]
-          .replace(/<[^>]+>/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        if (text && !eligibilityIssues.includes(text)) eligibilityIssues.push(text);
-      }
-    }
-  }
+  const mismatches = readEligibilityMismatches(html);
+  const eligibilityIssues = mismatches.hard;
+  const hasHardMismatch = eligibilityIssues.length > 0;
 
   const salaryEditable = /(Змінити для цієї вакансії|Изменить для этой вакансии)/i.test(html);
-  const salaryWarning = /(значно вищі|значительно выше|significantly higher)/i.test(html);
+  const salaryWarning =
+    mismatches.salary || /(значно вищі|значительно выше|significantly higher)/i.test(html);
   const salaryHint = salaryEditable
     ? 'Зарплатные ожидания можно изменить для этой вакансии.'
     : null;
@@ -136,7 +165,7 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
       reason:
         'Форма отклика не найдена. Возможно, требуется вход на сайт, активен другой тип аккаунта или форма уже недоступна.',
       fieldsDetailed: [],
-      applicationState: notEligible ? 'NOT_ELIGIBLE' : 'UNKNOWN',
+      applicationState: hasHardMismatch ? 'NOT_ELIGIBLE' : 'UNKNOWN',
       resumeOptions,
       salaryEditable,
       salaryWarning,
@@ -200,7 +229,7 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
       supportsCvUpload,
       reason: 'В форме отклика не найдено полей, которые можно заполнить автоматически.',
       fieldsDetailed: [],
-      applicationState: notEligible ? 'NOT_ELIGIBLE' : 'NOT_APPLIED',
+      applicationState: hasHardMismatch ? 'NOT_ELIGIBLE' : 'NOT_APPLIED',
       resumeOptions,
       salaryEditable,
       salaryWarning,
@@ -218,7 +247,7 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
       reason:
         'Простая форма: сообщение, контакты, резюме и зарплата. Анкет и дополнительных вопросов нет.',
       fieldsDetailed: fields,
-      applicationState: notEligible ? 'NOT_ELIGIBLE' : 'NOT_APPLIED',
+      applicationState: hasHardMismatch ? 'NOT_ELIGIBLE' : 'NOT_APPLIED',
       resumeOptions,
       salaryEditable,
       salaryWarning,
@@ -227,7 +256,7 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
     };
   }
 
-  const reason = notEligible
+  const reason = hasHardMismatch
     ? `Профиль не соответствует требованиям вакансии. ${eligibilityIssues.join('; ')}`.trim()
     : supportsCvUpload
       ? 'Есть содержательные поля, требуется ручная проверка; резюме можно выбрать или прикрепить.'
@@ -240,7 +269,7 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
     supportsCvUpload,
     reason,
     fieldsDetailed: fields,
-    applicationState: notEligible ? 'NOT_ELIGIBLE' : 'NOT_APPLIED',
+    applicationState: hasHardMismatch ? 'NOT_ELIGIBLE' : 'NOT_APPLIED',
     resumeOptions,
     salaryEditable,
     salaryWarning,

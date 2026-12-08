@@ -406,3 +406,20 @@ export async function setJobRejectionReason(db: AppDb, id: string, reason: strin
     .set({ rejectionReason: reason, updatedAt: new Date() })
     .where(eq(jobs.id, id));
 }
+
+/** Возвращает вакансию в проверку: сбрасывает причину и доступность. */
+export async function restoreJobForRecheck(
+  db: AppDb,
+  id: string,
+  status: JobStatus,
+): Promise<void> {
+  await db
+    .update(jobs)
+    .set({
+      status,
+      applicationAvailable: null,
+      rejectionReason: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(jobs.id, id));
+}

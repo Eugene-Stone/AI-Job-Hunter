@@ -9,6 +9,18 @@ describe('unsupported stacks', () => {
     expect(findUnsupportedStacks('Mobile', 'iOS, SwiftUI')).toEqual(['iOS']);
   });
 
+  it('detects Laravel, Shopify, Java, Go, Python, .NET and PHP without React', () => {
+    expect(findUnsupportedStacks('Developer', 'Laravel + PHP')).toEqual(
+      ['Laravel', 'Python', 'PHP'].filter((item) => item !== 'Python'),
+    );
+    expect(findUnsupportedStacks('Java Developer', 'Spring')).toEqual(['Java']);
+    expect(findUnsupportedStacks('Backend', 'Golang services')).toEqual(['Go']);
+    expect(findUnsupportedStacks('Backend', 'Python and Django')).toEqual(['Python']);
+    expect(findUnsupportedStacks('.NET Developer', 'ASP.NET Core')).toEqual(['.NET']);
+    expect(findUnsupportedStacks('Shopify Developer', 'Liquid themes')).toEqual(['Shopify']);
+    expect(findUnsupportedStacks('Backend', 'PHP 8')).toEqual(['PHP']);
+  });
+
   it('does not flag a stack when React is present', () => {
     expect(findUnsupportedStacks('Frontend', 'React + Angular migration')).toEqual([]);
     expect(hasReactStack('React Native', 'iOS and Android')).toBe(true);
