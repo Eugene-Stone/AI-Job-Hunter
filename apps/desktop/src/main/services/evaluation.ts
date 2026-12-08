@@ -2,6 +2,7 @@ import {
   findExclusionMatches,
   isRoleRelevant,
   jobStatusForEvaluation,
+  unsupportedStackReason,
   type CandidateProfile,
   type ExclusionMatch,
 } from '@ai-job-hunter/domain';
@@ -187,6 +188,30 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
       missingRequirements: [],
       concerns: [],
       hardExclusions: payload.hardExclusions,
+      rawResponse: null,
+    });
+    return { evaluation, usage: null };
+  }
+
+  const stackReason = unsupportedStackReason(job.title, job.description ?? '');
+  if (stackReason) {
+    await prepareEvaluationStatus(id, job.status);
+    logger.info('vacancy rejected by unsupported stack', { jobId: id, reason: stackReason });
+    const evaluation = await saveAndApply({
+      jobId: id,
+      provider: 'local-stack',
+      model: 'stack-filter',
+      promptVersion: 'stack-v1',
+      category: 'REJECT',
+      roleRelevant,
+      hardExclusion: false,
+      score: 0,
+      confidence: 1,
+      reasons: [stackReason],
+      matchedRequirements: [],
+      missingRequirements: [],
+      concerns: [],
+      hardExclusions: [],
       rawResponse: null,
     });
     return { evaluation, usage: null };
@@ -482,6 +507,27 @@ export async function normalizeRoleRejectedJobs(): Promise<number> {
  * жёсткие исключения (например, военная тематика) и недоступная форма отклика
  * дают REJECTED без ожидания оценки AI.
  */
+/** Отклоняет вакансии с Angular/Vue/Svelte/iOS без React (детерминированно). */
+export async function normalizeUnsupportedStackJobs(): Promise<number> {
+  const db = getDatabase().db;
+  let rejected = 0;
+
+  for (const status of ['DISCOVERED', 'MATCH', 'REVIEW'] as const) {
+    const rows = await listJobsByStatus(db, status);
+    for (const job of rows) {
+      const reason = unsupportedStackReason(job.title, job.description ?? '');
+      if (!reason) continue;
+      await overrideJobStatus(db, job.id, 'REJECTED', reason);
+      rejected += 1;
+    }
+  }
+
+  if (rejected > 0) {
+    logger.info('unsupported-stack jobs rejected', { count: rejected });
+  }
+  return rejected;
+}
+
 export async function backfillRejectionReasons(): Promise<number> {
   const db = getDatabase().db;
   const profile = await getProfile();

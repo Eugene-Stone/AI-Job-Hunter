@@ -4,7 +4,7 @@ import {
   markSourceScan,
   saveCollectedJobs,
 } from '@ai-job-hunter/database';
-import { findExclusionMatches } from '@ai-job-hunter/domain';
+import { findExclusionMatches, unsupportedStackReason } from '@ai-job-hunter/domain';
 import { DjinniAdapter, type JobDetails } from '@ai-job-hunter/source-adapters';
 import type { ScanStatus, SourceDto } from '@shared/contracts';
 import { HandlerError } from '../errors';
@@ -81,12 +81,17 @@ async function scanSource(source: SourceDto, signal: AbortSignal): Promise<void>
         profile.exclusions,
       ).find((match) => match.hard);
     const saved = await saveCollectedJobs(db, source.id, result.jobs, {
-      statusFor: (job: JobDetails) => (hardMatch(job) ? 'REJECTED' : 'DISCOVERED'),
+      statusFor: (job: JobDetails) =>
+        hardMatch(job) || unsupportedStackReason(job.title, job.description ?? '')
+          ? 'REJECTED'
+          : 'DISCOVERED',
       reasonFor: (job: JobDetails) => {
         const match = hardMatch(job);
-        if (!match) return null;
-        const terms = match.matchedTerms.length > 0 ? `: ${match.matchedTerms.join(', ')}` : '';
-        return `Жёсткое исключение «${match.label}»${terms}`;
+        if (match) {
+          const terms = match.matchedTerms.length > 0 ? `: ${match.matchedTerms.join(', ')}` : '';
+          return `Жёсткое исключение «${match.label}»${terms}`;
+        }
+        return unsupportedStackReason(job.title, job.description ?? '');
       },
     });
     status.jobsCreated += saved.created;

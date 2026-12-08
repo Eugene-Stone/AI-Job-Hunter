@@ -1,3 +1,4 @@
+import { unsupportedStackReason } from './stacks';
 import type { JobStatus } from './status';
 
 export type FormClassification = 'SIMPLE' | 'COMPLEX' | 'UNSUPPORTED';
@@ -116,6 +117,9 @@ export function evaluateApplicationReadiness(
  * Пользователь разрешил отправлять такие вакансии даже при неполном совпадении.
  */
 export function isRoleRelevant(title: string, description: string): boolean {
+  // Angular / Vue / Svelte / iOS без React — не наша роль.
+  if (unsupportedStackReason(title, description)) return false;
+
   const text = `${title}\n${description.slice(0, 4000)}`;
   return /(front[\s-]?end|full[\s-]?stack|react(?:\.?js| native)?|next\.?js|javascript|typescript|web developer|ui developer)/i.test(
     text,
