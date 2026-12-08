@@ -123,14 +123,21 @@ function readContent(payload: unknown): string {
   }
 
   const message = (choices[0] as { message?: unknown }).message;
-  const content =
-    message && typeof message === 'object' ? (message as { content?: unknown }).content : undefined;
+  const record = message && typeof message === 'object' ? (message as Record<string, unknown>) : {};
+  const content = typeof record['content'] === 'string' ? record['content'] : '';
+  const reasoning =
+    typeof record['reasoning_content'] === 'string'
+      ? record['reasoning_content']
+      : typeof record['reasoning'] === 'string'
+        ? record['reasoning']
+        : '';
 
-  if (typeof content !== 'string' || content.trim().length === 0) {
+  const text = content.trim().length > 0 ? content : reasoning;
+  if (text.trim().length === 0) {
     throw new AIError('INVALID_RESPONSE', 'Провайдер вернул пустой текст');
   }
 
-  return content;
+  return text;
 }
 
 /**
@@ -180,7 +187,7 @@ export class OpenAICompatibleProvider implements AIProvider {
             { role: 'user', content: messages.user },
           ],
           temperature: 0.1,
-          max_tokens: 1200,
+          max_tokens: 4000,
           stream: false,
         }),
         signal: controller.signal,

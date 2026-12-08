@@ -66,6 +66,18 @@ describe('OpenAICompatibleProvider.classifyVacancy', () => {
     );
   });
 
+  it('falls back to reasoning_content when content is empty', async () => {
+    const payload = {
+      choices: [{ message: { content: '', reasoning_content: JSON.stringify(decision) } }],
+    };
+    const fetchImpl = vi.fn(
+      async () => new Response(JSON.stringify(payload), { status: 200 }),
+    ) as unknown as typeof fetch;
+
+    const result = await new OpenAICompatibleProvider(fetchImpl).classifyVacancy(input, config);
+    expect(result.decision.category).toBe('MATCH');
+  });
+
   it('accepts fenced JSON', async () => {
     const fetchImpl = vi.fn(async () =>
       completion('```json\n' + JSON.stringify(decision) + '\n```'),
