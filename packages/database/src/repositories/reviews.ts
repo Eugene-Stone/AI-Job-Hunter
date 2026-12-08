@@ -65,6 +65,7 @@ export interface ReviewItemRow extends ReviewItemRecord {
   jobUrl: string;
   jobStatus: string;
   sourceName: string | null;
+  applicationAvailable: boolean | null;
 }
 
 const REVIEW_SELECT = {
@@ -83,6 +84,7 @@ const REVIEW_SELECT = {
   jobUrl: jobs.canonicalUrl,
   jobStatus: jobs.status,
   sourceName: sources.name,
+  applicationAvailable: jobs.applicationAvailable,
 };
 
 export async function listReviewItems(db: AppDb): Promise<ReviewItemRow[]> {

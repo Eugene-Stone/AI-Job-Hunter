@@ -1,4 +1,5 @@
 import {
+  getJob,
   listJobsForAvailabilityCheck,
   markJobAppliedExternally,
   markJobNotEligible,
@@ -29,6 +30,51 @@ function idleStatus(): AvailabilityStatus {
 
 let status: AvailabilityStatus = idleStatus();
 let controller: AbortController | null = null;
+
+export type JobAvailabilityResult = 'available' | 'unavailable' | 'already_applied' | 'unknown';
+
+/**
+ * Обязательная проверка одной вакансии в авторизованной сессии.
+ * Если формы/кнопки отклика нет — вакансия отклоняется как недоступная.
+ */
+export async function verifyJobAvailability(jobId: string): Promise<JobAvailabilityResult> {
+  const db = getDatabase().db;
+  const job = await getJob(db, jobId);
+  if (!job) return 'unknown';
+
+  if (job.status === 'APPLIED' || job.status === 'APPLIED_MANUALLY') {
+    return 'already_applied';
+  }
+
+  try {
+    const page = await readBrowserPage(job.canonicalUrl, { headless: true });
+    const analysis = analyzeDjinniApplicationForm(page.html);
+
+    if (analysis.applicationState === 'ALREADY_APPLIED') {
+      await markJobAppliedExternally(db, jobId);
+      return 'already_applied';
+    }
+
+    if (analysis.applicationState === 'NOT_ELIGIBLE') {
+      await markJobNotEligible(db, jobId);
+      return 'unavailable';
+    }
+
+    if (analysis.classification === 'UNSUPPORTED') {
+      await setJobAvailability(db, jobId, false);
+      return 'unavailable';
+    }
+
+    await setJobAvailability(db, jobId, true);
+    return 'available';
+  } catch (error) {
+    logger.warn('job availability verification failed', {
+      jobId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return 'unknown';
+  }
+}
 
 export async function getAvailabilityStatus(): Promise<AvailabilityStatus> {
   return { ...status };
@@ -76,23 +122,18 @@ async function runChecks(
     status.processed += 1;
 
     try {
-      const page = await readBrowserPage(job.url, { headless: true });
-      const analysis = analyzeDjinniApplicationForm(page.html);
+      const result = await verifyJobAvailability(job.id);
 
-      if (analysis.applicationState === 'ALREADY_APPLIED') {
-        await markJobAppliedExternally(getDatabase().db, job.id);
+      if (result === 'already_applied') {
         status.alreadyApplied += 1;
         status.unavailable += 1;
-      } else if (analysis.applicationState === 'NOT_ELIGIBLE') {
-        await markJobNotEligible(getDatabase().db, job.id);
-        status.unavailable += 1;
-      } else if (analysis.classification !== 'UNSUPPORTED') {
-        await setJobAvailability(getDatabase().db, job.id, true);
+      } else if (result === 'available') {
         status.available += 1;
-      } else {
-        // Djinni не показывает форму отклика: кандидат не проходит условия вакансии.
-        await setJobAvailability(getDatabase().db, job.id, false);
+      } else if (result === 'unavailable') {
         status.unavailable += 1;
+      } else {
+        status.failed += 1;
+        status.lastError = 'Не удалось проверить доступность формы';
       }
     } catch (error) {
       status.failed += 1;

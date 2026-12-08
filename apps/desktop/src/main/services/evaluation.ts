@@ -31,6 +31,7 @@ import type { Evaluation, EvaluationRunStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
+import { verifyJobAvailability } from './availability';
 import { getProfile } from './profile';
 import { getAiRuntimeConfig, getEvaluationSettings } from './settings';
 
@@ -97,19 +98,24 @@ async function saveAndApply(input: {
   const db = getDatabase().db;
   const { roleRelevant, hardExclusion, ...evaluationInput } = input;
   const row = await saveJobEvaluation(db, evaluationInput);
-  await setJobStatus(
-    db,
-    input.jobId,
-    jobStatusForEvaluation(input.category, { roleRelevant, hardExclusion }),
-  );
+  const workflowStatus = jobStatusForEvaluation(input.category, {
+    roleRelevant,
+    hardExclusion,
+  });
+  await setJobStatus(db, input.jobId, workflowStatus);
 
-  if (input.category === 'REVIEW') {
-    await createReviewItemIfNeeded(db, {
-      jobId: input.jobId,
-      reasonCode: 'AI_REVIEW',
-      reasonText: input.reasons.slice(0, 5).join('; ') || 'Требуется ручная проверка',
-      detectedAnalysis: null,
-    });
+  if (workflowStatus === 'REVIEW') {
+    // Обязательная проверка: нет формы/кнопки отклика — вакансия отклоняется.
+    const availability = await verifyJobAvailability(input.jobId);
+
+    if (availability !== 'unavailable' && availability !== 'already_applied') {
+      await createReviewItemIfNeeded(db, {
+        jobId: input.jobId,
+        reasonCode: 'AI_REVIEW',
+        reasonText: input.reasons.slice(0, 5).join('; ') || 'Требуется ручная проверка',
+        detectedAnalysis: null,
+      });
+    }
   }
 
   return toEvaluationDto(row);

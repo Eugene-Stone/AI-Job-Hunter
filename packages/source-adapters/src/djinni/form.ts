@@ -118,7 +118,12 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
   }
 
   const form = /<form\b[^>]*id="apply_form"[^>]*>([\s\S]*?)<\/form>/i.exec(html);
-  if (!form) {
+  const hasApplyTrigger =
+    /js-inbox-toggle-reply-form|id="job_apply"|type="submit"|Надіслати відгук|Отправить отклик/i.test(
+      html,
+    );
+
+  if (!form || !hasApplyTrigger) {
     return {
       classification: 'UNSUPPORTED',
       fields: [],

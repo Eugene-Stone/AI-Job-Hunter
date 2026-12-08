@@ -19,6 +19,7 @@ import {
 import type { DetectedAnalysis, ReviewItemDto, ReviewUpdateInput } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { getDatabase } from './database';
+import { verifyJobAvailability } from './availability';
 import { readBrowserPage } from './browser';
 import { getCvStatus } from './documents';
 import { fetchPage } from './http';
@@ -75,7 +76,20 @@ function toDto(row: ReviewItemRow): ReviewItemDto {
 }
 
 export async function getReviewQueue(): Promise<ReviewItemDto[]> {
-  const rows = await listReviewItems(getDatabase().db);
+  const db = getDatabase().db;
+  let rows = await listReviewItems(db);
+
+  // Обязательная проверка доступности для записей, где она ещё не выполнена.
+  let checked = false;
+  for (const row of rows) {
+    if (row.applicationAvailable !== null) continue;
+    await verifyJobAvailability(row.jobId);
+    checked = true;
+  }
+  if (checked) {
+    rows = await listReviewItems(db);
+  }
+
   return rows.map(toDto);
 }
 
