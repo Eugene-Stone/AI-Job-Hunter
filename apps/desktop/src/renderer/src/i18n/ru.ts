@@ -155,7 +155,7 @@ export const ru = {
   'vacancies.emptyFiltered.title': 'Ничего не найдено',
   'vacancies.emptyFiltered.text': 'Измените фильтры или обновите список.',
   'vacancies.detailTitle': 'Вакансия',
-  'vacancies.evaluate': 'Оценить AI',
+  'vacancies.evaluate': 'Оценка от AI',
   'vacancies.inspectForm': 'Проверить форму отклика',
   'availability.check': 'Проверить доступность',
   'availability.progress': 'Проверка доступности откликов',
@@ -181,7 +181,7 @@ export const ru = {
     'Скрыты из основного списка. Нажмите на вакансию, чтобы посмотреть причину и детали.',
   'vacancies.rejectedEmpty': 'Отклонённых вакансий нет.',
   'vacancies.actionsHint':
-    '«Проверить доступность» — можно ли технически откликнуться. «Оценить AI» — насколько вакансия подходит вам по профилю.',
+    '«Проверить доступность» — можно ли технически откликнуться. «Оценка от AI» — насколько вакансия подходит вам по профилю.',
   'vacancies.clearConfirm':
     'Удалить все найденные вакансии, оценки и историю разбора? Источники, профиль и настройки останутся.',
   'vacancies.cleared': 'История вакансий очищена',
@@ -212,7 +212,7 @@ export const ru = {
   'evaluation.evaluatedAt': 'Оценено',
   'evaluation.noAutoApply':
     'Автоотклики по-прежнему отключены для всех вакансий — включаются отдельно в Phase 7.',
-  'evaluation.run': 'Оценить AI',
+  'evaluation.run': 'Оценка от AI',
   'evaluation.starting': 'Запуск…',
   'evaluation.progress': 'Оценка вакансий',
   'evaluation.processed': 'Обработано',
@@ -398,6 +398,8 @@ export const ru = {
   'settings.ai.title': 'AI-провайдер',
   'settings.ai.hint':
     'Любой OpenAI-совместимый провайдер. Смена вендора — это смена base URL, ключа и модели, код менять не нужно.',
+  'settings.ai.openRouterHint':
+    'OpenRouter: Base URL https://openrouter.ai/api/v1, модель с суффиксом :free. Бесплатные модели: 20 запросов/мин и 50/день (1000/день после покупки $10). Приложение автоматически замедляет прогон и останавливается при 429.',
   'settings.ai.baseUrl': 'Base URL',
   'settings.ai.model': 'Модель',
   'settings.ai.modelsHint': 'Начните вводить или выберите из загруженного списка',

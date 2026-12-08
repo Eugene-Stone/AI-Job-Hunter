@@ -61,6 +61,22 @@ export interface AIProvider {
 const DEFAULT_TIMEOUT_MS = 45_000;
 const MAX_RAW_RESPONSE = 6000;
 
+/**
+ * Бесплатные модели OpenRouter (`:free` и роутер `openrouter/free`) имеют
+ * жёсткие лимиты: 20 запросов в минуту и 50/1000 в сутки. Для них нужен
+ * более медленный темп и запас по таймауту.
+ */
+export function isOpenRouterFreeModel(baseUrl: string, model: string): boolean {
+  try {
+    const host = new URL(baseUrl.trim()).hostname.toLowerCase();
+    if (!host.endsWith('openrouter.ai')) return false;
+    const id = model.trim().toLowerCase();
+    return id === 'openrouter/free' || id.endsWith(':free');
+  } catch {
+    return false;
+  }
+}
+
 function extractJsonObject(text: string): string {
   const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text);
   const candidate = fenced?.[1] ?? text;

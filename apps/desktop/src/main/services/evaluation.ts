@@ -11,6 +11,7 @@ import {
   OpenAICompatibleProvider,
   PROMPT_VERSION,
   finalizeDecision,
+  isOpenRouterFreeModel,
   toEvaluationProfile,
   type TokenUsage,
   type VacancyDecision,
@@ -38,6 +39,8 @@ import { getAiRuntimeConfig, getEvaluationSettings } from './settings';
 
 const provider = new OpenAICompatibleProvider();
 const PROVIDER_NAME = 'openai-compatible';
+const FREE_REQUEST_DELAY_MS = 3200;
+const FREE_TIMEOUT_MS = 90_000;
 
 function parseJsonArray(value: string | null): string[] {
   if (!value) return [];
@@ -183,7 +186,9 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
 
   // Без ключа и при ошибке конфигурации статус вакансии не меняется:
   // пользователь исправит настройки и повторит оценку.
-  const config = await getAiRuntimeConfig();
+  const runtimeConfig = await getAiRuntimeConfig();
+  const freeTier = isOpenRouterFreeModel(runtimeConfig.baseUrl, runtimeConfig.model);
+  const config = freeTier ? { ...runtimeConfig, timeoutMs: FREE_TIMEOUT_MS } : runtimeConfig;
 
   let decision: VacancyDecision;
   let rawResponse: string | null;
@@ -217,6 +222,15 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
       (error.code === 'AUTH' || error.code === 'BAD_REQUEST' || error.code === 'NOT_FOUND')
     ) {
       throw new HandlerError('UNAVAILABLE', error.message);
+    }
+
+    if (error instanceof AIError && error.code === 'RATE_LIMIT') {
+      // Лимит бесплатного провайдера — не ошибка вакансии. Останавливаем прогон,
+      // чтобы не заваливать очередь ложными REVIEW и не добивать квоту.
+      throw new HandlerError(
+        'UNAVAILABLE',
+        'Провайдер ограничил частоту запросов (429). Оценка остановлена, повторите позже.',
+      );
     }
 
     const message = error instanceof Error ? error.message : 'Ошибка AI-провайдера';
@@ -355,6 +369,11 @@ export async function startEvaluationRun(limit?: number): Promise<EvaluationRunS
     throw new HandlerError('NOT_FOUND', 'Нет вакансий для оценки');
   }
 
+  const runtimeConfig = await getAiRuntimeConfig();
+  const requestDelayMs = isOpenRouterFreeModel(runtimeConfig.baseUrl, runtimeConfig.model)
+    ? FREE_REQUEST_DELAY_MS
+    : 300;
+
   evaluationController = new AbortController();
   evaluationStatus = {
     ...idleRunStatus(),
@@ -364,7 +383,7 @@ export async function startEvaluationRun(limit?: number): Promise<EvaluationRunS
   };
 
   const jobs = pending.map((job) => ({ id: job.id, title: job.title }));
-  void runEvaluationQueue(jobs, evaluationController.signal);
+  void runEvaluationQueue(jobs, evaluationController.signal, requestDelayMs);
 
   return getEvaluationRunStatus();
 }
@@ -372,6 +391,7 @@ export async function startEvaluationRun(limit?: number): Promise<EvaluationRunS
 async function runEvaluationQueue(
   jobs: Array<{ id: string; title: string }>,
   signal: AbortSignal,
+  requestDelayMs: number,
 ): Promise<void> {
   for (const job of jobs) {
     if (signal.aborted) break;
@@ -403,7 +423,7 @@ async function runEvaluationQueue(
       }
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await new Promise((resolve) => setTimeout(resolve, requestDelayMs));
   }
 
   evaluationController = null;

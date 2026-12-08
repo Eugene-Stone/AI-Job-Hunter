@@ -1,6 +1,6 @@
 import { createEmptyCandidateProfile } from '@ai-job-hunter/domain';
 import { describe, expect, it, vi } from 'vitest';
-import { AIError, OpenAICompatibleProvider } from './provider';
+import { AIError, OpenAICompatibleProvider, isOpenRouterFreeModel } from './provider';
 import { listOpenAICompatibleModels } from './openai-compatible';
 import { toEvaluationProfile, buildEvaluationMessages } from './prompt';
 
@@ -212,5 +212,23 @@ describe('listOpenAICompatibleModels', () => {
     expect(result.ok).toBe(false);
     expect(result.models).toEqual([]);
     expect(result.message).toContain('401');
+  });
+});
+
+describe('OpenRouter free tier detection', () => {
+  it('detects :free models on openrouter.ai', () => {
+    expect(
+      isOpenRouterFreeModel('https://openrouter.ai/api/v1', 'google/gemma-4-31b-it:free'),
+    ).toBe(true);
+    expect(isOpenRouterFreeModel('https://openrouter.ai/api/v1', 'openrouter/free')).toBe(true);
+  });
+
+  it('does not treat paid or non-OpenRouter models as free', () => {
+    expect(isOpenRouterFreeModel('https://openrouter.ai/api/v1', 'google/gemma-4-31b-it')).toBe(
+      false,
+    );
+    expect(
+      isOpenRouterFreeModel('https://api.deepseek.com/v1', 'deepseek/deepseek-chat:free'),
+    ).toBe(false);
   });
 });
