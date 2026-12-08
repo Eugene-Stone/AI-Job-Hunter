@@ -12,6 +12,7 @@ import type { Plugin } from 'vite';
  */
 const WORKSPACE_PACKAGES = [
   '@ai-job-hunter/ai',
+  '@ai-job-hunter/browser',
   '@ai-job-hunter/database',
   '@ai-job-hunter/domain',
 ];

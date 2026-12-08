@@ -74,6 +74,22 @@ function installApi(): void {
       browser: {
         getSettings: vi.fn(() => ok({ engine: 'camoufox', headless: false })),
         saveSettings: vi.fn(),
+        getStatus: vi.fn(() =>
+          ok({
+            provider: 'camoufox',
+            phase: 'not-installed',
+            installed: false,
+            version: null,
+            installDir: '/tmp/camoufox',
+            profilePath: '/tmp/profile',
+            running: false,
+            lastError: null,
+          }),
+        ),
+        install: vi.fn(),
+        open: vi.fn(),
+        openFirst: vi.fn(),
+        close: vi.fn(),
       },
       limits: {
         getSettings: vi.fn(() =>

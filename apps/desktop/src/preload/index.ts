@@ -1,5 +1,5 @@
-import { contextBridge, ipcRenderer } from 'electron';
 import { IPC_CHANNELS } from '@shared/channels';
+import { contextBridge, ipcRenderer } from 'electron';
 import type { DesktopApi } from '@shared/contracts';
 
 /**
@@ -44,6 +44,11 @@ const api: DesktopApi = {
   browser: {
     getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.browserGetSettings),
     saveSettings: (input) => ipcRenderer.invoke(IPC_CHANNELS.browserSaveSettings, input),
+    getStatus: () => ipcRenderer.invoke(IPC_CHANNELS.browserGetStatus),
+    install: () => ipcRenderer.invoke(IPC_CHANNELS.browserInstall),
+    open: (url) => ipcRenderer.invoke(IPC_CHANNELS.browserOpen, { url }),
+    openFirst: () => ipcRenderer.invoke(IPC_CHANNELS.browserOpenFirst),
+    close: () => ipcRenderer.invoke(IPC_CHANNELS.browserClose),
   },
   limits: {
     getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.limitsGetSettings),

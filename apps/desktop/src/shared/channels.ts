@@ -30,6 +30,11 @@ export const IPC_CHANNELS = {
 
   browserGetSettings: 'browser:get-settings',
   browserSaveSettings: 'browser:save-settings',
+  browserGetStatus: 'browser:get-status',
+  browserInstall: 'browser:install',
+  browserOpen: 'browser:open',
+  browserOpenFirst: 'browser:open-first',
+  browserClose: 'browser:close',
 
   limitsGetSettings: 'limits:get-settings',
   limitsSaveSettings: 'limits:save-settings',

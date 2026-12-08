@@ -272,6 +272,19 @@ export function SourcesPage(): ReactElement {
     }
   };
 
+  const openInBrowser = async (source: SourceDto): Promise<void> => {
+    setBusyId(source.id);
+    setError('');
+    try {
+      await unwrap(window.api.browser.open(source.searchUrl));
+      setMessage(t('sources.browserOpened'));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <div className="page-stack">
       <div className="toolbar">
@@ -352,6 +365,15 @@ export function SourcesPage(): ReactElement {
                         title={t('sources.moveDown')}
                       >
                         ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="button button--small button--ghost"
+                        onClick={() => void openInBrowser(source)}
+                        disabled={busyId === source.id}
+                        title={t('sources.openInBrowser')}
+                      >
+                        {t('sources.browser')}
                       </button>
                       <button
                         type="button"

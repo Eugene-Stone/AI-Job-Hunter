@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { BrowserSettings, LimitSettings } from '@ai-job-hunter/domain';
-import type { AiSettingsView } from '@shared/contracts';
+import type { AiSettingsView, BrowserStatus } from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
+import { Badge } from '@/components/Badge';
 import { CheckboxField, SelectField, TextField } from '@/components/Form';
 import { useTheme, type ThemeMode } from '@/app/theme';
 import { t } from '@/i18n';
@@ -13,6 +14,30 @@ const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
   { value: 'light', label: t('theme.light') },
   { value: 'dark', label: t('theme.dark') },
 ];
+
+const BROWSER_PHASE_LABELS: Record<BrowserStatus['phase'], string> = {
+  'not-installed': t('settings.browser.status.not-installed'),
+  ready: t('settings.browser.status.ready'),
+  installing: t('settings.browser.status.installing'),
+  starting: t('settings.browser.status.starting'),
+  running: t('settings.browser.status.running'),
+  error: t('settings.browser.status.error'),
+};
+
+function phaseTone(phase: BrowserStatus['phase']): 'neutral' | 'success' | 'warning' | 'danger' {
+  switch (phase) {
+    case 'ready':
+    case 'running':
+      return 'success';
+    case 'installing':
+    case 'starting':
+      return 'warning';
+    case 'error':
+      return 'danger';
+    default:
+      return 'neutral';
+  }
+}
 
 interface LimitForm {
   maxApplicationsPerRun: string;
@@ -36,6 +61,8 @@ export function SettingsPage(): ReactElement {
   const [ai, setAi] = useState<AiSettingsView | null>(null);
   const [apiKey, setApiKey] = useState('');
   const [browser, setBrowser] = useState<BrowserSettings | null>(null);
+  const [browserStatus, setBrowserStatus] = useState<BrowserStatus | null>(null);
+  const [browserAction, setBrowserAction] = useState<'install' | 'open' | 'close' | null>(null);
   const [limits, setLimits] = useState<LimitForm | null>(null);
   const [dataPath, setDataPath] = useState('');
 
@@ -51,14 +78,17 @@ export function SettingsPage(): ReactElement {
 
   const load = useCallback(async (): Promise<void> => {
     try {
-      const [loadedAi, loadedBrowser, loadedLimits, appInfo] = await Promise.all([
-        unwrap(window.api.ai.getSettings()),
-        unwrap(window.api.browser.getSettings()),
-        unwrap(window.api.limits.getSettings()),
-        unwrap(window.api.app.getInfo()),
-      ]);
+      const [loadedAi, loadedBrowser, loadedBrowserStatus, loadedLimits, appInfo] =
+        await Promise.all([
+          unwrap(window.api.ai.getSettings()),
+          unwrap(window.api.browser.getSettings()),
+          unwrap(window.api.browser.getStatus()),
+          unwrap(window.api.limits.getSettings()),
+          unwrap(window.api.app.getInfo()),
+        ]);
       setAi(loadedAi);
       setBrowser(loadedBrowser);
+      setBrowserStatus(loadedBrowserStatus);
       setLimits(toLimitForm(loadedLimits));
       setDataPath(appInfo.userDataPath);
       setGlobalError('');
@@ -132,6 +162,38 @@ export function SettingsPage(): ReactElement {
     }
   };
 
+  const runBrowserAction = async (action: 'install' | 'open' | 'close'): Promise<void> => {
+    setBrowserAction(action);
+    setBrowserMessage('');
+    setGlobalError('');
+    try {
+      const status = await unwrap(
+        action === 'install'
+          ? window.api.browser.install()
+          : action === 'open'
+            ? window.api.browser.openFirst()
+            : window.api.browser.close(),
+      );
+      setBrowserStatus(status);
+      setBrowserMessage(
+        action === 'install'
+          ? t('settings.browser.installed')
+          : action === 'open'
+            ? t('settings.browser.opened')
+            : t('settings.browser.closed'),
+      );
+    } catch (caught) {
+      setGlobalError(errorMessage(caught));
+      try {
+        setBrowserStatus(await unwrap(window.api.browser.getStatus()));
+      } catch {
+        // Игнорируем: основная ошибка уже показана.
+      }
+    } finally {
+      setBrowserAction(null);
+    }
+  };
+
   const saveLimits = async (): Promise<void> => {
     if (!limits) return;
     setLimitsBusy(true);
@@ -162,7 +224,7 @@ export function SettingsPage(): ReactElement {
     }
   };
 
-  if (loading || !ai || !browser || !limits) {
+  if (loading || !ai || !browser || !browserStatus || !limits) {
     return (
       <div className="page-stack">
         <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
@@ -275,6 +337,78 @@ export function SettingsPage(): ReactElement {
         <h2 className="panel__title">{t('settings.browser.title')}</h2>
 
         <div className="section-stack" style={{ marginTop: 12 }}>
+          <dl className="details-list">
+            <div className="details-list__row">
+              <dt>{t('settings.browser.status')}</dt>
+              <dd>
+                <Badge tone={phaseTone(browserStatus.phase)}>
+                  {BROWSER_PHASE_LABELS[browserStatus.phase]}
+                </Badge>
+              </dd>
+            </div>
+            <div className="details-list__row">
+              <dt>{t('settings.browser.version')}</dt>
+              <dd>{browserStatus.version ?? '—'}</dd>
+            </div>
+            <div className="details-list__row details-list__row--wide">
+              <dt>{t('settings.browser.installDir')}</dt>
+              <dd className="mono">{browserStatus.installDir || '—'}</dd>
+            </div>
+            <div className="details-list__row details-list__row--wide">
+              <dt>{t('settings.browser.profilePath')}</dt>
+              <dd className="mono">{browserStatus.profilePath}</dd>
+            </div>
+            {browserStatus.lastError ? (
+              <div className="details-list__row details-list__row--wide">
+                <dt>{t('settings.browser.lastError')}</dt>
+                <dd className="error-text">{browserStatus.lastError}</dd>
+              </div>
+            ) : null}
+          </dl>
+
+          <div className="inline-actions">
+            {!browserStatus.installed ? (
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => void runBrowserAction('install')}
+                disabled={browserAction !== null}
+              >
+                {browserAction === 'install'
+                  ? t('settings.browser.installing')
+                  : t('settings.browser.install')}
+              </button>
+            ) : null}
+            {browserStatus.installed ? (
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => void runBrowserAction('open')}
+                disabled={browserAction !== null}
+              >
+                {browserAction === 'open'
+                  ? t('settings.browser.opening')
+                  : t('settings.browser.open')}
+              </button>
+            ) : null}
+            {browserStatus.running ? (
+              <button
+                type="button"
+                className="button"
+                onClick={() => void runBrowserAction('close')}
+                disabled={browserAction !== null}
+              >
+                {browserAction === 'close'
+                  ? t('settings.browser.closing')
+                  : t('settings.browser.close')}
+              </button>
+            ) : null}
+          </div>
+
+          {!browserStatus.installed ? (
+            <p className="muted-small">{t('settings.browser.installHint')}</p>
+          ) : null}
+
           <SelectField
             label={t('settings.browser.engine')}
             value={browser.engine}

@@ -1,0 +1,158 @@
+import { mkdir } from 'node:fs/promises';
+import {
+  BrowserError,
+  type BrowserInstallation,
+  type BrowserPhase,
+  type BrowserProvider,
+  type BrowserStatusSnapshot,
+} from './provider';
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Управляет единственным persistent-профилем и одним браузером.
+ *
+ * Все операции install/open/close сериализуются очередью, поэтому два
+ * одновременных запроса не могут запустить два процесса на одном профиле.
+ */
+export class BrowserManager {
+  private phase: BrowserPhase = 'not-installed';
+  private lastError: string | null = null;
+  private queue: Promise<unknown> = Promise.resolve();
+
+  constructor(
+    private readonly provider: BrowserProvider,
+    private readonly profilePath: string,
+  ) {}
+
+  isRunning(): boolean {
+    return this.provider.isRunning();
+  }
+
+  private enqueue<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(task, task);
+    this.queue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  private async readInstallation(): Promise<BrowserInstallation> {
+    try {
+      return await this.provider.getInstallation();
+    } catch {
+      return { installed: false, version: null, installDir: '' };
+    }
+  }
+
+  async getStatus(): Promise<BrowserStatusSnapshot> {
+    const installation = await this.readInstallation();
+    const running = this.provider.isRunning();
+
+    let phase = this.phase;
+    if (phase !== 'error' && phase !== 'installing' && phase !== 'starting') {
+      phase = running ? 'running' : installation.installed ? 'ready' : 'not-installed';
+    }
+
+    return {
+      provider: this.provider.id,
+      phase,
+      installed: installation.installed,
+      version: installation.version,
+      installDir: installation.installDir,
+      profilePath: this.profilePath,
+      running,
+      lastError: this.lastError,
+    };
+  }
+
+  install(): Promise<BrowserStatusSnapshot> {
+    return this.enqueue(async () => {
+      this.phase = 'installing';
+      this.lastError = null;
+
+      try {
+        const installation = await this.provider.install();
+        this.phase = installation.installed ? 'ready' : 'error';
+        if (!installation.installed) {
+          this.lastError = 'Браузер не установлен';
+        }
+      } catch (error) {
+        this.phase = 'error';
+        this.lastError = messageOf(error);
+        throw error instanceof BrowserError
+          ? error
+          : new BrowserError('INSTALL_FAILED', this.lastError);
+      }
+
+      return this.getStatus();
+    });
+  }
+
+  open(url: string, options: { headless: boolean }): Promise<BrowserStatusSnapshot> {
+    return this.enqueue(async () => {
+      const installation = await this.readInstallation();
+      if (!installation.installed) {
+        throw new BrowserError('NOT_INSTALLED', 'Сначала подготовьте браузер в настройках');
+      }
+
+      await mkdir(this.profilePath, { recursive: true, mode: 0o700 });
+
+      if (!this.provider.isRunning()) {
+        this.phase = 'starting';
+        this.lastError = null;
+
+        try {
+          await this.provider.launch({
+            profilePath: this.profilePath,
+            headless: options.headless,
+          });
+        } catch (error) {
+          this.phase = 'error';
+          this.lastError = messageOf(error);
+          throw error instanceof BrowserError
+            ? error
+            : new BrowserError('LAUNCH_FAILED', this.lastError);
+        }
+      }
+
+      try {
+        await this.provider.openPage(url);
+        this.phase = 'running';
+        this.lastError = null;
+      } catch (error) {
+        // Браузер уже открыт: оставляем его пользователю, но показываем ошибку навигации.
+        this.phase = this.provider.isRunning() ? 'running' : 'error';
+        this.lastError = messageOf(error);
+        if (!this.provider.isRunning()) {
+          throw error instanceof BrowserError
+            ? error
+            : new BrowserError('NAVIGATION_FAILED', this.lastError);
+        }
+      }
+
+      return this.getStatus();
+    });
+  }
+
+  close(): Promise<BrowserStatusSnapshot> {
+    return this.enqueue(async () => {
+      try {
+        await this.provider.close();
+        this.phase = 'ready';
+        this.lastError = null;
+      } catch (error) {
+        this.phase = 'error';
+        this.lastError = messageOf(error);
+        throw error instanceof BrowserError
+          ? error
+          : new BrowserError('CLOSE_FAILED', this.lastError);
+      }
+
+      return this.getStatus();
+    });
+  }
+}

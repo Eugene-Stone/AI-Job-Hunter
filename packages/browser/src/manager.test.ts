@@ -1,0 +1,140 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { BrowserManager } from './manager';
+import {
+  BrowserError,
+  type BrowserInstallation,
+  type BrowserProvider,
+  type LaunchOptions,
+} from './provider';
+
+class FakeProvider implements BrowserProvider {
+  readonly id = 'fake';
+  installed = false;
+  running = false;
+  launchCount = 0;
+  pages: string[] = [];
+  failLaunch = false;
+  failNavigation = false;
+
+  async getInstallation(): Promise<BrowserInstallation> {
+    return {
+      installed: this.installed,
+      version: this.installed ? '150.0-fake' : null,
+      installDir: '/fake/camoufox',
+    };
+  }
+
+  async install(): Promise<BrowserInstallation> {
+    this.installed = true;
+    return this.getInstallation();
+  }
+
+  async launch(_options: LaunchOptions & { profilePath: string }): Promise<void> {
+    this.launchCount += 1;
+    if (this.failLaunch) throw new BrowserError('LAUNCH_FAILED', 'launch failed');
+    this.running = true;
+  }
+
+  async openPage(url: string): Promise<void> {
+    if (this.failNavigation) throw new BrowserError('NAVIGATION_FAILED', 'navigation failed');
+    this.pages.push(url);
+  }
+
+  async close(): Promise<void> {
+    this.running = false;
+  }
+
+  isRunning(): boolean {
+    return this.running;
+  }
+}
+
+let directory = '';
+let manager: BrowserManager;
+let provider: FakeProvider;
+
+beforeEach(() => {
+  directory = mkdtempSync(join(tmpdir(), 'ajh-browser-'));
+  provider = new FakeProvider();
+  manager = new BrowserManager(provider, join(directory, 'profile'));
+});
+
+afterEach(() => {
+  rmSync(directory, { recursive: true, force: true });
+});
+
+describe('BrowserManager', () => {
+  it('reports not-installed before setup', async () => {
+    const status = await manager.getStatus();
+    expect(status.phase).toBe('not-installed');
+    expect(status.installed).toBe(false);
+    expect(status.profilePath).toBe(join(directory, 'profile'));
+  });
+
+  it('installs the browser and becomes ready', async () => {
+    const status = await manager.install();
+
+    expect(status.phase).toBe('ready');
+    expect(status.installed).toBe(true);
+    expect(status.version).toBe('150.0-fake');
+  });
+
+  it('refuses to open before installation', async () => {
+    await expect(manager.open('https://example.com', { headless: false })).rejects.toMatchObject({
+      code: 'NOT_INSTALLED',
+    });
+  });
+
+  it('launches once, opens pages and closes', async () => {
+    await manager.install();
+
+    const first = await manager.open('https://djinni.co/', { headless: false });
+    expect(first.phase).toBe('running');
+    expect(existsSync(join(directory, 'profile'))).toBe(true);
+
+    await manager.open('https://jobs.dou.ua/', { headless: false });
+    expect(provider.launchCount).toBe(1);
+    expect(provider.pages).toEqual(['https://djinni.co/', 'https://jobs.dou.ua/']);
+
+    const closed = await manager.close();
+    expect(closed.phase).toBe('ready');
+    expect(closed.running).toBe(false);
+  });
+
+  it('serialises concurrent open requests', async () => {
+    await manager.install();
+
+    await Promise.all([
+      manager.open('https://a.example/', { headless: false }),
+      manager.open('https://b.example/', { headless: false }),
+    ]);
+
+    expect(provider.launchCount).toBe(1);
+    expect(provider.pages).toHaveLength(2);
+  });
+
+  it('reports a launch error', async () => {
+    await manager.install();
+    provider.failLaunch = true;
+
+    await expect(manager.open('https://example.com', { headless: false })).rejects.toThrow();
+
+    const status = await manager.getStatus();
+    expect(status.phase).toBe('error');
+    expect(status.lastError).toContain('launch failed');
+  });
+
+  it('keeps the browser open when navigation fails', async () => {
+    await manager.install();
+    provider.failNavigation = true;
+
+    const status = await manager.open('https://example.com', { headless: false });
+
+    expect(status.phase).toBe('running');
+    expect(status.lastError).toContain('navigation failed');
+    expect(status.running).toBe(true);
+  });
+});

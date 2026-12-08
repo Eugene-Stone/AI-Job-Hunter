@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, session } from 'electron';
 import { registerIpcHandlers } from './ipc';
 import { logger } from './logger';
+import { closeBrowser, closeBrowserOnQuit, openBrowser } from './services/browser';
 import { closeDatabase, initDatabase, setDatabaseError } from './services/database';
 import { initDefaultSources } from './services/sources';
 import { createMainWindow } from './window';
@@ -96,28 +97,66 @@ if (!hasInstanceLock) {
       // Проверка запуска без ручного закрытия окна: используется в CI и при разработке.
       if (process.env['AJH_SMOKE_TEST'] === '1' && mainWindow) {
         const window = mainWindow;
+
+        const rendererTimeout = setTimeout(() => {
+          logger.error('smoke test: renderer did not load in time');
+          app.exit(1);
+        }, 20_000);
+        rendererTimeout.unref();
+
         window.webContents.once('did-finish-load', () => {
           waitForDashboardData(window)
-            .then((text: string) => {
-              if (text.includes('Работает')) {
-                logger.info('smoke test: dashboard received IPC data', { length: text.length });
-                setTimeout(() => app.quit(), 300);
-              } else {
+            .then(async (text: string) => {
+              clearTimeout(rendererTimeout);
+
+              if (!text.includes('Работает')) {
                 logger.error('smoke test: database health is not ok');
                 app.exit(1);
+                return;
               }
+
+              logger.info('smoke test: dashboard received IPC data', { length: text.length });
+
+              if (process.env['AJH_BROWSER_SMOKE'] === '1') {
+                // Первый запуск Camoufox может быть долгим: отдельный таймаут.
+                const browserTimeout = setTimeout(() => {
+                  logger.error('browser smoke: timed out');
+                  app.exit(1);
+                }, 120_000);
+                browserTimeout.unref();
+
+                try {
+                  const status = await openBrowser('https://example.com/');
+                  logger.info('browser smoke: opened', {
+                    phase: status.phase,
+                    running: status.running,
+                    installed: status.installed,
+                    version: status.version,
+                    error: status.lastError,
+                  });
+                  await closeBrowser();
+                  logger.info('browser smoke: closed');
+                } catch (error) {
+                  logger.error('browser smoke: failed', {
+                    error: error instanceof Error ? error.message : String(error),
+                  });
+                  app.exit(1);
+                  return;
+                } finally {
+                  clearTimeout(browserTimeout);
+                }
+              }
+
+              setTimeout(() => app.quit(), 300);
             })
             .catch((error: unknown) => {
+              clearTimeout(rendererTimeout);
               logger.error('smoke test: renderer check failed', {
                 error: error instanceof Error ? error.message : String(error),
               });
               app.exit(1);
             });
         });
-        setTimeout(() => {
-          logger.error('smoke test: renderer did not load in time');
-          app.exit(1);
-        }, 20_000).unref();
       }
 
       app.on('activate', () => {
@@ -145,7 +184,23 @@ if (!hasInstanceLock) {
     }
   });
 
-  app.on('before-quit', () => {
-    closeDatabase();
+  let shutdownStarted = false;
+
+  app.on('before-quit', (event) => {
+    if (shutdownStarted) return;
+    shutdownStarted = true;
+    event.preventDefault();
+
+    void (async () => {
+      try {
+        await closeBrowserOnQuit();
+      } catch (error) {
+        logger.warn('browser close on quit failed', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+      closeDatabase();
+      app.quit();
+    })();
   });
 }

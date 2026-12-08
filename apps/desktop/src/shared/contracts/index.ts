@@ -4,6 +4,7 @@ import type { IpcResult } from './common';
 import type { AppInfo, DashboardSummary, DbHealth, OpenDataDirResult } from './app';
 import type { SourceDto, SourceTestResult } from './sources';
 import type { CvActionResult, CvStatus } from './documents';
+import type { BrowserStatus } from './browser';
 import type {
   AiConnectionResult,
   AiSettingsSaveInput,
@@ -13,6 +14,7 @@ import type {
 } from './settings';
 
 export * from './app';
+export * from './browser';
 export * from './common';
 export * from './documents';
 export * from './profile';
@@ -57,6 +59,11 @@ export interface DesktopApi {
   browser: {
     getSettings(): Promise<IpcResult<BrowserSettingsView>>;
     saveSettings(input: BrowserSettingsView): Promise<IpcResult<BrowserSettingsView>>;
+    getStatus(): Promise<IpcResult<BrowserStatus>>;
+    install(): Promise<IpcResult<BrowserStatus>>;
+    open(url: string): Promise<IpcResult<BrowserStatus>>;
+    openFirst(): Promise<IpcResult<BrowserStatus>>;
+    close(): Promise<IpcResult<BrowserStatus>>;
   };
   limits: {
     getSettings(): Promise<IpcResult<LimitSettingsView>>;

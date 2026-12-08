@@ -1,12 +1,15 @@
 import { ipcMain } from 'electron';
 import { z, type ZodType } from 'zod';
+import { BrowserError } from '@ai-job-hunter/browser';
 import { IPC_CHANNELS } from '@shared/channels';
 import {
   aiConnectionResultSchema,
   aiSettingsSaveSchema,
   aiSettingsViewSchema,
   appInfoSchema,
+  browserOpenInputSchema,
   browserSettingsViewSchema,
+  browserStatusSchema,
   coverLetterSchema,
   coverLetterSaveInputSchema,
   cvActionSchema,
@@ -28,8 +31,16 @@ import {
   type IpcErrorCode,
   type IpcResult,
 } from '@shared/contracts';
+import { HandlerError } from './errors';
 import { logger } from './logger';
 import { getAppInfo } from './services/app-info';
+import {
+  closeBrowser,
+  getBrowserStatus,
+  installBrowser,
+  openBrowser,
+  openFirstSourceInBrowser,
+} from './services/browser';
 import { getDashboardSummary } from './services/dashboard';
 import { getDbHealth } from './services/database';
 import {
@@ -58,16 +69,6 @@ import {
   removeSource,
   testSourceUrl,
 } from './services/sources';
-
-class HandlerError extends Error {
-  readonly code: IpcErrorCode;
-
-  constructor(code: IpcErrorCode, message: string) {
-    super(message);
-    this.name = 'HandlerError';
-    this.code = code;
-  }
-}
 
 function failure<T>(code: IpcErrorCode, message: string): IpcResult<T> {
   return { ok: false, error: { code, message } };
@@ -107,6 +108,9 @@ function expose<TIn, TOut>(
     } catch (error) {
       if (error instanceof HandlerError) {
         return failure(error.code, error.message);
+      }
+      if (error instanceof BrowserError) {
+        return failure('UNAVAILABLE', error.message);
       }
       logger.error('ipc handler failed', {
         channel,
@@ -173,6 +177,13 @@ export function registerIpcHandlers(): void {
     browserSettingsViewSchema,
     saveBrowserSettings,
   );
+  expose(IPC_CHANNELS.browserGetStatus, noInput, browserStatusSchema, getBrowserStatus);
+  expose(IPC_CHANNELS.browserInstall, noInput, browserStatusSchema, installBrowser);
+  expose(IPC_CHANNELS.browserOpen, browserOpenInputSchema, browserStatusSchema, (input) =>
+    openBrowser(input.url),
+  );
+  expose(IPC_CHANNELS.browserOpenFirst, noInput, browserStatusSchema, openFirstSourceInBrowser);
+  expose(IPC_CHANNELS.browserClose, noInput, browserStatusSchema, closeBrowser);
 
   expose(IPC_CHANNELS.limitsGetSettings, noInput, limitSettingsViewSchema, getLimitSettings);
   expose(
