@@ -9,7 +9,9 @@ import { DjinniAdapter, type JobDetails } from '@ai-job-hunter/source-adapters';
 import type { ScanStatus, SourceDto } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
+import { resetAvailabilityStatus } from './availability';
 import { getDatabase } from './database';
+import { resetEvaluationStatus } from './evaluation';
 import { fetchPage } from './http';
 import { getProfile } from './profile';
 import { getLimitSettings } from './settings';
@@ -146,6 +148,10 @@ export async function getScanStatus(): Promise<ScanStatus> {
 }
 
 export async function startScanAll(): Promise<ScanStatus> {
+  // Новый скан начинает новую сессию: завершённые панели прошлой сессии убираем.
+  resetEvaluationStatus();
+  resetAvailabilityStatus();
+
   if (status.running) {
     throw new HandlerError('UNAVAILABLE', 'Сканирование уже выполняется');
   }
@@ -177,6 +183,9 @@ export async function startScanAll(): Promise<ScanStatus> {
 }
 
 export async function startScanSource(sourceId: string): Promise<ScanStatus> {
+  resetEvaluationStatus();
+  resetAvailabilityStatus();
+
   if (status.running) {
     throw new HandlerError('UNAVAILABLE', 'Сканирование уже выполняется');
   }

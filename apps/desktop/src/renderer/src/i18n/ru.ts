@@ -140,6 +140,7 @@ export const ru = {
   'vacancies.total': 'Всего',
   'vacancies.availableCount': 'Доступно для отклика',
   'vacancies.shownCount': 'показано',
+  'vacancies.uncheckedCount': 'не проверено',
   'vacancies.hiddenCount': 'скрыто',
   'vacancies.unevaluatedHint':
     'Есть неоценённые вакансии. Запустите оценку, чтобы получить статусы «На разбор» / «Отклонена».',

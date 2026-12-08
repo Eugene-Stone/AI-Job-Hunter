@@ -230,14 +230,21 @@ export async function listJobs(
   total: number;
   totalAll: number;
   available: number;
+  unchecked: number;
 }> {
   const where = listWhere(filters);
   const whereAll = listWhere(filters, { includeUnavailable: true, includeRejected: true });
 
+  const activeStatuses = notInArray(jobs.status, ['APPLIED', 'APPLIED_MANUALLY', 'REJECTED']);
   const availableClauses = [
     ...baseWhere(filters),
-    notInArray(jobs.status, ['APPLIED', 'APPLIED_MANUALLY', 'REJECTED']),
+    activeStatuses,
     eq(jobs.applicationAvailable, true),
+  ];
+  const uncheckedClauses = [
+    ...baseWhere(filters),
+    activeStatuses,
+    isNull(jobs.applicationAvailable),
   ];
 
   const items = await db
@@ -249,13 +256,17 @@ export async function listJobs(
     .limit(filters.limit)
     .offset(filters.offset);
 
-  const [totalRows, allRows, availableRows] = await Promise.all([
+  const [totalRows, allRows, availableRows, uncheckedRows] = await Promise.all([
     db.select({ value: count() }).from(jobs).where(where),
     db.select({ value: count() }).from(jobs).where(whereAll),
     db
       .select({ value: count() })
       .from(jobs)
       .where(and(...availableClauses)),
+    db
+      .select({ value: count() })
+      .from(jobs)
+      .where(and(...uncheckedClauses)),
   ]);
 
   return {
@@ -263,6 +274,7 @@ export async function listJobs(
     total: totalRows[0]?.value ?? 0,
     totalAll: allRows[0]?.value ?? 0,
     available: availableRows[0]?.value ?? 0,
+    unchecked: uncheckedRows[0]?.value ?? 0,
   };
 }
 

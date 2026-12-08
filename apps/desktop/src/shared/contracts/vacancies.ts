@@ -67,6 +67,7 @@ export const vacancyListResultSchema = z.object({
   total: z.number().int().nonnegative(),
   totalAll: z.number().int().nonnegative(),
   available: z.number().int().nonnegative(),
+  unchecked: z.number().int().nonnegative(),
 });
 
 export type VacancyListResult = z.infer<typeof vacancyListResultSchema>;

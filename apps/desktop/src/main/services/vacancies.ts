@@ -2,7 +2,8 @@ import { shell } from 'electron';
 import { clearJobHistory, getJob, listJobs } from '@ai-job-hunter/database';
 import type { JobDetail, VacancyListInput, VacancyListResult } from '@shared/contracts';
 import { HandlerError } from '../errors';
-import { getEvaluationForJob } from './evaluation';
+import { resetAvailabilityStatus } from './availability';
+import { getEvaluationForJob, resetEvaluationStatus } from './evaluation';
 import { getDatabase } from './database';
 
 function iso(value: Date | null | undefined): string | null {
@@ -22,7 +23,7 @@ function parseRequirements(value: string | null): string[] {
 }
 
 export async function listVacancies(input: VacancyListInput): Promise<VacancyListResult> {
-  const { items, total, totalAll, available } = await listJobs(getDatabase().db, {
+  const { items, total, totalAll, available, unchecked } = await listJobs(getDatabase().db, {
     limit: input.limit,
     offset: input.offset,
     ...(input.search ? { search: input.search } : {}),
@@ -34,6 +35,7 @@ export async function listVacancies(input: VacancyListInput): Promise<VacancyLis
     total,
     totalAll,
     available,
+    unchecked,
     items: items.map((row) => ({
       id: row.id,
       sourceId: row.sourceId,
@@ -109,5 +111,10 @@ export async function clearVacancyHistory(): Promise<{
   jobsDeleted: number;
   scanRunsDeleted: number;
 }> {
+  // Активные проверки/оценки не должны пережить очистку истории:
+  // иначе панели со старыми счётчиками остаются на экране.
+  resetEvaluationStatus(true);
+  resetAvailabilityStatus(true);
+
   return clearJobHistory(getDatabase().db);
 }

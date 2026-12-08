@@ -97,6 +97,7 @@ export function VacanciesPage(): ReactElement {
   const [total, setTotal] = useState(0);
   const [totalAll, setTotalAll] = useState(0);
   const [available, setAvailable] = useState(0);
+  const [unchecked, setUnchecked] = useState(0);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [sourceId, setSourceId] = useState('');
@@ -131,6 +132,7 @@ export function VacanciesPage(): ReactElement {
       setTotal(result.total);
       setTotalAll(result.totalAll);
       setAvailable(result.available);
+      setUnchecked(result.unchecked);
       setError('');
     } catch (caught) {
       setError(errorMessage(caught));
@@ -342,7 +344,13 @@ export function VacanciesPage(): ReactElement {
       const result = await unwrap(window.api.vacancies.clearHistory());
       setItems([]);
       setTotal(0);
+      setTotalAll(0);
+      setAvailable(0);
+      setUnchecked(0);
       setSelected(null);
+      setAnalysisMessage('');
+      setDetailError('');
+      setReadiness(null);
       setEvalRun(null);
       setAvailability(null);
       setReadinessCache({});
@@ -406,6 +414,7 @@ export function VacanciesPage(): ReactElement {
         <div className="toolbar" style={{ marginTop: 12 }}>
           <span className="muted-small">
             {t('vacancies.availableCount')}: {available}
+            {unchecked > 0 ? ` · ${t('vacancies.uncheckedCount')}: ${unchecked}` : ''}
             {' · '}
             {t('vacancies.shownCount')}: {total} / {totalAll}
             {totalAll > total ? ` (${t('vacancies.hiddenCount')}: ${totalAll - total})` : ''}

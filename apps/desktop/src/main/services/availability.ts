@@ -11,6 +11,7 @@ import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
 import { closeBrowser, isBrowserRunning, readBrowserPage } from './browser';
+import { resetEvaluationStatus } from './evaluation';
 
 function idleStatus(): AvailabilityStatus {
   return {
@@ -80,10 +81,21 @@ export async function getAvailabilityStatus(): Promise<AvailabilityStatus> {
   return { ...status };
 }
 
+/** Сбрасывает панель проверки. force=true останавливает активную проверку. */
+export function resetAvailabilityStatus(force = false): void {
+  if (status.running && !force) return;
+  if (force) controller?.abort();
+  controller = null;
+  status = idleStatus();
+}
+
 export async function startAvailabilityCheck(limit?: number): Promise<AvailabilityStatus> {
   if (status.running) {
     throw new HandlerError('UNAVAILABLE', 'Проверка доступности уже выполняется');
   }
+
+  // На экране должна быть панель только текущей операции.
+  resetEvaluationStatus();
 
   // Кнопка «Проверить отклики» — это явная перепроверка: заново смотрим и уже
   // проверенные вакансии, чтобы применить актуальные правила доступности.

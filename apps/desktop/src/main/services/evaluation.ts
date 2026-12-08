@@ -32,7 +32,7 @@ import type { Evaluation, EvaluationRunStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
-import { verifyJobAvailability } from './availability';
+import { resetAvailabilityStatus, verifyJobAvailability } from './availability';
 import { getProfile } from './profile';
 import { getAiRuntimeConfig, getEvaluationSettings } from './settings';
 
@@ -325,10 +325,20 @@ export async function getEvaluationRunStatus(): Promise<EvaluationRunStatus> {
   return { ...evaluationStatus };
 }
 
+/** Сбрасывает панель оценки. force=true останавливает активную оценку. */
+export function resetEvaluationStatus(force = false): void {
+  if (evaluationStatus.running && !force) return;
+  if (force) evaluationController?.abort();
+  evaluationController = null;
+  evaluationStatus = idleRunStatus();
+}
+
 export async function startEvaluationRun(limit?: number): Promise<EvaluationRunStatus> {
   if (evaluationStatus.running) {
     throw new HandlerError('UNAVAILABLE', 'Оценка уже выполняется');
   }
+
+  resetAvailabilityStatus();
 
   const retried = await resetAiFailureReviews(getDatabase().db);
   if (retried > 0) {
