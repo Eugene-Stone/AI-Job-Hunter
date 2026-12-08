@@ -94,6 +94,24 @@ describe('OpenAICompatibleProvider.classifyVacancy', () => {
     ).rejects.toBeInstanceOf(AIError);
   });
 
+  it('surfaces the provider error text for HTTP 400', async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ error: { message: 'Model Not Exist' } }), {
+          status: 400,
+          headers: { 'content-type': 'application/json' },
+        }),
+    ) as unknown as typeof fetch;
+
+    await expect(
+      new OpenAICompatibleProvider(fetchImpl).classifyVacancy(input, config),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+
+    await expect(
+      new OpenAICompatibleProvider(fetchImpl).classifyVacancy(input, config),
+    ).rejects.toThrow(/Model Not Exist/);
+  });
+
   it('maps authentication failures', async () => {
     const fetchImpl = vi.fn(
       async () => new Response('', { status: 401 }),

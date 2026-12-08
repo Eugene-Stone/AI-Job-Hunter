@@ -49,7 +49,10 @@ export const IPC_CHANNELS = {
   vacanciesOpen: 'vacancies:open',
 
   evaluationRun: 'evaluation:run',
-  evaluationRunPending: 'evaluation:run-pending',
+  evaluationStart: 'evaluation:start',
+  evaluationRetry: 'evaluation:retry',
+  evaluationStop: 'evaluation:stop',
+  evaluationGetStatus: 'evaluation:get-status',
   settingsEvaluationGet: 'settings:evaluation-get',
   settingsEvaluationSave: 'settings:evaluation-save',
 } as const;

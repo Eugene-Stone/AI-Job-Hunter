@@ -15,7 +15,7 @@ import type {
 } from './settings';
 import type {
   Evaluation,
-  EvaluationBatchResult,
+  EvaluationRunStatus,
   JobDetail,
   ScanStatus,
   VacancyListInput,
@@ -92,7 +92,10 @@ export interface DesktopApi {
   };
   evaluation: {
     run(id: string): Promise<IpcResult<Evaluation>>;
-    runPending(limit: number): Promise<IpcResult<EvaluationBatchResult>>;
+    retry(id: string): Promise<IpcResult<Evaluation>>;
+    start(limit?: number): Promise<IpcResult<EvaluationRunStatus>>;
+    stop(): Promise<IpcResult<EvaluationRunStatus>>;
+    getStatus(): Promise<IpcResult<EvaluationRunStatus>>;
     getSettings(): Promise<IpcResult<EvaluationSettingsView>>;
     saveSettings(input: EvaluationSettingsView): Promise<IpcResult<EvaluationSettingsView>>;
   };

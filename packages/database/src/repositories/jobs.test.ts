@@ -6,7 +6,7 @@ import { sourceCreateSchema } from '@ai-job-hunter/domain';
 import { createDatabase, type AppDatabase } from '../client';
 import { createSource } from './sources';
 import { getJob, listJobs, saveCollectedJobs, setJobStatus } from './jobs';
-import { getLatestEvaluation, saveJobEvaluation } from './evaluations';
+import { getLatestEvaluation, resetAiFailureReviews, saveJobEvaluation } from './evaluations';
 
 type CollectedJob = Parameters<typeof saveCollectedJobs>[2][number];
 
@@ -187,5 +187,68 @@ describe('job evaluation persistence', () => {
     const jobId = list.items[0]?.id;
 
     await expect(setJobStatus(database.db, jobId!, 'APPLIED')).rejects.toThrow();
+  });
+});
+
+describe('automatic retry of AI failures', () => {
+  it('returns only zero-confidence AI failures to the queue', async () => {
+    const sourceId = await makeSource();
+    await saveCollectedJobs(database.db, sourceId, [
+      job(),
+      job({
+        externalId: '900002',
+        canonicalUrl: 'https://djinni.co/jobs/900002-fullstack-developer/',
+        title: 'Fullstack Developer',
+      }),
+    ]);
+
+    const list = await listJobs(database.db, { limit: 10, offset: 0 });
+    const [failedJob, genuineJob] = list.items;
+
+    for (const item of [failedJob!, genuineJob!]) {
+      await setJobStatus(database.db, item.id, 'EXTRACTED');
+      await setJobStatus(database.db, item.id, 'EVALUATION_PENDING');
+      await setJobStatus(database.db, item.id, 'REVIEW');
+    }
+
+    await saveJobEvaluation(database.db, {
+      jobId: failedJob!.id,
+      provider: 'openai-compatible',
+      model: 'Flash',
+      promptVersion: 'vacancy-eval-v1',
+      category: 'REVIEW',
+      score: 0,
+      confidence: 0,
+      reasons: ['Провайдер отклонил запрос (HTTP 400)'],
+      matchedRequirements: [],
+      missingRequirements: [],
+      concerns: ['Ошибка AI'],
+      hardExclusions: [],
+      rawResponse: null,
+    });
+
+    await saveJobEvaluation(database.db, {
+      jobId: genuineJob!.id,
+      provider: 'openai-compatible',
+      model: 'Flash',
+      promptVersion: 'vacancy-eval-v1',
+      category: 'REVIEW',
+      score: 60,
+      confidence: 0.9,
+      reasons: ['Unclear requirements'],
+      matchedRequirements: [],
+      missingRequirements: [],
+      concerns: ['Human judgment needed'],
+      hardExclusions: [],
+      rawResponse: '{}',
+    });
+
+    const reset = await resetAiFailureReviews(database.db);
+    expect(reset).toBe(1);
+
+    const after = await listJobs(database.db, { limit: 10, offset: 0 });
+    const byId = new Map(after.items.map((item) => [item.id, item]));
+    expect(byId.get(failedJob!.id)?.status).toBe('EXTRACTED');
+    expect(byId.get(genuineJob!.id)?.status).toBe('REVIEW');
   });
 });

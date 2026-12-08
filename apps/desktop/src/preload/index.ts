@@ -52,7 +52,10 @@ const api: DesktopApi = {
   },
   evaluation: {
     run: (id) => ipcRenderer.invoke(IPC_CHANNELS.evaluationRun, { id }),
-    runPending: (limit) => ipcRenderer.invoke(IPC_CHANNELS.evaluationRunPending, { limit }),
+    retry: (id) => ipcRenderer.invoke(IPC_CHANNELS.evaluationRetry, { id }),
+    start: (limit) => ipcRenderer.invoke(IPC_CHANNELS.evaluationStart, limit ? { limit } : {}),
+    stop: () => ipcRenderer.invoke(IPC_CHANNELS.evaluationStop),
+    getStatus: () => ipcRenderer.invoke(IPC_CHANNELS.evaluationGetStatus),
     getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.settingsEvaluationGet),
     saveSettings: (input) => ipcRenderer.invoke(IPC_CHANNELS.settingsEvaluationSave, input),
   },

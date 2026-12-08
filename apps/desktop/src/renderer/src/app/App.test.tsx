@@ -31,6 +31,21 @@ const summary: DashboardSummary = {
   sourcesEnabled: 12,
 };
 
+const idleEvaluation = {
+  running: false,
+  total: 0,
+  processed: 0,
+  matched: 0,
+  review: 0,
+  rejected: 0,
+  failed: 0,
+  currentJobId: null,
+  currentJobTitle: null,
+  startedAt: null,
+  finishedAt: null,
+  lastError: null,
+};
+
 const idleScan = {
   running: false,
   totalSources: 0,
@@ -132,7 +147,10 @@ function installApi(): void {
       },
       evaluation: {
         run: vi.fn(),
-        runPending: vi.fn(),
+        retry: vi.fn(),
+        start: vi.fn(),
+        stop: vi.fn(),
+        getStatus: vi.fn(() => ok(idleEvaluation)),
         getSettings: vi.fn(() => ok({ minMatchScore: 65, minConfidence: 0.7 })),
         saveSettings: vi.fn(),
       },

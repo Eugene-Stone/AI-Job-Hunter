@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { JOB_STATUSES, type JobStatus } from '@ai-job-hunter/domain';
 import type {
   Evaluation,
+  EvaluationRunStatus,
   JobDetail,
   JobListItem,
   SourceDto,
@@ -89,8 +90,9 @@ export function VacanciesPage(): ReactElement {
   const [selected, setSelected] = useState<JobDetail | null>(null);
   const [detailError, setDetailError] = useState('');
   const [evaluating, setEvaluating] = useState(false);
-  const [batchBusy, setBatchBusy] = useState(false);
-  const [evalMessage, setEvalMessage] = useState('');
+  const [evalBusy, setEvalBusy] = useState(false);
+  const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
+  const previousEvalRunning = useRef(false);
 
   const reload = useCallback(async (): Promise<void> => {
     const filters: VacancyListInput = { limit: 50, offset: 0 };
@@ -145,21 +147,54 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
-  const evaluateBatch = async (): Promise<void> => {
-    setBatchBusy(true);
-    setEvalMessage('');
+  useEffect(() => {
+    let active = true;
+
+    const tick = async (): Promise<void> => {
+      try {
+        const result = await window.api.evaluation.getStatus();
+        if (!active || !result.ok) return;
+        setEvalRun(result.data);
+
+        if (previousEvalRunning.current && !result.data.running) {
+          await reload();
+        }
+        previousEvalRunning.current = result.data.running;
+      } catch {
+        // Фоновый опрос статуса не должен ломать страницу.
+      }
+    };
+
+    void tick();
+    const timer = setInterval(() => void tick(), 2000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [reload]);
+
+  const startEvaluation = async (): Promise<void> => {
+    setEvalBusy(true);
     setError('');
     try {
-      const result = await unwrap(window.api.evaluation.runPending(10));
-      setEvalMessage(
-        `${t('vacancies.batchDone')}: ${result.evaluated} · ${t('vacancies.batchFailed')}: ${result.failed}`,
-      );
-      if (result.lastError) setError(result.lastError);
-      await reload();
+      const status = await unwrap(window.api.evaluation.start());
+      setEvalRun(status);
+      previousEvalRunning.current = true;
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
-      setBatchBusy(false);
+      setEvalBusy(false);
+    }
+  };
+
+  const stopEvaluation = async (): Promise<void> => {
+    setEvalBusy(true);
+    try {
+      setEvalRun(await unwrap(window.api.evaluation.stop()));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setEvalBusy(false);
     }
   };
 
@@ -178,6 +213,21 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
+  const retrySelected = async (): Promise<void> => {
+    if (!selected) return;
+    setEvaluating(true);
+    setDetailError('');
+    try {
+      await unwrap(window.api.evaluation.retry(selected.id));
+      setSelected(await unwrap(window.api.vacancies.get(selected.id)));
+      await reload();
+    } catch (caught) {
+      setDetailError(errorMessage(caught));
+    } finally {
+      setEvaluating(false);
+    }
+  };
+
   const hasFilters = Boolean(search.trim() || status || sourceId);
 
   return (
@@ -185,7 +235,6 @@ export function VacanciesPage(): ReactElement {
       <PageHeader title={t('vacancies.title')} subtitle={t('vacancies.subtitle')} />
 
       {error ? <div className="status-line status-line--error">{error}</div> : null}
-      {evalMessage ? <div className="status-line status-line--success">{evalMessage}</div> : null}
       {detailError ? <div className="status-line status-line--error">{detailError}</div> : null}
 
       <section className="panel">
@@ -218,20 +267,63 @@ export function VacanciesPage(): ReactElement {
             {t('vacancies.total')}: {total}
           </span>
           <div className="inline-actions">
-            <button
-              type="button"
-              className="button button--small button--primary"
-              onClick={() => void evaluateBatch()}
-              disabled={batchBusy}
-            >
-              {batchBusy ? t('vacancies.evaluating') : t('vacancies.evaluatePending')}
-            </button>
+            {evalRun?.running ? (
+              <button
+                type="button"
+                className="button button--small button--danger"
+                onClick={() => void stopEvaluation()}
+                disabled={evalBusy}
+              >
+                {t('evaluation.stop')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="button button--small button--primary"
+                onClick={() => void startEvaluation()}
+                disabled={evalBusy}
+              >
+                {evalBusy ? t('evaluation.starting') : t('evaluation.run')}
+              </button>
+            )}
             <button type="button" className="button button--small" onClick={() => void reload()}>
               {t('vacancies.refresh')}
             </button>
           </div>
         </div>
       </section>
+
+      {evalRun && (evalRun.running || evalRun.total > 0) ? (
+        <section className="panel" aria-label={t('evaluation.progress')}>
+          <div className="toolbar">
+            <h2 className="panel__title" style={{ marginBottom: 0 }}>
+              {t('evaluation.progress')}
+            </h2>
+            <span className="muted-small">
+              {t('evaluation.processed')}: {evalRun.processed} / {evalRun.total}
+            </span>
+          </div>
+
+          {evalRun.currentJobTitle ? (
+            <p className="muted-small" style={{ marginTop: 6 }}>
+              {t('evaluation.current')}: {evalRun.currentJobTitle}
+            </p>
+          ) : null}
+
+          <div className="inline-actions" style={{ marginTop: 8 }}>
+            <Badge tone="success">{`${t('evaluation.matchedCount')}: ${evalRun.matched}`}</Badge>
+            <Badge tone="warning">{`${t('evaluation.reviewCount')}: ${evalRun.review}`}</Badge>
+            <Badge tone="danger">{`${t('evaluation.rejectedCount')}: ${evalRun.rejected}`}</Badge>
+            <Badge tone="neutral">{`${t('evaluation.failedCount')}: ${evalRun.failed}`}</Badge>
+          </div>
+
+          {evalRun.lastError ? (
+            <div className="status-line status-line--error" style={{ marginTop: 10 }}>
+              {evalRun.lastError}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {loading ? (
         <p className="muted">{t('common.loading')}</p>
@@ -285,7 +377,16 @@ export function VacanciesPage(): ReactElement {
                 >
                   {evaluating ? t('vacancies.evaluating') : t('vacancies.evaluate')}
                 </button>
-              ) : null}
+              ) : (
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => void retrySelected()}
+                  disabled={evaluating}
+                >
+                  {evaluating ? t('vacancies.evaluating') : t('evaluation.retry')}
+                </button>
+              )}
               <button
                 type="button"
                 className="button button--primary"

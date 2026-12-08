@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import type { AppDb } from '../client';
 import { jobEvaluations, jobs } from '../schema';
 
@@ -76,4 +76,32 @@ export async function listJobsForEvaluation(
     .where(inArray(jobs.status, statuses))
     .orderBy(asc(jobs.discoveredAt))
     .limit(limit);
+}
+
+/**
+ * Возвращает в очередь вакансии, которые попали в REVIEW только из-за сбоя
+ * AI-провайдера (confidence = 0). Нужно после исправления ключа/модели.
+ */
+export async function resetAiFailureReviews(db: AppDb): Promise<number> {
+  const rows = await db
+    .select({ id: jobs.id })
+    .from(jobs)
+    .innerJoin(jobEvaluations, eq(jobEvaluations.jobId, jobs.id))
+    .where(
+      and(
+        eq(jobs.status, 'REVIEW'),
+        eq(jobEvaluations.confidence, 0),
+        eq(jobEvaluations.provider, 'openai-compatible'),
+      ),
+    );
+
+  const ids = [...new Set(rows.map((row) => row.id))];
+  if (ids.length === 0) return 0;
+
+  await db
+    .update(jobs)
+    .set({ status: 'EXTRACTED', updatedAt: new Date() })
+    .where(inArray(jobs.id, ids));
+
+  return ids.length;
 }

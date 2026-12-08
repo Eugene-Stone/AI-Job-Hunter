@@ -16,10 +16,11 @@ import {
   cvStatusSchema,
   dashboardSummarySchema,
   dbHealthSchema,
-  evaluationBatchInputSchema,
-  evaluationBatchResultSchema,
+  evaluationRetryInputSchema,
   evaluationRunInputSchema,
+  evaluationRunStatusSchema,
   evaluationSchema,
+  evaluationStartInputSchema,
   evaluationSettingsViewSchema,
   jobDetailSchema,
   limitSettingsViewSchema,
@@ -54,7 +55,13 @@ import {
   openFirstSourceInBrowser,
 } from './services/browser';
 import { getDashboardSummary } from './services/dashboard';
-import { evaluateJob, evaluatePending } from './services/evaluation';
+import {
+  evaluateJob,
+  getEvaluationRunStatus,
+  retryEvaluation,
+  startEvaluationRun,
+  stopEvaluationRun,
+} from './services/evaluation';
 import { getDbHealth } from './services/database';
 import { getScanStatus, startScanAll, startScanSource, stopScan } from './services/scans';
 import {
@@ -245,11 +252,21 @@ export function registerIpcHandlers(): void {
   expose(IPC_CHANNELS.evaluationRun, evaluationRunInputSchema, evaluationSchema, (input) =>
     evaluateJob(input.id),
   );
+  expose(IPC_CHANNELS.evaluationRetry, evaluationRetryInputSchema, evaluationSchema, (input) =>
+    retryEvaluation(input.id),
+  );
   expose(
-    IPC_CHANNELS.evaluationRunPending,
-    evaluationBatchInputSchema,
-    evaluationBatchResultSchema,
-    (input) => evaluatePending(input.limit),
+    IPC_CHANNELS.evaluationStart,
+    evaluationStartInputSchema,
+    evaluationRunStatusSchema,
+    (input) => startEvaluationRun(input.limit),
+  );
+  expose(IPC_CHANNELS.evaluationStop, noInput, evaluationRunStatusSchema, stopEvaluationRun);
+  expose(
+    IPC_CHANNELS.evaluationGetStatus,
+    noInput,
+    evaluationRunStatusSchema,
+    getEvaluationRunStatus,
   );
 
   logger.info('ipc handlers registered', { count: Object.keys(IPC_CHANNELS).length });

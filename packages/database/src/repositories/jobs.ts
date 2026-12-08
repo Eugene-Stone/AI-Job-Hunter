@@ -232,3 +232,11 @@ export async function setJobStatus(db: AppDb, id: string, status: JobStatus): Pr
   assertJobTransition(current.status, status);
   await db.update(jobs).set({ status, updatedAt: new Date() }).where(eq(jobs.id, id));
 }
+
+/**
+ * Сбрасывает оценённую вакансию в EXTRACTED для повторной оценки.
+ * Это явное действие пользователя, а не автоматический переход.
+ */
+export async function resetJobForEvaluation(db: AppDb, id: string): Promise<void> {
+  await db.update(jobs).set({ status: 'EXTRACTED', updatedAt: new Date() }).where(eq(jobs.id, id));
+}

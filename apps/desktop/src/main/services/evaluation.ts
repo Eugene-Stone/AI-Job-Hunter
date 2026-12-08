@@ -14,12 +14,14 @@ import {
 import {
   getJob,
   getLatestEvaluation,
+  resetAiFailureReviews,
+  resetJobForEvaluation,
   listJobsForEvaluation,
   saveJobEvaluation,
   setJobStatus,
   type JobEvaluationRecord,
 } from '@ai-job-hunter/database';
-import type { Evaluation, EvaluationBatchResult } from '@shared/contracts';
+import type { Evaluation, EvaluationRunStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
@@ -146,10 +148,9 @@ async function evaluateJobInternal(id: string): Promise<Evaluation> {
     });
   }
 
-  // Без ключа не меняем статус вакансии: пользователь настроит AI и повторит.
+  // Без ключа и при ошибке конфигурации статус вакансии не меняется:
+  // пользователь исправит настройки и повторит оценку.
   const config = await getAiRuntimeConfig();
-
-  await prepareEvaluationStatus(id, job.status);
 
   let decision: VacancyDecision;
   let rawResponse: string | null;
@@ -176,7 +177,10 @@ async function evaluateJobInternal(id: string): Promise<Evaluation> {
     decision = result.decision;
     rawResponse = result.rawResponse;
   } catch (error) {
-    if (error instanceof AIError && error.code === 'AUTH') {
+    if (
+      error instanceof AIError &&
+      (error.code === 'AUTH' || error.code === 'BAD_REQUEST' || error.code === 'NOT_FOUND')
+    ) {
       throw new HandlerError('UNAVAILABLE', error.message);
     }
 
@@ -185,6 +189,8 @@ async function evaluateJobInternal(id: string): Promise<Evaluation> {
       jobId: id,
       error: message,
     });
+
+    await prepareEvaluationStatus(id, job.status);
 
     return saveAndApply({
       jobId: id,
@@ -209,6 +215,8 @@ async function evaluateJobInternal(id: string): Promise<Evaluation> {
     exclusions: [],
   });
 
+  await prepareEvaluationStatus(id, job.status);
+
   const reasons = [...new Set([...decision.reasons, ...finalized.reasons])];
 
   return saveAndApply({
@@ -232,29 +240,122 @@ export async function evaluateJob(id: string): Promise<Evaluation> {
   return evaluateJobInternal(id);
 }
 
-export async function evaluatePending(limit: number): Promise<EvaluationBatchResult> {
-  const pending = await listJobsForEvaluation(getDatabase().db, ['DISCOVERED', 'EXTRACTED'], limit);
+export async function retryEvaluation(id: string): Promise<Evaluation> {
+  const job = await getJob(getDatabase().db, id);
+  if (!job) {
+    throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
+  }
+  if (!['MATCH', 'REVIEW', 'REJECTED'].includes(job.status)) {
+    throw new HandlerError(
+      'UNAVAILABLE',
+      'Повторная оценка доступна только для оценённых вакансий',
+    );
+  }
 
-  let evaluated = 0;
-  let failed = 0;
-  let lastError: string | null = null;
+  await resetJobForEvaluation(getDatabase().db, id);
+  return evaluateJobInternal(id);
+}
 
-  for (const job of pending) {
+function idleRunStatus(): EvaluationRunStatus {
+  return {
+    running: false,
+    total: 0,
+    processed: 0,
+    matched: 0,
+    review: 0,
+    rejected: 0,
+    failed: 0,
+    currentJobId: null,
+    currentJobTitle: null,
+    startedAt: null,
+    finishedAt: null,
+    lastError: null,
+  };
+}
+
+let evaluationStatus: EvaluationRunStatus = idleRunStatus();
+let evaluationController: AbortController | null = null;
+
+export async function getEvaluationRunStatus(): Promise<EvaluationRunStatus> {
+  return { ...evaluationStatus };
+}
+
+export async function startEvaluationRun(limit?: number): Promise<EvaluationRunStatus> {
+  if (evaluationStatus.running) {
+    throw new HandlerError('UNAVAILABLE', 'Оценка уже выполняется');
+  }
+
+  const retried = await resetAiFailureReviews(getDatabase().db);
+  if (retried > 0) {
+    logger.info('ai failure reviews returned to queue', { count: retried });
+  }
+
+  const pending = await listJobsForEvaluation(
+    getDatabase().db,
+    ['DISCOVERED', 'EXTRACTED', 'EVALUATION_PENDING'],
+    Math.min(limit ?? 500, 500),
+  );
+
+  if (pending.length === 0) {
+    throw new HandlerError('NOT_FOUND', 'Нет вакансий для оценки');
+  }
+
+  evaluationController = new AbortController();
+  evaluationStatus = {
+    ...idleRunStatus(),
+    running: true,
+    total: pending.length,
+    startedAt: new Date().toISOString(),
+  };
+
+  const jobs = pending.map((job) => ({ id: job.id, title: job.title }));
+  void runEvaluationQueue(jobs, evaluationController.signal);
+
+  return getEvaluationRunStatus();
+}
+
+async function runEvaluationQueue(
+  jobs: Array<{ id: string; title: string }>,
+  signal: AbortSignal,
+): Promise<void> {
+  for (const job of jobs) {
+    if (signal.aborted) break;
+
+    evaluationStatus.currentJobId = job.id;
+    evaluationStatus.currentJobTitle = job.title;
+    evaluationStatus.processed += 1;
+
     try {
-      await evaluateJobInternal(job.id);
-      evaluated += 1;
+      const evaluation = await evaluateJobInternal(job.id);
+      if (evaluation.category === 'MATCH') {
+        evaluationStatus.matched += 1;
+      } else if (evaluation.category === 'REVIEW') {
+        evaluationStatus.review += 1;
+      } else {
+        evaluationStatus.rejected += 1;
+      }
     } catch (error) {
-      failed += 1;
-      lastError = error instanceof Error ? error.message : String(error);
+      evaluationStatus.failed += 1;
+      evaluationStatus.lastError = error instanceof Error ? error.message : String(error);
 
-      // Ошибка конфигурации (нет ключа) — нет смысла идти по остальным вакансиям.
-      if (error instanceof HandlerError && error.code !== 'NOT_FOUND') {
+      if (error instanceof HandlerError) {
         break;
       }
     }
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
   }
 
-  return { evaluated, failed, lastError };
+  evaluationController = null;
+  evaluationStatus.running = false;
+  evaluationStatus.currentJobId = null;
+  evaluationStatus.currentJobTitle = null;
+  evaluationStatus.finishedAt = new Date().toISOString();
+}
+
+export async function stopEvaluationRun(): Promise<EvaluationRunStatus> {
+  evaluationController?.abort();
+  return getEvaluationRunStatus();
 }
 
 export async function getEvaluationForJob(jobId: string): Promise<Evaluation | null> {

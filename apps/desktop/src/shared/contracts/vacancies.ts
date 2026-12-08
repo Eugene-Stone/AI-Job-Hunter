@@ -97,16 +97,27 @@ export const scanStartSourceInputSchema = z.object({ sourceId: z.string().min(1)
 
 export const evaluationRunInputSchema = z.object({ id: z.string().min(1) });
 
-export const evaluationBatchInputSchema = z.object({
-  limit: z.number().int().min(1).max(25).default(10),
+export const evaluationRetryInputSchema = evaluationRunInputSchema;
+
+export const evaluationStartInputSchema = z.object({
+  limit: z.number().int().min(1).max(500).optional(),
 });
 
-export const evaluationBatchResultSchema = z.object({
-  evaluated: z.number().int().nonnegative(),
+export const evaluationRunStatusSchema = z.object({
+  running: z.boolean(),
+  total: z.number().int().nonnegative(),
+  processed: z.number().int().nonnegative(),
+  matched: z.number().int().nonnegative(),
+  review: z.number().int().nonnegative(),
+  rejected: z.number().int().nonnegative(),
   failed: z.number().int().nonnegative(),
+  currentJobId: z.string().nullable(),
+  currentJobTitle: z.string().nullable(),
+  startedAt: z.string().nullable(),
+  finishedAt: z.string().nullable(),
   lastError: z.string().nullable(),
 });
 
-export type EvaluationBatchResult = z.infer<typeof evaluationBatchResultSchema>;
+export type EvaluationRunStatus = z.infer<typeof evaluationRunStatusSchema>;
 
 export { httpUrlSchema };

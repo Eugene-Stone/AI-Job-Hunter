@@ -8,6 +8,8 @@ import {
 
 export type AIErrorCode =
   | 'AUTH'
+  | 'BAD_REQUEST'
+  | 'NOT_FOUND'
   | 'RATE_LIMIT'
   | 'TIMEOUT'
   | 'NETWORK'
@@ -61,6 +63,28 @@ function extractJsonObject(text: string): string {
     throw new AIError('INVALID_RESPONSE', 'Ответ модели не содержит JSON-объект');
   }
   return candidate.slice(start, end + 1);
+}
+
+async function readErrorMessage(response: Response): Promise<string> {
+  try {
+    const payload: unknown = await response.json();
+    if (payload && typeof payload === 'object') {
+      const error = (payload as { error?: unknown }).error;
+      if (error && typeof error === 'object') {
+        const message = (error as { message?: unknown }).message;
+        if (typeof message === 'string' && message.trim()) {
+          return message.trim().slice(0, 300);
+        }
+      }
+      const message = (payload as { message?: unknown }).message;
+      if (typeof message === 'string' && message.trim()) {
+        return message.trim().slice(0, 300);
+      }
+    }
+  } catch {
+    // Тело ошибки может быть не JSON — тогда остаётся только код.
+  }
+  return '';
 }
 
 function readContent(payload: unknown): string {
@@ -144,7 +168,21 @@ export class OpenAICompatibleProvider implements AIProvider {
         throw new AIError('RATE_LIMIT', 'Провайдер ограничил частоту запросов');
       }
       if (!response.ok) {
-        throw new AIError('PROVIDER_ERROR', `Провайдер ответил HTTP ${response.status}`);
+        const detail = await readErrorMessage(response);
+        const suffix = detail ? `: ${detail}` : '';
+        if (response.status === 400) {
+          throw new AIError(
+            'BAD_REQUEST',
+            `Провайдер отклонил запрос (HTTP 400)${suffix}. Проверьте имя модели и base URL.`,
+          );
+        }
+        if (response.status === 404) {
+          throw new AIError(
+            'NOT_FOUND',
+            `Эндпоинт провайдера не найден (HTTP 404)${suffix}. Проверьте base URL.`,
+          );
+        }
+        throw new AIError('PROVIDER_ERROR', `Провайдер ответил HTTP ${response.status}${suffix}`);
       }
 
       const payload: unknown = await response.json();
