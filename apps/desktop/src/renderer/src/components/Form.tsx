@@ -89,9 +89,16 @@ interface SelectFieldProps {
   value: string;
   onChange: (value: string) => void;
   options: readonly SelectOption[];
+  hint?: string;
 }
 
-export function SelectField({ label, value, onChange, options }: SelectFieldProps): ReactElement {
+export function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+  hint,
+}: SelectFieldProps): ReactElement {
   return (
     <label className="field">
       <span className="field__label">{label}</span>
@@ -102,6 +109,7 @@ export function SelectField({ label, value, onChange, options }: SelectFieldProp
           </option>
         ))}
       </select>
+      {hint ? <span className="field__hint">{hint}</span> : null}
     </label>
   );
 }

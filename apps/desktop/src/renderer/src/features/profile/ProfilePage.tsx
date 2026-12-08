@@ -52,6 +52,15 @@ function listTextsFrom(profile: CandidateProfile): Record<ListField, string> {
   };
 }
 
+const SENIORITY_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: '', label: t('profile.seniorityAny') },
+  { value: 'Junior', label: 'Junior' },
+  { value: 'Middle', label: 'Middle' },
+  { value: 'Senior', label: 'Senior' },
+  { value: 'Lead', label: 'Lead' },
+  { value: 'Principal', label: 'Principal' },
+];
+
 const PERIOD_OPTIONS: Array<{ value: SalaryPeriod; label: string }> = [
   { value: 'monthly', label: t('profile.period.monthly') },
   { value: 'hourly', label: t('profile.period.hourly') },
@@ -320,10 +329,12 @@ export function ProfilePage(): ReactElement {
             onChange={(checked) => patch({ allowOfficeOrUnknown: checked })}
             hint={t('profile.allowOfficeOrUnknownHint')}
           />
-          <TextField
+          <SelectField
             label={t('profile.seniority')}
             value={profile.seniority}
             onChange={(value) => patch({ seniority: value })}
+            options={SENIORITY_OPTIONS}
+            hint={t('profile.seniorityHint')}
           />
           <TextField
             label={t('profile.years')}

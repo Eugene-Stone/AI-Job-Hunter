@@ -5,6 +5,7 @@ import type { SourceDto } from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { Modal } from '@/components/Modal';
+import { Badge } from '@/components/Badge';
 import { TextField, TextAreaField, SelectField } from '@/components/Form';
 import { Switch } from '@/components/Switch';
 import { t } from '@/i18n';
@@ -22,6 +23,9 @@ const ADAPTERS: Array<{ value: AdapterKey; label: string }> = [
 const ADAPTER_LABELS: Record<AdapterKey, string> = Object.fromEntries(
   ADAPTERS.map((adapter) => [adapter.value, adapter.label]),
 ) as Record<AdapterKey, string>;
+
+// Адаптеры, у которых реализован сбор вакансий (Phase 4). Остальные — Phase 8.
+const SUPPORTED_ADAPTERS = new Set<AdapterKey>(['djinni']);
 
 interface FormState {
   name: string;
@@ -307,6 +311,7 @@ export function SourcesPage(): ReactElement {
         </button>
       </div>
 
+      <div className="status-line status-line--info">{t('sources.adapterHint')}</div>
       {message ? <div className="status-line status-line--success">{message}</div> : null}
       {error ? <div className="status-line status-line--error">{error}</div> : null}
 
@@ -343,6 +348,13 @@ export function SourcesPage(): ReactElement {
                         <span className="adapter-tag">
                           {ADAPTER_LABELS[source.adapterKey] ?? source.adapterKey}
                         </span>
+                        <Badge
+                          tone={SUPPORTED_ADAPTERS.has(source.adapterKey) ? 'success' : 'neutral'}
+                        >
+                          {SUPPORTED_ADAPTERS.has(source.adapterKey)
+                            ? t('sources.status.ready')
+                            : t('sources.status.soon')}
+                        </Badge>
                       </span>
                       <span className="source-row__url" title={source.searchUrl}>
                         {source.searchUrl}
@@ -400,8 +412,14 @@ export function SourcesPage(): ReactElement {
                         type="button"
                         className="button button--small"
                         onClick={() => void scanSource(source)}
-                        disabled={busyId === source.id}
-                        title={t('sources.scan')}
+                        disabled={
+                          busyId === source.id || !SUPPORTED_ADAPTERS.has(source.adapterKey)
+                        }
+                        title={
+                          SUPPORTED_ADAPTERS.has(source.adapterKey)
+                            ? t('sources.scan')
+                            : t('sources.scanUnavailable')
+                        }
                       >
                         {t('sources.scan')}
                       </button>

@@ -117,6 +117,11 @@ export const ru = {
   'sources.adapter.robota': 'Robota.ua',
   'sources.adapter.freelancehunt': 'Freelancehunt',
   'sources.adapter.generic': 'Универсальный',
+  'sources.status.ready': 'В работе',
+  'sources.status.soon': 'Скоро',
+  'sources.adapterHint':
+    'Сейчас сбор работает для Djinni. Остальные адаптеры появятся в Phase 8: их можно открыть в браузере и проверить URL, но сканирование пока недоступно.',
+  'sources.scanUnavailable': 'Адаптер ещё в разработке',
 
   'vacancies.title': 'Вакансии',
   'vacancies.subtitle': 'Найденные вакансии, оценка и дубликаты',
@@ -281,6 +286,9 @@ export const ru = {
   'profile.freelance': 'Фриланс',
   'profile.desiredTitles': 'Желаемые должности',
   'profile.seniority': 'Желаемый уровень',
+  'profile.seniorityHint':
+    'Junior / Middle / Senior / Lead. Используется AI для сравнения уровня вакансии с вашим; можно не указывать.',
+  'profile.seniorityAny': 'Не указан',
   'profile.years': 'Лет коммерческого опыта',
   'profile.english': 'Уровень английского',
   'profile.listHint': 'Значения через запятую',
