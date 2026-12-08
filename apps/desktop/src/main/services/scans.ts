@@ -1,0 +1,215 @@
+import { net } from 'electron';
+import {
+  createScanRun,
+  finishScanRun,
+  markSourceScan,
+  saveCollectedJobs,
+} from '@ai-job-hunter/database';
+import { DjinniAdapter, type FetchPage } from '@ai-job-hunter/source-adapters';
+import type { ScanStatus, SourceDto } from '@shared/contracts';
+import { HandlerError } from '../errors';
+import { logger } from '../logger';
+import { getDatabase } from './database';
+import { getSources } from './sources';
+
+const MAX_PAGES_PER_SOURCE = 3;
+const REQUEST_DELAY_MS = 1200;
+const USER_AGENT = 'AI Job Hunter/0.1 (local desktop app)';
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function idleStatus(): ScanStatus {
+  return {
+    running: false,
+    totalSources: 0,
+    processedSources: 0,
+    skippedSources: 0,
+    currentSourceId: null,
+    currentSourceName: null,
+    startedAt: null,
+    finishedAt: null,
+    pagesScanned: 0,
+    jobsFound: 0,
+    jobsCreated: 0,
+    jobsUpdated: 0,
+    lastError: null,
+  };
+}
+
+let status: ScanStatus = idleStatus();
+let controller: AbortController | null = null;
+
+const fetchPage: FetchPage = async (url, options) => {
+  const response = await net.fetch(url, {
+    redirect: 'follow',
+    headers: {
+      Accept: 'text/html,application/xhtml+xml',
+      'User-Agent': USER_AGENT,
+    },
+    ...(options?.signal ? { signal: options.signal } : {}),
+  });
+
+  return {
+    status: response.status,
+    url: response.url || url,
+    body: await response.text(),
+  };
+};
+
+async function scanSource(source: SourceDto, signal: AbortSignal): Promise<void> {
+  const db = getDatabase().db;
+  const runId = await createScanRun(db, source.id);
+  const adapter = new DjinniAdapter(fetchPage);
+
+  status.currentSourceId = source.id;
+  status.currentSourceName = source.name;
+  status.pagesScanned = 0;
+
+  let foundOnPages = 0;
+
+  try {
+    const result = await adapter.collectListings(source.searchUrl, {
+      maxPages: MAX_PAGES_PER_SOURCE,
+      requestDelayMs: REQUEST_DELAY_MS,
+      signal,
+      onPage: (page) => {
+        status.pagesScanned += 1;
+        status.jobsFound += page.jobsOnPage;
+        foundOnPages += page.jobsOnPage;
+        logger.info('scan page parsed', {
+          page: page.pageNumber,
+          jobs: page.jobsOnPage,
+          url: page.url,
+        });
+      },
+    });
+
+    const saved = await saveCollectedJobs(db, source.id, result.jobs);
+    status.jobsCreated += saved.created;
+    status.jobsUpdated += saved.updated;
+
+    await finishScanRun(db, runId, {
+      status: 'SUCCESS',
+      discoveredCount: saved.created,
+      processedCount: result.jobs.length,
+      reviewCount: 0,
+      errorCount: 0,
+      errorSummary: null,
+    });
+    await markSourceScan(db, source.id, { success: true });
+
+    logger.info('source scan finished', {
+      sourceId: source.id,
+      pages: result.pagesScanned,
+      found: result.jobs.length,
+      created: saved.created,
+      updated: saved.updated,
+    });
+  } catch (error) {
+    const aborted =
+      signal.aborted || (error instanceof DOMException && error.name === 'AbortError');
+    const message = aborted ? 'Остановлено пользователем' : messageOf(error);
+
+    if (!aborted) {
+      status.lastError = `${source.name}: ${message}`;
+      logger.error('source scan failed', { sourceId: source.id, error: message });
+    }
+
+    await finishScanRun(db, runId, {
+      status: aborted ? 'STOPPED' : 'FAILED',
+      discoveredCount: 0,
+      processedCount: foundOnPages,
+      reviewCount: 0,
+      errorCount: aborted ? 0 : 1,
+      errorSummary: message,
+    });
+
+    if (!aborted) {
+      await markSourceScan(db, source.id, { success: false, error: message });
+    }
+  }
+}
+
+async function runSources(sources: SourceDto[], signal: AbortSignal): Promise<void> {
+  for (const source of sources) {
+    if (signal.aborted) break;
+    await scanSource(source, signal);
+    status.processedSources += 1;
+  }
+
+  controller = null;
+  status.running = false;
+  status.currentSourceId = null;
+  status.currentSourceName = null;
+  status.finishedAt = new Date().toISOString();
+}
+
+export async function getScanStatus(): Promise<ScanStatus> {
+  return { ...status };
+}
+
+export async function startScanAll(): Promise<ScanStatus> {
+  if (status.running) {
+    throw new HandlerError('UNAVAILABLE', 'Сканирование уже выполняется');
+  }
+
+  const enabled = (await getSources()).filter((source) => source.enabled);
+  if (enabled.length === 0) {
+    throw new HandlerError('NOT_FOUND', 'Нет включённых источников');
+  }
+
+  const supported = enabled.filter((source) => source.adapterKey === 'djinni');
+  if (supported.length === 0) {
+    throw new HandlerError(
+      'UNAVAILABLE',
+      'Нет включённых источников с реализованным адаптером (сейчас поддерживается Djinni)',
+    );
+  }
+
+  controller = new AbortController();
+  status = idleStatus();
+  status.running = true;
+  status.totalSources = enabled.length;
+  status.skippedSources = enabled.length - supported.length;
+  status.startedAt = new Date().toISOString();
+
+  const signal = controller.signal;
+  void runSources(supported, signal);
+
+  return getScanStatus();
+}
+
+export async function startScanSource(sourceId: string): Promise<ScanStatus> {
+  if (status.running) {
+    throw new HandlerError('UNAVAILABLE', 'Сканирование уже выполняется');
+  }
+
+  const source = (await getSources()).find((item) => item.id === sourceId);
+  if (!source) {
+    throw new HandlerError('NOT_FOUND', 'Источник не найден');
+  }
+  if (!source.enabled) {
+    throw new HandlerError('UNAVAILABLE', 'Источник выключен');
+  }
+  if (source.adapterKey !== 'djinni') {
+    throw new HandlerError('UNAVAILABLE', 'Адаптер этого источника ещё не реализован (Phase 8)');
+  }
+
+  controller = new AbortController();
+  status = idleStatus();
+  status.running = true;
+  status.totalSources = 1;
+  status.startedAt = new Date().toISOString();
+
+  const signal = controller.signal;
+  void runSources([source], signal);
+
+  return getScanStatus();
+}
+
+export async function stopScan(): Promise<ScanStatus> {
+  controller?.abort();
+  return getScanStatus();
+}

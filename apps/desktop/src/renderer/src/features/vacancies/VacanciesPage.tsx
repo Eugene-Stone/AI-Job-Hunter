@@ -1,13 +1,280 @@
+import { useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import { EmptyState } from '@/components/EmptyState';
+import { JOB_STATUSES, type JobStatus } from '@ai-job-hunter/domain';
+import type { JobDetail, JobListItem, SourceDto, VacancyListInput } from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
-import { t } from '@/i18n';
+import { EmptyState } from '@/components/EmptyState';
+import { Badge } from '@/components/Badge';
+import { Modal } from '@/components/Modal';
+import { SelectField, TextField } from '@/components/Form';
+import { t, type MessageKey } from '@/i18n';
+import { errorMessage, unwrap } from '@/lib/ipc';
+
+const STATUS_OPTIONS = [
+  { value: '', label: t('vacancies.allStatuses') },
+  ...JOB_STATUSES.map((status) => ({
+    value: status,
+    label: t(`status.${status}` as MessageKey),
+  })),
+];
+
+const SALARY_PERIOD_KEYS: Record<string, MessageKey> = {
+  monthly: 'salary.monthly',
+  hourly: 'salary.hourly',
+  annual: 'salary.annual',
+  daily: 'salary.daily',
+};
+
+function statusLabel(status: string): string {
+  if ((JOB_STATUSES as readonly string[]).includes(status)) {
+    return t(`status.${status}` as MessageKey);
+  }
+  return status;
+}
+
+function statusTone(status: string): 'neutral' | 'success' | 'warning' | 'danger' {
+  switch (status) {
+    case 'MATCH':
+    case 'APPLIED':
+      return 'success';
+    case 'REVIEW':
+    case 'SUBMISSION_UNCONFIRMED':
+    case 'EVALUATION_PENDING':
+      return 'warning';
+    case 'REJECTED':
+    case 'APPLICATION_FAILED':
+      return 'danger';
+    default:
+      return 'neutral';
+  }
+}
+
+function formatSalary(item: JobListItem): string {
+  if (item.salaryMin === null && item.salaryMax === null) return '—';
+
+  const range =
+    item.salaryMin !== null && item.salaryMax !== null
+      ? `${item.salaryMin}–${item.salaryMax}`
+      : String(item.salaryMin ?? item.salaryMax);
+
+  const currency = item.salaryCurrency ?? '';
+  const periodKey = item.salaryPeriod ? SALARY_PERIOD_KEYS[item.salaryPeriod] : undefined;
+  const period = periodKey ? t(periodKey) : item.salaryPeriod;
+
+  return [range, currency, period].filter(Boolean).join(' ');
+}
+
+function formatDate(value: string | null): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('ru-RU');
+}
 
 export function VacanciesPage(): ReactElement {
+  const [sources, setSources] = useState<SourceDto[]>([]);
+  const [items, setItems] = useState<JobListItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [sourceId, setSourceId] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [selected, setSelected] = useState<JobDetail | null>(null);
+  const [detailError, setDetailError] = useState('');
+
+  const reload = useCallback(async (): Promise<void> => {
+    const filters: VacancyListInput = { limit: 50, offset: 0 };
+    if (search.trim()) filters.search = search.trim();
+    if (status) filters.status = status as JobStatus;
+    if (sourceId) filters.sourceId = sourceId;
+
+    try {
+      const result = await unwrap(window.api.vacancies.list(filters));
+      setItems(result.items);
+      setTotal(result.total);
+      setError('');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setLoading(false);
+    }
+  }, [search, status, sourceId]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => void reload(), 250);
+    return () => clearTimeout(timer);
+  }, [reload]);
+
+  useEffect(() => {
+    let active = true;
+    window.api.sources
+      .list()
+      .then((result) => {
+        if (active && result.ok) setSources(result.data);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const openDetail = async (id: string): Promise<void> => {
+    setDetailError('');
+    try {
+      setSelected(await unwrap(window.api.vacancies.get(id)));
+    } catch (caught) {
+      setDetailError(errorMessage(caught));
+    }
+  };
+
+  const openOriginal = async (): Promise<void> => {
+    if (!selected) return;
+    const result = await unwrap(window.api.vacancies.open(selected.id));
+    if (!result.opened) {
+      setDetailError(result.message ?? t('common.error'));
+    }
+  };
+
+  const hasFilters = Boolean(search.trim() || status || sourceId);
+
   return (
     <div className="page-stack">
       <PageHeader title={t('vacancies.title')} subtitle={t('vacancies.subtitle')} />
-      <EmptyState title={t('vacancies.empty.title')} text={t('vacancies.empty.text')} />
+
+      {error ? <div className="status-line status-line--error">{error}</div> : null}
+      {detailError ? <div className="status-line status-line--error">{detailError}</div> : null}
+
+      <section className="panel">
+        <div className="form-grid form-grid--3">
+          <TextField
+            label={t('vacancies.search')}
+            value={search}
+            onChange={setSearch}
+            placeholder={t('vacancies.search')}
+          />
+          <SelectField
+            label={t('vacancies.statusFilter')}
+            value={status}
+            onChange={setStatus}
+            options={STATUS_OPTIONS}
+          />
+          <SelectField
+            label={t('vacancies.sourceFilter')}
+            value={sourceId}
+            onChange={setSourceId}
+            options={[
+              { value: '', label: t('vacancies.allSources') },
+              ...sources.map((source) => ({ value: source.id, label: source.name })),
+            ]}
+          />
+        </div>
+
+        <div className="toolbar" style={{ marginTop: 12 }}>
+          <span className="muted-small">
+            {t('vacancies.total')}: {total}
+          </span>
+          <button type="button" className="button button--small" onClick={() => void reload()}>
+            {t('vacancies.refresh')}
+          </button>
+        </div>
+      </section>
+
+      {loading ? (
+        <p className="muted">{t('common.loading')}</p>
+      ) : items.length === 0 ? (
+        <EmptyState
+          title={hasFilters ? t('vacancies.emptyFiltered.title') : t('vacancies.empty.title')}
+          text={hasFilters ? t('vacancies.emptyFiltered.text') : t('vacancies.empty.text')}
+        />
+      ) : (
+        <div className="vacancy-list">
+          {items.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="vacancy-row"
+              onClick={() => void openDetail(item.id)}
+            >
+              <span className="vacancy-row__main">
+                <span className="vacancy-row__title">{item.title}</span>
+                <span className="vacancy-row__meta">
+                  {item.company ?? t('vacancies.companyMissing')}
+                  {item.sourceName ? ` · ${item.sourceName}` : ''}
+                  {item.location ? ` · ${item.location}` : ''}
+                </span>
+              </span>
+              <span className="vacancy-row__side">
+                <span className="vacancy-row__salary">{formatSalary(item)}</span>
+                <Badge tone={statusTone(item.status)}>{statusLabel(item.status)}</Badge>
+                <span className="muted-small">{formatDate(item.discoveredAt)}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {selected ? (
+        <Modal
+          title={t('vacancies.detailTitle')}
+          onClose={() => setSelected(null)}
+          footer={
+            <>
+              <button type="button" className="button" onClick={() => setSelected(null)}>
+                {t('common.close')}
+              </button>
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => void openOriginal()}
+              >
+                {t('vacancies.openOriginal')}
+              </button>
+            </>
+          }
+        >
+          <div className="section-stack">
+            <div>
+              <h3 className="modal__title">{selected.title}</h3>
+              <p className="muted">
+                {selected.company ?? t('vacancies.companyMissing')}
+                {selected.sourceName ? ` · ${selected.sourceName}` : ''}
+              </p>
+            </div>
+
+            <div className="inline-actions">
+              <Badge tone={statusTone(selected.status)}>{statusLabel(selected.status)}</Badge>
+              <span className="adapter-tag">{formatSalary(selected)}</span>
+              {selected.location ? <span className="adapter-tag">{selected.location}</span> : null}
+              {selected.workFormat ? (
+                <span className="adapter-tag">{selected.workFormat}</span>
+              ) : null}
+            </div>
+
+            <dl className="details-list">
+              <div className="details-list__row">
+                <dt>{t('vacancies.discovered')}</dt>
+                <dd>{formatDate(selected.discoveredAt)}</dd>
+              </div>
+              <div className="details-list__row">
+                <dt>{t('vacancies.published')}</dt>
+                <dd>{formatDate(selected.publishedAt)}</dd>
+              </div>
+              <div className="details-list__row details-list__row--wide">
+                <dt>URL</dt>
+                <dd className="mono">{selected.canonicalUrl}</dd>
+              </div>
+            </dl>
+
+            <div>
+              <span className="field__label">{t('vacancies.description')}</span>
+              <div className="preview-box" style={{ maxHeight: 420 }}>
+                {selected.description || '—'}
+              </div>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   );
 }

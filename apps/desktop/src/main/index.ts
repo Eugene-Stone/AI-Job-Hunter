@@ -3,6 +3,7 @@ import { registerIpcHandlers } from './ipc';
 import { logger } from './logger';
 import { closeBrowser, closeBrowserOnQuit, openBrowser } from './services/browser';
 import { closeDatabase, initDatabase, setDatabaseError } from './services/database';
+import { getScanStatus, startScanAll } from './services/scans';
 import { initDefaultSources } from './services/sources';
 import { createMainWindow } from './window';
 
@@ -144,6 +145,44 @@ if (!hasInstanceLock) {
                   return;
                 } finally {
                   clearTimeout(browserTimeout);
+                }
+              }
+
+              if (process.env['AJH_SCAN_SMOKE'] === '1') {
+                try {
+                  const started = await startScanAll();
+                  logger.info('scan smoke: started', {
+                    total: started.totalSources,
+                    skipped: started.skippedSources,
+                  });
+
+                  const deadline = Date.now() + 180_000;
+                  let final = await getScanStatus();
+                  while (final.running && Date.now() < deadline) {
+                    await new Promise((resolve) => setTimeout(resolve, 2000));
+                    final = await getScanStatus();
+                  }
+
+                  logger.info('scan smoke: finished', {
+                    running: final.running,
+                    pages: final.pagesScanned,
+                    found: final.jobsFound,
+                    created: final.jobsCreated,
+                    updated: final.jobsUpdated,
+                    error: final.lastError,
+                  });
+
+                  if (final.running || final.jobsFound === 0 || final.lastError) {
+                    logger.error('scan smoke: failed');
+                    app.exit(1);
+                    return;
+                  }
+                } catch (error) {
+                  logger.error('scan smoke: failed', {
+                    error: error instanceof Error ? error.message : String(error),
+                  });
+                  app.exit(1);
+                  return;
                 }
               }
 

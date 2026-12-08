@@ -1,10 +1,13 @@
+import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
+import type { ScanStatus } from '@shared/contracts';
 import { t } from '@/i18n';
 import { Badge } from '@/components/Badge';
 import { PageHeader } from '@/components/PageHeader';
 import { SafetyBanner } from '@/components/SafetyBanner';
 import { StatCard } from '@/components/StatCard';
 import { useIpcData } from '@/app/useIpcData';
+import { errorMessage, unwrap } from '@/lib/ipc';
 
 const loadInfo = () => window.api.app.getInfo();
 const loadDbHealth = () => window.api.db.getHealth();
@@ -23,10 +26,72 @@ function platformLabel(platform: string): string {
   }
 }
 
+function formatTime(value: string | null): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('ru-RU');
+}
+
 export function DashboardPage(): ReactElement {
   const info = useIpcData(loadInfo);
   const dbHealth = useIpcData(loadDbHealth);
-  const summary = useIpcData(loadSummary);
+
+  const [summaryVersion, setSummaryVersion] = useState(0);
+  const summary = useIpcData(loadSummary, summaryVersion);
+
+  const [scan, setScan] = useState<ScanStatus | null>(null);
+  const [scanBusy, setScanBusy] = useState(false);
+  const [scanError, setScanError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    let previouslyRunning = false;
+
+    const tick = async (): Promise<void> => {
+      try {
+        const result = await window.api.scan.getStatus();
+        if (!active || !result.ok) return;
+
+        setScan(result.data);
+        if (previouslyRunning && !result.data.running) {
+          setSummaryVersion((value) => value + 1);
+        }
+        previouslyRunning = result.data.running;
+      } catch {
+        // Фоновый опрос статуса не должен ломать страницу.
+      }
+    };
+
+    void tick();
+    const timer = setInterval(() => void tick(), 2000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
+
+  const startScan = async (): Promise<void> => {
+    setScanBusy(true);
+    setScanError('');
+    try {
+      setScan(await unwrap(window.api.scan.startAll()));
+    } catch (caught) {
+      setScanError(errorMessage(caught));
+    } finally {
+      setScanBusy(false);
+    }
+  };
+
+  const stopScan = async (): Promise<void> => {
+    setScanBusy(true);
+    try {
+      setScan(await unwrap(window.api.scan.stop()));
+    } catch (caught) {
+      setScanError(errorMessage(caught));
+    } finally {
+      setScanBusy(false);
+    }
+  };
 
   return (
     <div className="page-stack">
@@ -149,14 +214,88 @@ export function DashboardPage(): ReactElement {
         </section>
       </div>
 
-      <section className="panel panel--row">
-        <div>
-          <h2 className="panel__title">{t('dashboard.action.scan')}</h2>
-          <p className="muted">{t('dashboard.action.scanHint')}</p>
+      <section className="panel">
+        <div className="toolbar">
+          <div>
+            <h2 className="panel__title">{t('dashboard.action.scan')}</h2>
+            <p className="muted">
+              {scan?.running ? t('dashboard.scan.running') : t('dashboard.action.scanHint')}
+            </p>
+          </div>
+
+          <div className="inline-actions">
+            {scan?.running ? (
+              <button
+                type="button"
+                className="button button--danger"
+                onClick={() => void stopScan()}
+                disabled={scanBusy}
+              >
+                {t('dashboard.scan.stop')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => void startScan()}
+                disabled={scanBusy}
+              >
+                {scanBusy ? t('dashboard.scan.starting') : t('dashboard.action.scan')}
+              </button>
+            )}
+          </div>
         </div>
-        <button type="button" className="button button--primary" disabled>
-          {t('dashboard.action.scan')}
-        </button>
+
+        {scan ? (
+          <dl className="details-list" style={{ marginTop: 12 }}>
+            {scan.running && scan.currentSourceName ? (
+              <div className="details-list__row">
+                <dt>{t('dashboard.scan.current')}</dt>
+                <dd>{scan.currentSourceName}</dd>
+              </div>
+            ) : null}
+            <div className="details-list__row">
+              <dt>{t('dashboard.scan.pages')}</dt>
+              <dd>{scan.pagesScanned}</dd>
+            </div>
+            <div className="details-list__row">
+              <dt>{t('dashboard.scan.found')}</dt>
+              <dd>{scan.jobsFound}</dd>
+            </div>
+            <div className="details-list__row">
+              <dt>{t('dashboard.scan.created')}</dt>
+              <dd>{scan.jobsCreated}</dd>
+            </div>
+            <div className="details-list__row">
+              <dt>{t('dashboard.scan.updated')}</dt>
+              <dd>{scan.jobsUpdated}</dd>
+            </div>
+            {scan.skippedSources > 0 ? (
+              <div className="details-list__row">
+                <dt>{t('dashboard.scan.skipped')}</dt>
+                <dd>{scan.skippedSources}</dd>
+              </div>
+            ) : null}
+            {scan.finishedAt ? (
+              <div className="details-list__row">
+                <dt>{t('dashboard.scan.finished')}</dt>
+                <dd>{formatTime(scan.finishedAt)}</dd>
+              </div>
+            ) : null}
+            {scan.lastError ? (
+              <div className="details-list__row details-list__row--wide">
+                <dt>{t('dashboard.scan.error')}</dt>
+                <dd className="error-text">{scan.lastError}</dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
+
+        {scanError ? (
+          <div className="status-line status-line--error" style={{ marginTop: 12 }}>
+            {scanError}
+          </div>
+        ) : null}
       </section>
     </div>
   );

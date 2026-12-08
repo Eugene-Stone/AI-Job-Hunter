@@ -15,6 +15,7 @@ const WORKSPACE_PACKAGES = [
   '@ai-job-hunter/browser',
   '@ai-job-hunter/database',
   '@ai-job-hunter/domain',
+  '@ai-job-hunter/source-adapters',
 ];
 
 /**

@@ -12,6 +12,7 @@ import type {
   BrowserSettingsView,
   LimitSettingsView,
 } from './settings';
+import type { JobDetail, ScanStatus, VacancyListInput, VacancyListResult } from './vacancies';
 
 export * from './app';
 export * from './browser';
@@ -20,6 +21,7 @@ export * from './documents';
 export * from './profile';
 export * from './settings';
 export * from './sources';
+export * from './vacancies';
 
 export interface DesktopApi {
   app: {
@@ -68,5 +70,16 @@ export interface DesktopApi {
   limits: {
     getSettings(): Promise<IpcResult<LimitSettingsView>>;
     saveSettings(input: LimitSettingsView): Promise<IpcResult<LimitSettingsView>>;
+  };
+  scan: {
+    startAll(): Promise<IpcResult<ScanStatus>>;
+    startSource(sourceId: string): Promise<IpcResult<ScanStatus>>;
+    stop(): Promise<IpcResult<ScanStatus>>;
+    getStatus(): Promise<IpcResult<ScanStatus>>;
+  };
+  vacancies: {
+    list(filters: VacancyListInput): Promise<IpcResult<VacancyListResult>>;
+    get(id: string): Promise<IpcResult<JobDetail>>;
+    open(id: string): Promise<IpcResult<{ opened: boolean; message?: string }>>;
   };
 }

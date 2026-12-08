@@ -69,6 +69,7 @@ export const jobs = sqliteTable(
   },
   (table) => [
     uniqueIndex('jobs_canonical_url_unique').on(table.canonicalUrl),
+    uniqueIndex('jobs_source_external_unique').on(table.sourceId, table.externalId),
     index('jobs_source_idx').on(table.sourceId),
     index('jobs_status_idx').on(table.status),
     index('jobs_discovered_idx').on(table.discoveredAt),

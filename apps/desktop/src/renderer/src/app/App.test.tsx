@@ -31,6 +31,22 @@ const summary: DashboardSummary = {
   sourcesEnabled: 12,
 };
 
+const idleScan = {
+  running: false,
+  totalSources: 0,
+  processedSources: 0,
+  skippedSources: 0,
+  currentSourceId: null,
+  currentSourceName: null,
+  startedAt: null,
+  finishedAt: null,
+  pagesScanned: 0,
+  jobsFound: 0,
+  jobsCreated: 0,
+  jobsUpdated: 0,
+  lastError: null,
+};
+
 function ok<T>(data: T): Promise<IpcResult<T>> {
   return Promise.resolve({ ok: true, data });
 }
@@ -102,6 +118,17 @@ function installApi(): void {
         ),
         saveSettings: vi.fn(),
       },
+      scan: {
+        startAll: vi.fn(),
+        startSource: vi.fn(),
+        stop: vi.fn(),
+        getStatus: vi.fn(() => ok(idleScan)),
+      },
+      vacancies: {
+        list: vi.fn(() => ok({ items: [], total: 0 })),
+        get: vi.fn(),
+        open: vi.fn(),
+      },
     },
   });
 }
@@ -159,5 +186,14 @@ describe('application shell', () => {
       await screen.findByText(/Военная тематика и оборонная промышленность/),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Профиль и документы' })).toBeInTheDocument();
+  });
+
+  it('shows an honest empty state when no vacancies were collected', async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Вакансии' }));
+
+    expect(await screen.findByRole('heading', { name: 'Вакансии' })).toBeInTheDocument();
+    expect(await screen.findByText('Вакансий пока нет')).toBeInTheDocument();
   });
 });

@@ -1,0 +1,223 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { and, count, desc, eq, inArray, like, or, type SQL } from 'drizzle-orm';
+import type { JobDetails } from '@ai-job-hunter/source-adapters';
+import type { AppDb } from '../client';
+import { jobs, sources } from '../schema';
+
+export type JobRecord = typeof jobs.$inferSelect;
+
+export interface SaveJobsResult {
+  created: number;
+  updated: number;
+}
+
+function contentHash(job: JobDetails): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify({
+        title: job.title,
+        company: job.company,
+        description: job.description,
+        salaryMin: job.salaryMin,
+        salaryMax: job.salaryMax,
+        salaryCurrency: job.salaryCurrency,
+        salaryPeriod: job.salaryPeriod,
+        employmentType: job.employmentType,
+        location: job.location,
+      }),
+    )
+    .digest('hex');
+}
+
+async function findExisting(
+  db: AppDb,
+  sourceId: string,
+  job: JobDetails,
+): Promise<{ id: string; sourceId: string } | undefined> {
+  const byUrl = await db
+    .select({ id: jobs.id, sourceId: jobs.sourceId })
+    .from(jobs)
+    .where(eq(jobs.canonicalUrl, job.canonicalUrl))
+    .limit(1);
+
+  if (byUrl[0]) return byUrl[0];
+
+  if (job.externalId) {
+    const byExternal = await db
+      .select({ id: jobs.id, sourceId: jobs.sourceId })
+      .from(jobs)
+      .where(and(eq(jobs.sourceId, sourceId), eq(jobs.externalId, job.externalId)))
+      .limit(1);
+
+    if (byExternal[0]) return byExternal[0];
+  }
+
+  return undefined;
+}
+
+/**
+ * Сохраняет вакансии, не создавая дубликатов.
+ *
+ * Дедупликация: canonical URL (уникальный индекс) и пара source_id + external_id.
+ * Сходство заголовков намеренно не используется для слияния записей.
+ */
+export async function saveCollectedJobs(
+  db: AppDb,
+  sourceId: string,
+  items: readonly JobDetails[],
+): Promise<SaveJobsResult> {
+  let created = 0;
+  let updated = 0;
+
+  for (const job of items) {
+    const existing = await findExisting(db, sourceId, job);
+    const values = {
+      externalId: job.externalId,
+      canonicalUrl: job.canonicalUrl,
+      title: job.title,
+      company: job.company,
+      location: job.location,
+      workFormat: job.workFormat,
+      employmentType: job.employmentType,
+      salaryMin: job.salaryMin,
+      salaryMax: job.salaryMax,
+      salaryCurrency: job.salaryCurrency,
+      salaryPeriod: job.salaryPeriod,
+      description: job.description,
+      requirementsJson: JSON.stringify(job.requirements),
+      publishedAt: job.publishedAt ? new Date(job.publishedAt) : null,
+      contentHash: contentHash(job),
+      updatedAt: new Date(),
+    };
+
+    if (existing) {
+      await db.update(jobs).set(values).where(eq(jobs.id, existing.id));
+      updated += 1;
+      continue;
+    }
+
+    const inserted = await db
+      .insert(jobs)
+      .values({
+        id: randomUUID(),
+        sourceId,
+        status: 'DISCOVERED',
+        ...values,
+      })
+      .onConflictDoNothing()
+      .returning({ id: jobs.id });
+
+    if (inserted.length > 0) {
+      created += 1;
+    } else {
+      updated += 1;
+    }
+  }
+
+  return { created, updated };
+}
+
+export interface JobListFilters {
+  search?: string;
+  sourceId?: string;
+  statuses?: string[];
+  limit: number;
+  offset: number;
+}
+
+function listWhere(filters: JobListFilters): SQL | undefined {
+  const clauses: SQL[] = [];
+
+  if (filters.sourceId) {
+    clauses.push(eq(jobs.sourceId, filters.sourceId));
+  }
+  if (filters.statuses && filters.statuses.length > 0) {
+    clauses.push(inArray(jobs.status, filters.statuses));
+  }
+  if (filters.search) {
+    const pattern = `%${filters.search.replace(/[%_\\]/g, '\\$&')}%`;
+    const search = or(like(jobs.title, pattern), like(jobs.company, pattern));
+    if (search) clauses.push(search);
+  }
+
+  if (clauses.length === 0) return undefined;
+  return and(...clauses);
+}
+
+const LIST_COLUMNS = {
+  id: jobs.id,
+  sourceId: jobs.sourceId,
+  sourceName: sources.name,
+  title: jobs.title,
+  company: jobs.company,
+  location: jobs.location,
+  workFormat: jobs.workFormat,
+  employmentType: jobs.employmentType,
+  salaryMin: jobs.salaryMin,
+  salaryMax: jobs.salaryMax,
+  salaryCurrency: jobs.salaryCurrency,
+  salaryPeriod: jobs.salaryPeriod,
+  status: jobs.status,
+  canonicalUrl: jobs.canonicalUrl,
+  externalId: jobs.externalId,
+  discoveredAt: jobs.discoveredAt,
+};
+
+export interface JobListRow {
+  id: string;
+  sourceId: string;
+  sourceName: string | null;
+  title: string;
+  company: string | null;
+  location: string | null;
+  workFormat: string | null;
+  employmentType: string | null;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryCurrency: string | null;
+  salaryPeriod: string | null;
+  status: string;
+  canonicalUrl: string;
+  externalId: string | null;
+  discoveredAt: Date;
+}
+
+export async function listJobs(
+  db: AppDb,
+  filters: JobListFilters,
+): Promise<{ items: JobListRow[]; total: number }> {
+  const where = listWhere(filters);
+
+  const items = await db
+    .select(LIST_COLUMNS)
+    .from(jobs)
+    .leftJoin(sources, eq(jobs.sourceId, sources.id))
+    .where(where)
+    .orderBy(desc(jobs.discoveredAt))
+    .limit(filters.limit)
+    .offset(filters.offset);
+
+  const totalRows = await db.select({ value: count() }).from(jobs).where(where);
+
+  return { items, total: totalRows[0]?.value ?? 0 };
+}
+
+export async function getJob(
+  db: AppDb,
+  id: string,
+): Promise<(JobRecord & { sourceName: string | null }) | undefined> {
+  const rows = await db
+    .select({ job: jobs, sourceName: sources.name })
+    .from(jobs)
+    .leftJoin(sources, eq(jobs.sourceId, sources.id))
+    .where(eq(jobs.id, id))
+    .limit(1);
+
+  const row = rows[0];
+  return row ? { ...row.job, sourceName: row.sourceName } : undefined;
+}
+
+export async function countJobs(db: AppDb): Promise<number> {
+  const rows = await db.select({ value: count() }).from(jobs);
+  return rows[0]?.value ?? 0;
+}

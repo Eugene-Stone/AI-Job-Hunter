@@ -38,6 +38,15 @@ export const IPC_CHANNELS = {
 
   limitsGetSettings: 'limits:get-settings',
   limitsSaveSettings: 'limits:save-settings',
+
+  scanStartAll: 'scan:start-all',
+  scanStartSource: 'scan:start-source',
+  scanStop: 'scan:stop',
+  scanGetStatus: 'scan:get-status',
+
+  vacanciesList: 'vacancies:list',
+  vacanciesGet: 'vacancies:get',
+  vacanciesOpen: 'vacancies:open',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

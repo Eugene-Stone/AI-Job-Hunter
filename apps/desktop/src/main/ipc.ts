@@ -16,9 +16,12 @@ import {
   cvStatusSchema,
   dashboardSummarySchema,
   dbHealthSchema,
+  jobDetailSchema,
   limitSettingsViewSchema,
   openDataDirResultSchema,
   profileSchema,
+  scanStartSourceInputSchema,
+  scanStatusSchema,
   sourceCreateSchema,
   sourceDeleteResultSchema,
   sourceDtoSchema,
@@ -28,6 +31,10 @@ import {
   sourceTestInputSchema,
   sourceTestResultSchema,
   sourceUpdateSchema,
+  vacancyIdSchema,
+  vacancyListInputSchema,
+  vacancyListResultSchema,
+  vacancyOpenResultSchema,
   type IpcErrorCode,
   type IpcResult,
 } from '@shared/contracts';
@@ -43,6 +50,7 @@ import {
 } from './services/browser';
 import { getDashboardSummary } from './services/dashboard';
 import { getDbHealth } from './services/database';
+import { getScanStatus, startScanAll, startScanSource, stopScan } from './services/scans';
 import {
   getCoverLetter,
   getCvStatus,
@@ -69,6 +77,7 @@ import {
   removeSource,
   testSourceUrl,
 } from './services/sources';
+import { getVacancy, listVacancies, openVacancy } from './services/vacancies';
 
 function failure<T>(code: IpcErrorCode, message: string): IpcResult<T> {
   return { ok: false, error: { code, message } };
@@ -191,6 +200,26 @@ export function registerIpcHandlers(): void {
     limitSettingsViewSchema,
     limitSettingsViewSchema,
     saveLimitSettings,
+  );
+
+  expose(IPC_CHANNELS.scanStartAll, noInput, scanStatusSchema, startScanAll);
+  expose(IPC_CHANNELS.scanStartSource, scanStartSourceInputSchema, scanStatusSchema, (input) =>
+    startScanSource(input.sourceId),
+  );
+  expose(IPC_CHANNELS.scanStop, noInput, scanStatusSchema, stopScan);
+  expose(IPC_CHANNELS.scanGetStatus, noInput, scanStatusSchema, getScanStatus);
+
+  expose(
+    IPC_CHANNELS.vacanciesList,
+    vacancyListInputSchema,
+    vacancyListResultSchema,
+    listVacancies,
+  );
+  expose(IPC_CHANNELS.vacanciesGet, vacancyIdSchema, jobDetailSchema, (input) =>
+    getVacancy(input.id),
+  );
+  expose(IPC_CHANNELS.vacanciesOpen, vacancyIdSchema, vacancyOpenResultSchema, (input) =>
+    openVacancy(input.id),
   );
 
   logger.info('ipc handlers registered', { count: Object.keys(IPC_CHANNELS).length });

@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `jobs_source_external_unique` ON `jobs` (`source_id`,`external_id`);

@@ -9,10 +9,12 @@ export type AsyncState<T> =
  * как данные ({ ok: false }), поэтому отдельная обработка исключений нужна
  * только на случай сбоя самого моста.
  */
-export function useIpcData<T>(load: () => Promise<IpcResult<T>>): AsyncState<T> {
+export function useIpcData<T>(load: () => Promise<IpcResult<T>>, refreshKey = 0): AsyncState<T> {
   const [state, setState] = useState<AsyncState<T>>({ status: 'loading' });
 
   useEffect(() => {
+    // refreshKey — явный триггер повторной загрузки; в логике не участвует.
+    void refreshKey;
     let active = true;
 
     load()
@@ -35,7 +37,7 @@ export function useIpcData<T>(load: () => Promise<IpcResult<T>>): AsyncState<T> 
     return () => {
       active = false;
     };
-  }, [load]);
+  }, [load, refreshKey]);
 
   return state;
 }

@@ -285,6 +285,19 @@ export function SourcesPage(): ReactElement {
     }
   };
 
+  const scanSource = async (source: SourceDto): Promise<void> => {
+    setBusyId(source.id);
+    setError('');
+    try {
+      await unwrap(window.api.scan.startSource(source.id));
+      setMessage(t('sources.scanStarted'));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <div className="page-stack">
       <div className="toolbar">
@@ -382,6 +395,15 @@ export function SourcesPage(): ReactElement {
                         disabled={busyId === source.id}
                       >
                         {busyId === source.id ? t('sources.testing') : t('sources.test')}
+                      </button>
+                      <button
+                        type="button"
+                        className="button button--small"
+                        onClick={() => void scanSource(source)}
+                        disabled={busyId === source.id}
+                        title={t('sources.scan')}
+                      >
+                        {t('sources.scan')}
                       </button>
                       <button
                         type="button"

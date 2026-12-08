@@ -54,6 +54,17 @@ const api: DesktopApi = {
     getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.limitsGetSettings),
     saveSettings: (input) => ipcRenderer.invoke(IPC_CHANNELS.limitsSaveSettings, input),
   },
+  scan: {
+    startAll: () => ipcRenderer.invoke(IPC_CHANNELS.scanStartAll),
+    startSource: (sourceId) => ipcRenderer.invoke(IPC_CHANNELS.scanStartSource, { sourceId }),
+    stop: () => ipcRenderer.invoke(IPC_CHANNELS.scanStop),
+    getStatus: () => ipcRenderer.invoke(IPC_CHANNELS.scanGetStatus),
+  },
+  vacancies: {
+    list: (filters) => ipcRenderer.invoke(IPC_CHANNELS.vacanciesList, filters),
+    get: (id) => ipcRenderer.invoke(IPC_CHANNELS.vacanciesGet, { id }),
+    open: (id) => ipcRenderer.invoke(IPC_CHANNELS.vacanciesOpen, { id }),
+  },
 };
 
 contextBridge.exposeInMainWorld('api', api);
