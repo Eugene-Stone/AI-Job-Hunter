@@ -39,6 +39,7 @@ export const ru = {
   'dashboard.title': 'Обзор',
   'dashboard.subtitle': 'Состояние приложения и локальной базы данных',
   'dashboard.stat.jobs': 'Вакансий найдено',
+  'dashboard.stat.available': 'Доступно для отклика',
   'dashboard.stat.review': 'Ждут разбора',
   'dashboard.stat.applications': 'Подтверждённых откликов',
   'dashboard.stat.sources': 'Источников включено',

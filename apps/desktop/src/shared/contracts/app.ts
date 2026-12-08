@@ -26,6 +26,7 @@ export type DbHealth = z.infer<typeof dbHealthSchema>;
 
 export const dashboardSummarySchema = z.object({
   jobsTotal: z.number().int().nonnegative(),
+  jobsAvailable: z.number().int().nonnegative(),
   reviewPending: z.number().int().nonnegative(),
   applicationsSubmitted: z.number().int().nonnegative(),
   sourcesTotal: z.number().int().nonnegative(),

@@ -105,6 +105,10 @@ export function DashboardPage(): ReactElement {
           value={summary.status === 'ready' ? summary.data.jobsTotal : '—'}
         />
         <StatCard
+          label={t('dashboard.stat.available')}
+          value={summary.status === 'ready' ? summary.data.jobsAvailable : '—'}
+        />
+        <StatCard
           label={t('dashboard.stat.review')}
           value={summary.status === 'ready' ? summary.data.reviewPending : '—'}
         />

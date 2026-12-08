@@ -276,7 +276,8 @@ export function SourcesPage(): ReactElement {
     setBusyId(source.id);
     setError('');
     try {
-      await unwrap(window.api.browser.open(source.searchUrl));
+      // Для входа открываем корень сайта: поисковые URL могут отдавать страницу блокировки.
+      await unwrap(window.api.browser.open(`${new URL(source.searchUrl).origin}/`));
       setMessage(t('sources.browserOpened'));
     } catch (caught) {
       setError(errorMessage(caught));

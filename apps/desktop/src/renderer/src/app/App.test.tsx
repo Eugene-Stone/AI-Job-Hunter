@@ -25,6 +25,7 @@ const dbHealth: DbHealth = {
 
 const summary: DashboardSummary = {
   jobsTotal: 7,
+  jobsAvailable: 5,
   reviewPending: 2,
   applicationsSubmitted: 1,
   sourcesTotal: 12,
