@@ -12,23 +12,52 @@
 
 ## Статус
 
-**Phase 0 — инспекция репозитория и план — завершена.**
-Код приложения ещё не создан; идёт подготовка фундамента (Phase 1).
+**Phase 1 завершена (macOS):** приложение запускается, БД инициализируется, IPC работает,
+интерфейс собран. Windows-тестирование — позже, после стабильной версии на macOS.
+
+## Быстрый старт (macOS)
+
+```bash
+corepack enable pnpm   # если pnpm ещё не установлен
+pnpm install
+pnpm dev
+```
+
+Проверки перед коммитом:
+
+```bash
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm smoke        # собирает и запускает приложение в изолированном каталоге данных
+```
+
+Особенности окружения:
+
+- dev-сервер renderer слушает `127.0.0.1:5273`; если порт занят, Vite берёт следующий
+  свободный. Других сетевых портов приложение не открывает.
+- один экземпляр приложения (single instance lock) — два процесса не откроют одну БД.
+- данные приложения: `app.getPath('userData')` → `~/Library/Application Support/AI Job Hunter`.
+  Для изолированных проверок можно задать `AJH_USER_DATA_DIR`.
+- `pnpm smoke` использует `AJH_SMOKE_TEST=1`, проверяет, что renderer получил данные по IPC,
+  и удаляет временный каталог.
 
 ## Документация
 
-| Документ | Содержание |
-| --- | --- |
-| [`docs/TECHNICAL_SPECIFICATION.md`](docs/TECHNICAL_SPECIFICATION.md) | полное техническое задание |
-| [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) | план фаз, критерии приёмки, текущий статус |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | архитектурные решения (ADR) |
-| [`docs/REPOSITORY_INVENTORY.md`](docs/REPOSITORY_INVENTORY.md) | инвентаризация репозитория и окружения |
-| [`docs/BLOCKERS.md`](docs/BLOCKERS.md) | блокеры и открытые вопросы |
+| Документ                                                             | Содержание                                 |
+| -------------------------------------------------------------------- | ------------------------------------------ |
+| [`docs/TECHNICAL_SPECIFICATION.md`](docs/TECHNICAL_SPECIFICATION.md) | полное техническое задание                 |
+| [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md)         | план фаз, критерии приёмки, текущий статус |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md)                             | архитектурные решения (ADR)                |
+| [`docs/REPOSITORY_INVENTORY.md`](docs/REPOSITORY_INVENTORY.md)       | инвентаризация репозитория и окружения     |
+| [`docs/BLOCKERS.md`](docs/BLOCKERS.md)                               | блокеры и открытые вопросы                 |
 
 ## Планируемый стек
 
 - Electron + React + TypeScript, сборка через electron-vite, упаковка electron-builder
-- SQLite (`better-sqlite3`) + Drizzle ORM, миграции с первой версии
+- SQLite (`@libsql/client`, N-API) + Drizzle ORM, миграции с первой версии
 - Zod для валидации IPC, настроек, ответов LLM и данных адаптеров
 - Camoufox + `playwright-core` (за интерфейсом `BrowserProvider`)
 - DeepSeek (OpenAI-совместимый API) за интерфейсом `AIProvider`

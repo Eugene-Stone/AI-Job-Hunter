@@ -1,6 +1,6 @@
 {
   "name": "ai-job-hunter",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "AI Job Hunter — local desktop app that collects vacancies, evaluates them against a candidate profile, and routes uncertain applications to manual review.",
   "license": "UNLICENSED",
@@ -9,5 +9,30 @@
     "node": ">=22.15.0 <25",
     "pnpm": ">=12"
   },
-  "scripts": {}
+  "scripts": {
+    "dev": "pnpm --filter @ai-job-hunter/desktop dev",
+    "start": "pnpm --filter @ai-job-hunter/desktop start",
+    "build": "pnpm --filter @ai-job-hunter/desktop build",
+    "package": "pnpm --filter @ai-job-hunter/desktop package",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "smoke": "pnpm build && node scripts/smoke.mjs",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @ai-job-hunter/database db:generate"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.4",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
 }

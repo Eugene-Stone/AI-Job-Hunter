@@ -1,11 +1,30 @@
-packages:
-  - "apps/*"
-  - "packages/*"
+# Настройки воркспейса pnpm 12 (аналог .npmrc для pnpm-специфичных опций).
+# hoisted node_modules — предсказуемая упаковка electron-builder и нативных модулей.
+nodeLinker: hoisted
 
-# Нативные модули, которым разрешено выполнять install-скрипты (pnpm >= 10).
-# electron — скачивание бинарника, better-sqlite3 — сборка под ABI Electron,
-# esbuild — бинарник для Vite/Vitest.
-onlyBuiltDependencies:
-  - electron
-  - better-sqlite3
-  - esbuild
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# Разрешённые install-скрипты (pnpm >= 12: allowBuilds).
+# electron — скачивание бинарника, esbuild — бинарник для Vite/Vitest,
+# electron-winstaller — выбор 7-Zip для сборки Windows-установщика.
+# @libsql/client не требует сборки: N-API бинарник приходит готовым.
+allowBuilds:
+  electron: true
+  electron-winstaller: true
+  esbuild: true
+
+minimumReleaseAgeExclude:
+  - '@typescript-eslint/eslint-plugin@8.75.0'
+  - '@typescript-eslint/parser@8.75.0'
+  - '@typescript-eslint/project-service@8.75.0'
+  - '@typescript-eslint/scope-manager@8.75.0'
+  - '@typescript-eslint/tsconfig-utils@8.75.0'
+  - '@typescript-eslint/type-utils@8.75.0'
+  - '@typescript-eslint/types@8.75.0'
+  - '@typescript-eslint/typescript-estree@8.75.0'
+  - '@typescript-eslint/utils@8.75.0'
+  - '@typescript-eslint/visitor-keys@8.75.0'
+  - typescript-eslint@8.75.0
+  - vite@8.4.2

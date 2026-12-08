@@ -1,0 +1,98 @@
+import { resolve } from 'node:path';
+import react from '@vitejs/plugin-react';
+import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
+import type { Plugin } from 'vite';
+
+/**
+ * Пакеты монорепозитория собираются в бандл, а не внешним require:
+ * так они не зависят от node_modules в установленном приложении.
+ */
+const WORKSPACE_PACKAGES = ['@ai-job-hunter/database', '@ai-job-hunter/domain'];
+
+/**
+ * CSP для production: без inline-скриптов, без eval, без внешних источников.
+ * В dev Vite вставляет inline preamble для React Fast Refresh, поэтому там
+ * разрешён 'unsafe-inline' и websocket HMR на localhost.
+ */
+const PRODUCTION_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-src 'none'",
+].join('; ');
+
+const DEVELOPMENT_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self' data:",
+  "connect-src 'self' ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:*",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-src 'none'",
+].join('; ');
+
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: 'ai-job-hunter-csp',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, context) {
+        const csp = context.server ? DEVELOPMENT_CSP : PRODUCTION_CSP;
+        return html.replace(
+          '<!-- CSP -->',
+          `<meta http-equiv="Content-Security-Policy" content="${csp}" />`,
+        );
+      },
+    },
+  };
+}
+
+export default defineConfig({
+  main: {
+    plugins: [externalizeDepsPlugin({ exclude: WORKSPACE_PACKAGES })],
+    resolve: {
+      alias: {
+        '@shared': resolve('src/shared'),
+      },
+    },
+  },
+  preload: {
+    plugins: [externalizeDepsPlugin({ exclude: WORKSPACE_PACKAGES })],
+    resolve: {
+      alias: {
+        '@shared': resolve('src/shared'),
+      },
+    },
+  },
+  renderer: {
+    base: './',
+    resolve: {
+      alias: {
+        '@': resolve('src/renderer/src'),
+        '@shared': resolve('src/shared'),
+      },
+    },
+    server: {
+      host: '127.0.0.1',
+      // Нестандартный порт + автоматический fallback: на машине могут работать
+      // другие автоматизации, занимающие 5173/3000 и т.п.
+      port: 5273,
+      strictPort: false,
+    },
+    plugins: [react(), contentSecurityPolicy()],
+    build: {
+      rollupOptions: {
+        input: resolve('src/renderer/index.html'),
+      },
+    },
+  },
+});

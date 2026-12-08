@@ -1,0 +1,10 @@
+node_modules
+out
+dist
+release
+coverage
+pnpm-lock.yaml
+apps/desktop/src/renderer/dist
+packages/database/drizzle/meta
+docs
+AI_Job_Hunter_Technical_Specification.md
