@@ -23,18 +23,57 @@ const simpleHtml = `
 </form>`;
 
 describe('Djinni application form analysis', () => {
-  it('classifies the anonymous motivation form as complex', () => {
+  it('classifies the standard message and contacts form as simple', () => {
     const analysis = analyzeDjinniApplicationForm(formHtml);
 
-    expect(analysis.classification).toBe('COMPLEX');
+    expect(analysis.classification).toBe('SIMPLE');
     expect(analysis.supportsCvUpload).toBe(false);
-    expect(analysis.questions).toEqual(['Повідомлення']);
+    expect(analysis.questions).toEqual([]);
     expect(analysis.fieldsDetailed.map((field) => field.name)).toEqual([
       'message',
       'email',
       'name',
     ]);
     expect(analysis.fieldsDetailed.find((field) => field.name === 'email')?.required).toBe(true);
+  });
+
+  it('classifies the real authorized form with resume and salary as simple', () => {
+    const html = `
+      <form id="apply_form">
+        <label for="message">Повідомлення</label>
+        <textarea id="message" name="message"></textarea>
+        <input type="checkbox" name="save_msg_template">
+        <input type="text" name="msg_template_name">
+        <label for="cv_file_upload_id">Резюме</label>
+        <select name="cv_file_upload_id" id="cv_file_upload_id">
+          <option>_CV_Yevhen-Kameniev.pdf</option>
+        </select>
+        <input type="number" name="salary_changed" value="2000">
+        <button type="submit">Надіслати відгук</button>
+      </form>`;
+    const analysis = analyzeDjinniApplicationForm(html);
+
+    expect(analysis.classification).toBe('SIMPLE');
+    expect(analysis.questions).toEqual([]);
+    expect(analysis.supportsCvUpload).toBe(true);
+    expect(analysis.resumeOptions).toEqual(['_CV_Yevhen-Kameniev.pdf']);
+  });
+
+  it('still classifies quiz questions as complex', () => {
+    const html = `
+      <form id="apply_form">
+        <input type="hidden" name="quiz_id" value="1">
+        <label for="answer_1_yes">Do you work with KYC?</label>
+        <input type="radio" name="answer_1" id="answer_1_yes" value="yes">
+        <label for="answer_2">Describe your payments experience</label>
+        <textarea name="answer_2" id="answer_2"></textarea>
+        <textarea name="message"></textarea>
+        <button type="submit">Надіслати відгук</button>
+      </form>`;
+    const analysis = analyzeDjinniApplicationForm(html);
+
+    expect(analysis.classification).toBe('COMPLEX');
+    expect(analysis.questions.length).toBeGreaterThan(0);
   });
 
   it('classifies a standard contact+CV form as simple', () => {

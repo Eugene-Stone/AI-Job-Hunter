@@ -11,6 +11,7 @@ export const detectedFieldSchema = z.object({
 });
 
 export const detectedAnalysisSchema = z.object({
+  analysisVersion: z.number().int().positive().optional(),
   classification: z.enum(['SIMPLE', 'COMPLEX', 'UNSUPPORTED']),
   fields: z.array(detectedFieldSchema),
   questions: z.array(z.string()),

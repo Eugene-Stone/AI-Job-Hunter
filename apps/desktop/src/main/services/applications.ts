@@ -22,9 +22,11 @@ function parseArray(value: string | null): unknown[] {
   }
 }
 
+const FORM_ANALYSIS_VERSION = 2;
+
 function parseForm(
   value: string,
-): { classification: FormClassification; supportsCv: boolean } | null {
+): { classification: FormClassification; supportsCv: boolean; version: number } | null {
   try {
     const parsed: unknown = JSON.parse(value);
     if (!parsed || typeof parsed !== 'object') return null;
@@ -40,6 +42,7 @@ function parseForm(
     return {
       classification,
       supportsCv: record['supportsCvUpload'] === true,
+      version: typeof record['analysisVersion'] === 'number' ? record['analysisVersion'] : 1,
     };
   } catch {
     return null;
@@ -64,7 +67,10 @@ export async function checkApplicationReadiness(jobId: string): Promise<Applicat
   // Если доступность или форма ещё не проверялись, проверяем прямо сейчас:
   // так чек-лист сразу учитывает ограничения Djinni (регион, язык, зарплата)
   // и существующий диалог с рекрутером (значит, отклик уже отправляли).
-  if (analyzable && (job.applicationAvailable === null || form === null)) {
+  if (
+    analyzable &&
+    (job.applicationAvailable === null || form === null || form.version < FORM_ANALYSIS_VERSION)
+  ) {
     try {
       await analyzeApplication(jobId);
       job = (await getJob(db, jobId)) ?? job;

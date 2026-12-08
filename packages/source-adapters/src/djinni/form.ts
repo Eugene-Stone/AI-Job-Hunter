@@ -171,12 +171,26 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
     resumeOptions.length > 0 ||
     /(Додати резюме|Добавить резюме)/i.test(body);
 
-  const questions = fields
-    .filter(
-      (field) =>
-        field.type === 'textarea' || /message|motivation|question|answer|cover/i.test(field.name),
-    )
-    .map((field) => field.label);
+  // Стандартные поля отклика Djinni: сопроводительное сообщение, контакты,
+  // выбор/загрузка резюме, зарплата и сохранение шаблона. Это простая форма.
+  const standardNames = new Set([
+    'message',
+    'email',
+    'name',
+    'phone',
+    'cv_file_upload_id',
+    'salary_changed',
+    'save_msg_template',
+    'msg_template_name',
+  ]);
+  const isStandardField = (field: DetectedField): boolean =>
+    standardNames.has(field.name) ||
+    field.type === 'file' ||
+    /(resume|cv|file)/i.test(field.name) ||
+    /^(first|last|full)_?name$/i.test(field.name);
+
+  const extraFields = fields.filter((field) => !isStandardField(field));
+  const questions = extraFields.map((field) => field.label);
 
   if (fields.length === 0) {
     return {
@@ -195,16 +209,14 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
     };
   }
 
-  const standard = new Set(['email', 'name', 'phone']);
-  const onlyStandard = fields.every((field) => standard.has(field.name) || field.type === 'file');
-
-  if (onlyStandard && questions.length === 0) {
+  if (extraFields.length === 0) {
     return {
       classification: 'SIMPLE',
       fields: fields.map((field) => field.label),
       questions: [],
       supportsCvUpload,
-      reason: 'Только стандартные контактные поля и (опционально) загрузка CV.',
+      reason:
+        'Простая форма: сообщение, контакты, резюме и зарплата. Анкет и дополнительных вопросов нет.',
       fieldsDetailed: fields,
       applicationState: notEligible ? 'NOT_ELIGIBLE' : 'NOT_APPLIED',
       resumeOptions,

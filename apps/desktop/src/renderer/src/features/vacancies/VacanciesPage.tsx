@@ -53,6 +53,33 @@ function rowStatus(item: { status: string; applicationAvailable: boolean | null 
   return { label: statusLabel(item.status), tone: statusTone(item.status) };
 }
 
+function VacancyRow({
+  item,
+  onOpen,
+}: {
+  item: JobListItem;
+  onOpen: (id: string) => void;
+}): ReactElement {
+  const badge = rowStatus(item);
+  return (
+    <button type="button" className="vacancy-row" onClick={() => onOpen(item.id)}>
+      <span className="vacancy-row__main">
+        <span className="vacancy-row__title">{item.title}</span>
+        <span className="vacancy-row__meta">
+          {item.company ?? t('vacancies.companyMissing')}
+          {item.sourceName ? ` · ${item.sourceName}` : ''}
+          {item.location ? ` · ${item.location}` : ''}
+        </span>
+      </span>
+      <span className="vacancy-row__side">
+        <span className="vacancy-row__salary">{formatSalary(item)}</span>
+        <Badge tone={badge.tone}>{badge.label}</Badge>
+        <span className="muted-small">{formatDate(item.discoveredAt)}</span>
+      </span>
+    </button>
+  );
+}
+
 function statusTone(status: string): 'neutral' | 'success' | 'warning' | 'danger' {
   switch (status) {
     case 'MATCH':
@@ -94,6 +121,7 @@ function formatDate(value: string | null): string {
 export function VacanciesPage(): ReactElement {
   const [sources, setSources] = useState<SourceDto[]>([]);
   const [items, setItems] = useState<JobListItem[]>([]);
+  const [rejectedItems, setRejectedItems] = useState<JobListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [totalAll, setTotalAll] = useState(0);
   const [available, setAvailable] = useState(0);
@@ -134,6 +162,15 @@ export function VacanciesPage(): ReactElement {
       setAvailable(result.available);
       setUnchecked(result.unchecked);
       setError('');
+
+      try {
+        const rejected = await unwrap(
+          window.api.vacancies.list({ status: 'REJECTED', limit: 100, offset: 0 }),
+        );
+        setRejectedItems(rejected.items);
+      } catch {
+        // Список отклонённых не должен ломать основной экран.
+      }
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -343,6 +380,7 @@ export function VacanciesPage(): ReactElement {
     try {
       const result = await unwrap(window.api.vacancies.clearHistory());
       setItems([]);
+      setRejectedItems([]);
       setTotal(0);
       setTotalAll(0);
       setAvailable(0);
@@ -578,29 +616,26 @@ export function VacanciesPage(): ReactElement {
       ) : (
         <div className="vacancy-list">
           {items.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="vacancy-row"
-              onClick={() => void openDetail(item.id)}
-            >
-              <span className="vacancy-row__main">
-                <span className="vacancy-row__title">{item.title}</span>
-                <span className="vacancy-row__meta">
-                  {item.company ?? t('vacancies.companyMissing')}
-                  {item.sourceName ? ` · ${item.sourceName}` : ''}
-                  {item.location ? ` · ${item.location}` : ''}
-                </span>
-              </span>
-              <span className="vacancy-row__side">
-                <span className="vacancy-row__salary">{formatSalary(item)}</span>
-                <Badge tone={rowStatus(item).tone}>{rowStatus(item).label}</Badge>
-                <span className="muted-small">{formatDate(item.discoveredAt)}</span>
-              </span>
-            </button>
+            <VacancyRow key={item.id} item={item} onOpen={(id) => void openDetail(id)} />
           ))}
         </div>
       )}
+
+      <details className="panel" style={{ marginTop: 16 }}>
+        <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
+          {t('vacancies.rejectedTitle')} ({rejectedItems.length})
+        </summary>
+        <p className="muted-small" style={{ marginTop: 6 }}>
+          {rejectedItems.length > 0 ? t('vacancies.rejectedHint') : t('vacancies.rejectedEmpty')}
+        </p>
+        {rejectedItems.length > 0 ? (
+          <div className="vacancy-list" style={{ marginTop: 8 }}>
+            {rejectedItems.map((item) => (
+              <VacancyRow key={item.id} item={item} onOpen={(id) => void openDetail(id)} />
+            ))}
+          </div>
+        ) : null}
+      </details>
 
       {selected ? (
         <Modal

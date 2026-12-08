@@ -163,6 +163,7 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
         : `FORM_${analysis.classification}`,
     reasonText: reason,
     detectedAnalysis: {
+      analysisVersion: 2,
       classification: analysis.classification,
       fields: analysis.fieldsDetailed,
       questions: analysis.questions,
