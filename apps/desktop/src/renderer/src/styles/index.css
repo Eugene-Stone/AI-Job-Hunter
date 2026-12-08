@@ -830,6 +830,16 @@ select.input {
   color: var(--text-muted);
 }
 
+.status-line__link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.status-line__link:hover {
+  opacity: 0.85;
+}
+
 /* ---------- Sources ---------- */
 
 .source-groups {

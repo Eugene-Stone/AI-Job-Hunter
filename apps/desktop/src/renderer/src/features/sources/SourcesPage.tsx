@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import { isHttpUrl, type AdapterKey } from '@ai-job-hunter/domain';
 import type { SourceDto } from '@shared/contracts';
@@ -312,7 +313,20 @@ export function SourcesPage(): ReactElement {
       </div>
 
       <div className="status-line status-line--info">{t('sources.adapterHint')}</div>
-      {message ? <div className="status-line status-line--success">{message}</div> : null}
+      {message ? (
+        <div className="status-line status-line--success">
+          {message === t('sources.scanStarted') ? (
+            <>
+              {message}{' '}
+              <Link className="status-line__link" to="/">
+                {t('sources.scanStartedLink')}
+              </Link>
+            </>
+          ) : (
+            message
+          )}
+        </div>
+      ) : null}
       {error ? <div className="status-line status-line--error">{error}</div> : null}
 
       {loading ? (
