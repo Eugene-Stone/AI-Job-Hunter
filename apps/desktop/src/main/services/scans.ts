@@ -4,7 +4,7 @@ import {
   markSourceScan,
   saveCollectedJobs,
 } from '@ai-job-hunter/database';
-import { hasHardExclusion } from '@ai-job-hunter/domain';
+import { findExclusionMatches } from '@ai-job-hunter/domain';
 import { DjinniAdapter, type JobDetails } from '@ai-job-hunter/source-adapters';
 import type { ScanStatus, SourceDto } from '@shared/contracts';
 import { HandlerError } from '../errors';
@@ -75,14 +75,19 @@ async function scanSource(source: SourceDto, signal: AbortSignal): Promise<void>
     // Жёсткие исключения применяются детерминированно ещё при сборе:
     // военные вакансии не должны попадать в рабочий список даже до оценки AI.
     const profile = await getProfile();
+    const hardMatch = (job: JobDetails) =>
+      findExclusionMatches(
+        `${job.title}\n${job.company ?? ''}\n${job.description ?? ''}`,
+        profile.exclusions,
+      ).find((match) => match.hard);
     const saved = await saveCollectedJobs(db, source.id, result.jobs, {
-      statusFor: (job: JobDetails) =>
-        hasHardExclusion(
-          `${job.title}\n${job.company ?? ''}\n${job.description ?? ''}`,
-          profile.exclusions,
-        )
-          ? 'REJECTED'
-          : 'DISCOVERED',
+      statusFor: (job: JobDetails) => (hardMatch(job) ? 'REJECTED' : 'DISCOVERED'),
+      reasonFor: (job: JobDetails) => {
+        const match = hardMatch(job);
+        if (!match) return null;
+        const terms = match.matchedTerms.length > 0 ? `: ${match.matchedTerms.join(', ')}` : '';
+        return `Жёсткое исключение «${match.label}»${terms}`;
+      },
     });
     status.jobsCreated += saved.created;
     status.jobsUpdated += saved.updated;

@@ -141,14 +141,15 @@ export async function getVacancy(id: string): Promise<JobDetail> {
   const review = await getReviewItemByJob(getDatabase().db, row.id);
   const reason =
     row.status === 'REJECTED'
-      ? buildRejectionReason({
+      ? (row.rejectionReason?.trim() ??
+        buildRejectionReason({
           hardExclusions: hardExclusionsFor(row.title, row.company, profile),
           reviewReason: review?.reasonText ?? null,
           evaluationCategory: evaluation?.category ?? null,
           evaluationReasons: evaluation?.reasons ?? [],
           evaluationHardExclusions: evaluation?.hardExclusions ?? [],
           applicationAvailable: row.applicationAvailable,
-        })
+        }))
       : null;
 
   return {

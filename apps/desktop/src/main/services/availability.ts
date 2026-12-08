@@ -57,12 +57,16 @@ export async function verifyJobAvailability(jobId: string): Promise<JobAvailabil
     }
 
     if (analysis.applicationState === 'NOT_ELIGIBLE') {
-      await markJobNotEligible(db, jobId);
+      const reason =
+        analysis.eligibilityIssues.length > 0
+          ? `Профиль не соответствует требованиям сайта: ${analysis.eligibilityIssues.join('; ')}`
+          : analysis.reason;
+      await markJobNotEligible(db, jobId, reason);
       return 'unavailable';
     }
 
     if (analysis.classification === 'UNSUPPORTED') {
-      await markJobNotEligible(db, jobId);
+      await markJobNotEligible(db, jobId, analysis.reason);
       return 'unavailable';
     }
 

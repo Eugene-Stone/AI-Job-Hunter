@@ -1,6 +1,5 @@
 import {
   findExclusionMatches,
-  hasHardExclusion,
   isRoleRelevant,
   jobStatusForEvaluation,
   type CandidateProfile,
@@ -26,6 +25,7 @@ import {
   listJobsForEvaluation,
   overrideJobStatus,
   saveJobEvaluation,
+  setJobRejectionReason,
   setJobStatus,
   type JobEvaluationRecord,
 } from '@ai-job-hunter/database';
@@ -107,6 +107,14 @@ async function saveAndApply(input: {
     hardExclusion,
   });
   await setJobStatus(db, input.jobId, workflowStatus);
+
+  if (workflowStatus === 'REJECTED') {
+    const reason =
+      input.hardExclusions.length > 0
+        ? (input.reasons[0] ?? input.hardExclusions[0] ?? 'Жёсткое исключение')
+        : (input.reasons[0] ?? 'AI отклонил вакансию');
+    await setJobRejectionReason(db, input.jobId, reason);
+  }
 
   if (workflowStatus === 'REVIEW') {
     // Обязательная проверка: нет формы/кнопки отклика — вакансия отклоняется.
@@ -474,6 +482,36 @@ export async function normalizeRoleRejectedJobs(): Promise<number> {
  * жёсткие исключения (например, военная тематика) и недоступная форма отклика
  * дают REJECTED без ожидания оценки AI.
  */
+export async function backfillRejectionReasons(): Promise<number> {
+  const db = getDatabase().db;
+  const profile = await getProfile();
+  const rejectedJobs = await listJobsByStatus(db, 'REJECTED');
+  let updated = 0;
+
+  for (const job of rejectedJobs) {
+    if (job.rejectionReason && job.rejectionReason.trim()) continue;
+
+    const text = [job.title, job.company ?? '', job.description ?? ''].join('\n');
+    const hard = findExclusionMatches(text, profile.exclusions).find((match) => match.hard);
+    const reason = hard
+      ? `Жёсткое исключение «${hard.label}»${
+          hard.matchedTerms.length > 0 ? `: ${hard.matchedTerms.join(', ')}` : ''
+        }`
+      : job.applicationAvailable === false
+        ? 'Отклик недоступен: Djinni не показывает форму/кнопку отклика (возможно, не подходит регион, язык или зарплата).'
+        : null;
+
+    if (!reason) continue;
+    await setJobRejectionReason(db, job.id, reason);
+    updated += 1;
+  }
+
+  if (updated > 0) {
+    logger.info('rejection reasons backfilled', { count: updated });
+  }
+  return updated;
+}
+
 export async function normalizeDiscoveredJobs(): Promise<number> {
   const db = getDatabase().db;
   const profile = await getProfile();
@@ -482,10 +520,17 @@ export async function normalizeDiscoveredJobs(): Promise<number> {
 
   for (const job of discovered) {
     const text = [job.title, job.company ?? '', job.description ?? ''].join('\n');
-    const hardExcluded = hasHardExclusion(text, profile.exclusions);
+    const hard = findExclusionMatches(text, profile.exclusions).find((match) => match.hard);
     const unavailable = job.applicationAvailable === false;
-    if (!hardExcluded && !unavailable) continue;
-    await overrideJobStatus(db, job.id, 'REJECTED');
+    if (!hard && !unavailable) continue;
+
+    const reason = hard
+      ? `Жёсткое исключение «${hard.label}»${
+          hard.matchedTerms.length > 0 ? `: ${hard.matchedTerms.join(', ')}` : ''
+        }`
+      : 'Отклик недоступен: нет формы/кнопки или не выполнены требования сайта (страна, язык, зарплата).';
+
+    await overrideJobStatus(db, job.id, 'REJECTED', reason);
     rejected += 1;
   }
 

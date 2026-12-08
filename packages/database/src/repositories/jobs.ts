@@ -78,7 +78,10 @@ export async function saveCollectedJobs(
   db: AppDb,
   sourceId: string,
   items: readonly JobDetails[],
-  options: { statusFor?: (job: JobDetails) => JobStatus } = {},
+  options: {
+    statusFor?: (job: JobDetails) => JobStatus;
+    reasonFor?: (job: JobDetails) => string | null;
+  } = {},
 ): Promise<SaveJobsResult> {
   let created = 0;
   let updated = 0;
@@ -116,6 +119,7 @@ export async function saveCollectedJobs(
         id: randomUUID(),
         sourceId,
         status: options.statusFor?.(job) ?? 'DISCOVERED',
+        rejectionReason: options.reasonFor?.(job) ?? null,
         ...values,
       })
       .onConflictDoNothing()
@@ -197,6 +201,7 @@ const LIST_COLUMNS = {
   salaryPeriod: jobs.salaryPeriod,
   status: jobs.status,
   applicationAvailable: jobs.applicationAvailable,
+  rejectionReason: jobs.rejectionReason,
   canonicalUrl: jobs.canonicalUrl,
   externalId: jobs.externalId,
   discoveredAt: jobs.discoveredAt,
@@ -217,6 +222,7 @@ export interface JobListRow {
   salaryPeriod: string | null;
   status: string;
   applicationAvailable: boolean | null;
+  rejectionReason: string | null;
   canonicalUrl: string;
   externalId: string | null;
   discoveredAt: Date;
@@ -358,10 +364,15 @@ export async function listJobsForAvailabilityCheck(
 }
 
 /** Внешняя проверка показала, что вакансия недоступна (регион, язык, зарплата). */
-export async function markJobNotEligible(db: AppDb, id: string): Promise<void> {
+export async function markJobNotEligible(db: AppDb, id: string, reason?: string): Promise<void> {
   await db
     .update(jobs)
-    .set({ status: 'REJECTED', applicationAvailable: false, updatedAt: new Date() })
+    .set({
+      status: 'REJECTED',
+      applicationAvailable: false,
+      rejectionReason: reason ?? null,
+      updatedAt: new Date(),
+    })
     .where(eq(jobs.id, id));
 }
 
@@ -373,6 +384,25 @@ export async function listJobsByStatus(
 }
 
 /** Прямая коррекция рабочего статуса (миграция старых AI-отклонений). */
-export async function overrideJobStatus(db: AppDb, id: string, status: JobStatus): Promise<void> {
-  await db.update(jobs).set({ status, updatedAt: new Date() }).where(eq(jobs.id, id));
+export async function overrideJobStatus(
+  db: AppDb,
+  id: string,
+  status: JobStatus,
+  reason?: string,
+): Promise<void> {
+  await db
+    .update(jobs)
+    .set({
+      status,
+      ...(status === 'REJECTED' ? { rejectionReason: reason ?? null } : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(jobs.id, id));
+}
+
+export async function setJobRejectionReason(db: AppDb, id: string, reason: string): Promise<void> {
+  await db
+    .update(jobs)
+    .set({ rejectionReason: reason, updatedAt: new Date() })
+    .where(eq(jobs.id, id));
 }

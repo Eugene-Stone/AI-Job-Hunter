@@ -61,6 +61,7 @@ export const jobs = sqliteTable(
     contentHash: text('content_hash'),
     status: text('status').notNull().default('DISCOVERED'),
     applicationAvailable: integer('application_available', { mode: 'boolean' }),
+    rejectionReason: text('rejection_reason'),
     duplicateOfId: text('duplicate_of_id'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(nowMs),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' })

@@ -1,0 +1,1 @@
+ALTER TABLE `jobs` ADD `rejection_reason` text;
