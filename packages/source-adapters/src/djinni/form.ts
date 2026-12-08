@@ -7,7 +7,7 @@ export interface DetectedField {
   required: boolean;
 }
 
-export type ApplicationState = 'NOT_APPLIED' | 'ALREADY_APPLIED' | 'UNKNOWN';
+export type ApplicationState = 'NOT_APPLIED' | 'ALREADY_APPLIED' | 'NOT_ELIGIBLE' | 'UNKNOWN';
 
 export type DjinniFormAnalysis = ApplicationFormAnalysis & {
   fieldsDetailed: DetectedField[];
@@ -16,6 +16,7 @@ export type DjinniFormAnalysis = ApplicationFormAnalysis & {
   salaryEditable: boolean;
   salaryWarning: boolean;
   salaryHint: string | null;
+  eligibilityIssues: string[];
 };
 
 const SKIP_NAMES = new Set(['csrfmiddlewaretoken', 'anon_apply', 'job_apply', 'submit']);
@@ -65,6 +66,34 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
   const alreadyApplied =
     /(вже відгукнул|уже откликн|already applied|you have already applied)/i.test(html);
   const resumeOptions = parseResumeOptions(html);
+  const notEligible =
+    /(профіль не відповідає деяким вимогам|профиль не соответствует некоторым требованиям|profile does not meet some requirements)/i.test(
+      html,
+    );
+
+  const eligibilityIssues: string[] = [];
+  if (notEligible) {
+    for (const pattern of [
+      /Ваш[іи] зарплатні очікування[^<]{0,180}/i,
+      /Ваши зарплатные ожидания[^<]{0,180}/i,
+      /Країни, де розглядаємо кандидатів[^<]{0,160}/i,
+      /Страны, где рассматриваем кандидатов[^<]{0,160}/i,
+      /В профілі:[^<]{0,100}/i,
+      /В профиле:[^<]{0,100}/i,
+      /Англійська[^<]{0,120}/i,
+      /Английский[^<]{0,120}/i,
+    ]) {
+      const match = pattern.exec(html);
+      if (match?.[0]) {
+        const text = match[0]
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (text && !eligibilityIssues.includes(text)) eligibilityIssues.push(text);
+      }
+    }
+  }
+
   const salaryEditable = /(Змінити для цієї вакансії|Изменить для этой вакансии)/i.test(html);
   const salaryWarning = /(значно вищі|значительно выше|significantly higher)/i.test(html);
   const salaryHint = salaryEditable
@@ -84,6 +113,7 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
       salaryEditable,
       salaryWarning,
       salaryHint,
+      eligibilityIssues,
     };
   }
 
@@ -97,11 +127,12 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
       reason:
         'Форма отклика не найдена. Возможно, требуется вход на сайт, активен другой тип аккаунта или форма уже недоступна.',
       fieldsDetailed: [],
-      applicationState: 'UNKNOWN',
+      applicationState: notEligible ? 'NOT_ELIGIBLE' : 'UNKNOWN',
       resumeOptions,
       salaryEditable,
       salaryWarning,
       salaryHint,
+      eligibilityIssues,
     };
   }
 
@@ -146,11 +177,12 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
       supportsCvUpload,
       reason: 'В форме отклика не найдено полей, которые можно заполнить автоматически.',
       fieldsDetailed: [],
-      applicationState: 'NOT_APPLIED',
+      applicationState: notEligible ? 'NOT_ELIGIBLE' : 'NOT_APPLIED',
       resumeOptions,
       salaryEditable,
       salaryWarning,
       salaryHint,
+      eligibilityIssues,
     };
   }
 
@@ -165,17 +197,20 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
       supportsCvUpload,
       reason: 'Только стандартные контактные поля и (опционально) загрузка CV.',
       fieldsDetailed: fields,
-      applicationState: 'NOT_APPLIED',
+      applicationState: notEligible ? 'NOT_ELIGIBLE' : 'NOT_APPLIED',
       resumeOptions,
       salaryEditable,
       salaryWarning,
       salaryHint,
+      eligibilityIssues,
     };
   }
 
-  const reason = supportsCvUpload
-    ? 'Есть содержательные поля, требуется ручная проверка; резюме можно выбрать или прикрепить.'
-    : 'Есть содержательные поля, требуется ручная проверка; загрузка или выбор резюме не обнаружены (возможно, не выполнен вход).';
+  const reason = notEligible
+    ? `Профиль не соответствует требованиям вакансии. ${eligibilityIssues.join('; ')}`.trim()
+    : supportsCvUpload
+      ? 'Есть содержательные поля, требуется ручная проверка; резюме можно выбрать или прикрепить.'
+      : 'Есть содержательные поля, требуется ручная проверка; загрузка или выбор резюме не обнаружены (возможно, не выполнен вход).';
 
   return {
     classification: 'COMPLEX',
@@ -184,10 +219,11 @@ export function analyzeDjinniApplicationForm(html: string): DjinniFormAnalysis {
     supportsCvUpload,
     reason,
     fieldsDetailed: fields,
-    applicationState: 'NOT_APPLIED',
+    applicationState: notEligible ? 'NOT_ELIGIBLE' : 'NOT_APPLIED',
     resumeOptions,
     salaryEditable,
     salaryWarning,
     salaryHint,
+    eligibilityIssues,
   };
 }

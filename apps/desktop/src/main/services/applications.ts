@@ -6,8 +6,10 @@ import {
 import { getJob, getLatestEvaluation, getReviewItemByJob } from '@ai-job-hunter/database';
 import type { ApplicationReadiness } from '@shared/contracts';
 import { HandlerError } from '../errors';
+import { logger } from '../logger';
 import { getDatabase } from './database';
 import { getCoverLetter, getCvStatus } from './documents';
+import { analyzeApplication } from './reviews';
 import { getEvaluationSettings } from './settings';
 
 function parseArray(value: string | null): unknown[] {
@@ -52,8 +54,22 @@ function parseForm(
  */
 export async function checkApplicationReadiness(jobId: string): Promise<ApplicationReadiness> {
   const db = getDatabase().db;
-  const job = await getJob(db, jobId);
+  let job = await getJob(db, jobId);
   if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
+
+  // Если доступность ещё не проверялась, проверяем форму в браузере прямо сейчас:
+  // так чек-лист сразу учитывает ограничения Djinni (регион, язык, зарплата).
+  if (job.applicationAvailable === null && ['MATCH', 'REVIEW'].includes(job.status)) {
+    try {
+      await analyzeApplication(jobId);
+      job = (await getJob(db, jobId)) ?? job;
+    } catch (error) {
+      logger.warn('readiness form check failed', {
+        jobId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
 
   const evaluation = await getLatestEvaluation(db, jobId);
   const review = await getReviewItemByJob(db, jobId);
@@ -71,6 +87,7 @@ export async function checkApplicationReadiness(jobId: string): Promise<Applicat
       ? parseArray(evaluation.missingRequirementsJson).length
       : 1,
     hardExclusions: evaluation ? parseArray(evaluation.hardExclusionsJson).length : 0,
+    siteEligible: job.applicationAvailable,
     formClassification: form?.classification ?? null,
     hasCoverLetter: coverLetter.text.trim().length > 0,
     hasCv: cv.available,

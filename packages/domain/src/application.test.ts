@@ -8,6 +8,7 @@ const base: ApplicationReadinessInput = {
   confidence: 0.9,
   missingMandatoryRequirements: 0,
   hardExclusions: 0,
+  siteEligible: true,
   formClassification: 'SIMPLE',
   hasCoverLetter: true,
   hasCv: true,
@@ -47,6 +48,11 @@ describe('application readiness', () => {
   it('blocks missing mandatory requirements and hard exclusions', () => {
     expect(failed({ missingMandatoryRequirements: 1 })).toContain('mandatory_requirements');
     expect(failed({ hardExclusions: 1 })).toContain('exclusions');
+  });
+
+  it('requires site eligibility', () => {
+    expect(failed({ siteEligible: null })).toContain('site_requirements');
+    expect(failed({ siteEligible: false })).toContain('site_requirements');
   });
 
   it('requires an analyzed simple form', () => {

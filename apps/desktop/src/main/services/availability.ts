@@ -1,6 +1,7 @@
 import {
   listJobsForAvailabilityCheck,
   markJobAppliedExternally,
+  markJobNotEligible,
   setJobAvailability,
 } from '@ai-job-hunter/database';
 import { analyzeDjinniApplicationForm } from '@ai-job-hunter/source-adapters';
@@ -81,6 +82,9 @@ async function runChecks(
       if (analysis.applicationState === 'ALREADY_APPLIED') {
         await markJobAppliedExternally(getDatabase().db, job.id);
         status.alreadyApplied += 1;
+        status.unavailable += 1;
+      } else if (analysis.applicationState === 'NOT_ELIGIBLE') {
+        await markJobNotEligible(getDatabase().db, job.id);
         status.unavailable += 1;
       } else if (analysis.classification !== 'UNSUPPORTED') {
         await setJobAvailability(getDatabase().db, job.id, true);

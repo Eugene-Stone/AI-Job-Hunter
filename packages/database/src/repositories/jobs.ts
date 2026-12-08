@@ -285,3 +285,11 @@ export async function listJobsForAvailabilityCheck(
     .orderBy(asc(jobs.discoveredAt))
     .limit(limit);
 }
+
+/** Внешняя проверка показала, что вакансия недоступна (регион, язык, зарплата). */
+export async function markJobNotEligible(db: AppDb, id: string): Promise<void> {
+  await db
+    .update(jobs)
+    .set({ status: 'REJECTED', applicationAvailable: false, updatedAt: new Date() })
+    .where(eq(jobs.id, id));
+}

@@ -208,6 +208,8 @@ export const ru = {
   'application.check.confidence': 'Уверенность не ниже порога',
   'application.check.mandatory_requirements': 'Нет невыполненных обязательных требований',
   'application.check.exclusions': 'Нет жёстких исключений',
+  'application.check.site_requirements':
+    'Профиль соответствует требованиям сайта (регион, язык, зарплата)',
   'application.check.form_analyzed': 'Форма отклика проанализирована',
   'application.check.form_simple': 'Форма простая (без анкет и вопросов)',
   'application.check.cover_letter': 'Сопроводительное письмо заполнено',
@@ -266,6 +268,8 @@ export const ru = {
   'review.ready': 'Готов к просмотру',
   'review.noFormData': 'Форма ещё не анализировалась.',
   'review.applicationState': 'Статус отклика',
+  'review.notEligible': 'Профиль не соответствует требованиям',
+  'review.eligibilityIssues': 'Причины недоступности',
   'review.appliedAlready': 'Вы уже откликнулись',
   'review.notApplied': 'Отклика ещё нет',
   'review.unknownState': 'Не удалось определить',

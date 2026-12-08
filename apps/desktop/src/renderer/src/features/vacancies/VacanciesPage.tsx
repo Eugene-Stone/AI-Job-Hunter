@@ -326,6 +326,7 @@ export function VacanciesPage(): ReactElement {
     setDetailError('');
     try {
       setReadiness(await unwrap(window.api.applications.check(selected.id)));
+      await reload();
     } catch (caught) {
       setDetailError(errorMessage(caught));
     } finally {

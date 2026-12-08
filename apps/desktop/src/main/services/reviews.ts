@@ -10,6 +10,7 @@ import {
   getJob,
   getReviewItem,
   listReviewItems,
+  markJobNotEligible,
   setJobAvailability,
   setJobStatus,
   updateReviewItem,
@@ -32,7 +33,17 @@ function parseDetected(value: string): DetectedAnalysis | null {
       'fields' in parsed &&
       Array.isArray((parsed as DetectedAnalysis).fields)
     ) {
-      return parsed as DetectedAnalysis;
+      return {
+        ...(parsed as DetectedAnalysis),
+        applicationState: (parsed as DetectedAnalysis).applicationState ?? 'UNKNOWN',
+        eligibilityIssues: Array.isArray((parsed as DetectedAnalysis).eligibilityIssues)
+          ? (parsed as DetectedAnalysis).eligibilityIssues
+          : [],
+        resumeOptions: Array.isArray((parsed as DetectedAnalysis).resumeOptions)
+          ? (parsed as DetectedAnalysis).resumeOptions
+          : [],
+        salaryHint: (parsed as DetectedAnalysis).salaryHint ?? null,
+      };
     }
     return null;
   } catch {
@@ -143,6 +154,7 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
       questions: analysis.questions,
       supportsCvUpload: analysis.supportsCvUpload,
       applicationState: analysis.applicationState,
+      eligibilityIssues: analysis.eligibilityIssues,
       resumeOptions: analysis.resumeOptions,
       resumeMatch,
       ourCvName,
@@ -166,6 +178,14 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
       if (after?.status === 'REVIEW') {
         await setJobStatus(db, jobId, 'APPLIED_MANUALLY');
       }
+    }
+  } else if (analysis.applicationState === 'NOT_ELIGIBLE') {
+    await setJobAvailability(db, jobId, false);
+    await markJobNotEligible(db, jobId);
+
+    if (item.status !== 'USER_REJECTED') {
+      assertReviewTransition(item.status, 'USER_REJECTED');
+      await updateReviewItem(db, item.id, { status: 'USER_REJECTED' });
     }
   } else {
     if (analysis.classification === 'UNSUPPORTED') {

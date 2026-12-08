@@ -236,9 +236,11 @@ export function ReviewQueuePage(): ReactElement {
                   >
                     {selected.detectedAnalysis.applicationState === 'ALREADY_APPLIED'
                       ? t('review.appliedAlready')
-                      : selected.detectedAnalysis.applicationState === 'NOT_APPLIED'
-                        ? t('review.notApplied')
-                        : t('review.unknownState')}
+                      : selected.detectedAnalysis.applicationState === 'NOT_ELIGIBLE'
+                        ? t('review.notEligible')
+                        : selected.detectedAnalysis.applicationState === 'NOT_APPLIED'
+                          ? t('review.notApplied')
+                          : t('review.unknownState')}
                   </Badge>
                 </div>
 
@@ -257,6 +259,17 @@ export function ReviewQueuePage(): ReactElement {
                         {selected.detectedAnalysis.resumeMatch ? t('review.yes') : t('review.no')}
                       </p>
                     ) : null}
+                  </div>
+                ) : null}
+
+                {selected.detectedAnalysis.eligibilityIssues.length > 0 ? (
+                  <div style={{ marginTop: 8 }}>
+                    <span className="field__label">{t('review.eligibilityIssues')}</span>
+                    <ul className="eval-list">
+                      {selected.detectedAnalysis.eligibilityIssues.map((issue) => (
+                        <li key={issue}>{issue}</li>
+                      ))}
+                    </ul>
                   </div>
                 ) : null}
 

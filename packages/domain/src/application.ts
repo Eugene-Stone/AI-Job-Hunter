@@ -9,6 +9,7 @@ export interface ApplicationReadinessInput {
   confidence: number;
   missingMandatoryRequirements: number;
   hardExclusions: number;
+  siteEligible: boolean | null;
   formClassification: FormClassification | null;
   hasCoverLetter: boolean;
   hasCv: boolean;
@@ -28,6 +29,7 @@ export type ReadinessCheckId =
   | 'confidence'
   | 'mandatory_requirements'
   | 'exclusions'
+  | 'site_requirements'
   | 'form_analyzed'
   | 'form_simple'
   | 'cover_letter'
@@ -76,6 +78,10 @@ export function evaluateApplicationReadiness(
     {
       id: 'exclusions',
       ok: input.hardExclusions === 0,
+    },
+    {
+      id: 'site_requirements',
+      ok: input.siteEligible === true,
     },
     {
       id: 'form_analyzed',

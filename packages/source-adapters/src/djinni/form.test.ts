@@ -94,3 +94,21 @@ describe('Djinni application state and salary signals', () => {
     expect(analysis.salaryHint).toContain('изменить');
   });
 });
+
+describe('Djinni eligibility mismatch', () => {
+  it('marks a vacancy with profile mismatch as not eligible', () => {
+    const analysis = analyzeDjinniApplicationForm(`
+      <html><body>
+        <h3>Ваш профіль не відповідає деяким вимогам, вказаним компанією</h3>
+        <p>Ваші зарплатні очікування нижчі, ніж вказано у вакансії</p>
+        <p>Країни, де розглядаємо кандидатів: Ірландія</p>
+        <p>В профілі: Україна</p>
+        <p>Англійська C1 — Просунутий</p>
+      </body></html>`);
+
+    expect(analysis.applicationState).toBe('NOT_ELIGIBLE');
+    expect(analysis.classification).toBe('UNSUPPORTED');
+    expect(analysis.eligibilityIssues.join(' ')).toContain('Ірландія');
+    expect(analysis.eligibilityIssues.join(' ')).toContain('Англійська');
+  });
+});
