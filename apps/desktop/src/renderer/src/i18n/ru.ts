@@ -332,6 +332,8 @@ export const ru = {
   'profile.documents.removeConfirm': 'Удалить сохранённый файл резюме?',
   'profile.documents.saveFailed': 'Не удалось выполнить действие',
   'profile.cvTooBig': 'Файл больше 10 МБ',
+  'profile.resumeImported': 'Данные из резюме добавлены в профиль. Проверьте и сохраните.',
+  'profile.resumeImportEmpty': 'Резюме сохранено, но распознать поля не удалось.',
 
   'settings.title': 'Настройки',
   'settings.subtitle': 'Провайдер AI, браузер, лимиты и хранение данных',

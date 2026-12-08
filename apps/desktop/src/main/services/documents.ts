@@ -14,6 +14,7 @@ import {
 } from '@ai-job-hunter/domain';
 import type { CvActionResult, CvStatus } from '@shared/contracts';
 import { logger } from '../logger';
+import { importProfileFromPdfBuffer } from './cv-import';
 import { getDatabase } from './database';
 
 const CV_KEY = 'documents.cv';
@@ -51,7 +52,7 @@ export async function pickCv(): Promise<CvActionResult> {
 
   const selectedPath = selection.filePaths[0];
   if (selection.canceled || !selectedPath) {
-    return { changed: false, status: await getCvStatus() };
+    return { changed: false, status: await getCvStatus(), importedFields: [] };
   }
 
   try {
@@ -60,6 +61,7 @@ export async function pickCv(): Promise<CvActionResult> {
         changed: false,
         status: await getCvStatus(),
         message: 'Выбранный файл не является PDF',
+        importedFields: [],
       };
     }
 
@@ -70,6 +72,7 @@ export async function pickCv(): Promise<CvActionResult> {
         changed: false,
         status: await getCvStatus(),
         message: 'Файл больше 10 МБ',
+        importedFields: [],
       };
     }
     if (buffer.subarray(0, PDF_SIGNATURE.length).toString('latin1') !== PDF_SIGNATURE) {
@@ -77,6 +80,7 @@ export async function pickCv(): Promise<CvActionResult> {
         changed: false,
         status: await getCvStatus(),
         message: 'Файл не похож на PDF (неверная сигнатура)',
+        importedFields: [],
       };
     }
 
@@ -107,7 +111,22 @@ export async function pickCv(): Promise<CvActionResult> {
 
     await setSetting(getDatabase().db, CV_KEY, CV_METADATA_SCHEMA, metadata);
     logger.info('cv updated', { size: metadata.size });
-    return { changed: true, status: { metadata, available: true } };
+
+    let importedFields: string[] = [];
+    try {
+      const imported = await importProfileFromPdfBuffer(buffer);
+      importedFields = imported.fields;
+    } catch (error) {
+      logger.warn('cv profile import failed', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+
+    return {
+      changed: true,
+      status: { metadata, available: true },
+      importedFields,
+    };
   } catch (error) {
     logger.error('cv import failed', {
       error: error instanceof Error ? error.message : String(error),
@@ -116,6 +135,7 @@ export async function pickCv(): Promise<CvActionResult> {
       changed: false,
       status: await getCvStatus(),
       message: 'Не удалось сохранить файл резюме',
+      importedFields: [],
     };
   }
 }
@@ -137,7 +157,7 @@ export async function removeCv(): Promise<CvActionResult> {
     await deleteSetting(getDatabase().db, CV_KEY);
   }
 
-  return { changed: metadata !== null, status: await getCvStatus() };
+  return { changed: metadata !== null, status: await getCvStatus(), importedFields: [] };
 }
 
 export async function getCoverLetter(): Promise<CoverLetter> {

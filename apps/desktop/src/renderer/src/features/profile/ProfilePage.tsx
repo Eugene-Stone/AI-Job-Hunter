@@ -35,6 +35,23 @@ const EMPLOYMENT_OPTIONS: Array<{ value: EmploymentType; label: string }> = [
   { value: 'freelance', label: t('profile.freelance') },
 ];
 
+type ListField =
+  | 'desiredTitles'
+  | 'mainTechnologies'
+  | 'additionalTechnologies'
+  | 'cmsExperience'
+  | 'workAuthorization';
+
+function listTextsFrom(profile: CandidateProfile): Record<ListField, string> {
+  return {
+    desiredTitles: profile.desiredTitles.join(', '),
+    mainTechnologies: profile.mainTechnologies.join(', '),
+    additionalTechnologies: profile.additionalTechnologies.join(', '),
+    cmsExperience: profile.cmsExperience.join(', '),
+    workAuthorization: profile.workAuthorization.join(', '),
+  };
+}
+
 const PERIOD_OPTIONS: Array<{ value: SalaryPeriod; label: string }> = [
   { value: 'monthly', label: t('profile.period.monthly') },
   { value: 'hourly', label: t('profile.period.hourly') },
@@ -72,6 +89,7 @@ function formatDate(value: string): string {
 
 export function ProfilePage(): ReactElement {
   const [profile, setProfile] = useState<CandidateProfile | null>(null);
+  const [listTexts, setListTexts] = useState<Record<ListField, string> | null>(null);
   const [cv, setCv] = useState<CvStatus | null>(null);
   const [letter, setLetter] = useState<CoverLetter | null>(null);
   const [letterText, setLetterText] = useState('');
@@ -88,6 +106,7 @@ export function ProfilePage(): ReactElement {
         unwrap(window.api.documents.getCoverLetter()),
       ]);
       setProfile(loadedProfile);
+      setListTexts(listTextsFrom(loadedProfile));
       setCv(loadedCv);
       setLetter(loadedLetter);
       setLetterText(loadedLetter.text);
@@ -107,6 +126,15 @@ export function ProfilePage(): ReactElement {
 
   const patch = (update: Partial<CandidateProfile>): void => {
     setProfile((prev) => (prev ? { ...prev, ...update } : prev));
+  };
+
+  const patchList = (
+    field: ListField,
+    rawValue: string,
+    apply: (values: string[]) => Partial<CandidateProfile>,
+  ): void => {
+    setListTexts((prev) => (prev ? { ...prev, [field]: rawValue } : prev));
+    patch(apply(toList(rawValue)));
   };
 
   const updateExclusion = (id: string, update: Partial<ExclusionRule>): void => {
@@ -130,6 +158,7 @@ export function ProfilePage(): ReactElement {
     try {
       const saved = await unwrap(window.api.profile.save(profile));
       setProfile(saved);
+      setListTexts(listTextsFrom(saved));
       setMessage(t('common.saved'));
     } catch (caught) {
       setError(errorMessage(caught));
@@ -145,10 +174,18 @@ export function ProfilePage(): ReactElement {
     try {
       const result = await unwrap(window.api.documents.pickCv());
       setCv(result.status);
+
       if (result.message) {
         setError(result.message);
       } else if (result.changed) {
-        setMessage(t('common.saved'));
+        if (result.importedFields.length > 0) {
+          const refreshed = await unwrap(window.api.profile.get());
+          setProfile(refreshed);
+          setListTexts(listTextsFrom(refreshed));
+          setMessage(t('profile.resumeImported'));
+        } else {
+          setMessage(t('profile.resumeImportEmpty'));
+        }
       }
     } catch (caught) {
       setError(errorMessage(caught));
@@ -271,8 +308,10 @@ export function ProfilePage(): ReactElement {
           />
           <TextField
             label={t('profile.desiredTitles')}
-            value={toText(profile.desiredTitles)}
-            onChange={(value) => patch({ desiredTitles: toList(value) })}
+            value={listTexts?.desiredTitles ?? toText(profile.desiredTitles)}
+            onChange={(value) =>
+              patchList('desiredTitles', value, (values) => ({ desiredTitles: values }))
+            }
             hint={t('profile.listHint')}
           />
           <CheckboxField
@@ -307,20 +346,28 @@ export function ProfilePage(): ReactElement {
         <div className="form-grid">
           <TextField
             label={t('profile.mainTech')}
-            value={toText(profile.mainTechnologies)}
-            onChange={(value) => patch({ mainTechnologies: toList(value) })}
+            value={listTexts?.mainTechnologies ?? toText(profile.mainTechnologies)}
+            onChange={(value) =>
+              patchList('mainTechnologies', value, (values) => ({ mainTechnologies: values }))
+            }
             hint={t('profile.listHint')}
           />
           <TextField
             label={t('profile.additionalTech')}
-            value={toText(profile.additionalTechnologies)}
-            onChange={(value) => patch({ additionalTechnologies: toList(value) })}
+            value={listTexts?.additionalTechnologies ?? toText(profile.additionalTechnologies)}
+            onChange={(value) =>
+              patchList('additionalTechnologies', value, (values) => ({
+                additionalTechnologies: values,
+              }))
+            }
             hint={t('profile.listHint')}
           />
           <TextField
             label={t('profile.cms')}
-            value={toText(profile.cmsExperience)}
-            onChange={(value) => patch({ cmsExperience: toList(value) })}
+            value={listTexts?.cmsExperience ?? toText(profile.cmsExperience)}
+            onChange={(value) =>
+              patchList('cmsExperience', value, (values) => ({ cmsExperience: values }))
+            }
             hint={t('profile.listHint')}
           />
         </div>
@@ -380,8 +427,10 @@ export function ProfilePage(): ReactElement {
         <div className="form-grid">
           <TextField
             label={t('profile.workAuth')}
-            value={toText(profile.workAuthorization)}
-            onChange={(value) => patch({ workAuthorization: toList(value) })}
+            value={listTexts?.workAuthorization ?? toText(profile.workAuthorization)}
+            onChange={(value) =>
+              patchList('workAuthorization', value, (values) => ({ workAuthorization: values }))
+            }
             hint={t('profile.listHint')}
           />
           <TextAreaField

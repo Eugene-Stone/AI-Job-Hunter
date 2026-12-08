@@ -243,6 +243,16 @@ describe('application shell', () => {
     expect(screen.getByRole('heading', { name: 'Профиль и документы' })).toBeInTheDocument();
   });
 
+  it('allows typing commas in list fields', async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Профиль и документы' }));
+    const input = await screen.findByLabelText(/Желаемые должности/);
+
+    fireEvent.change(input, { target: { value: 'Fullstack, React' } });
+    expect(input).toHaveValue('Fullstack, React');
+  });
+
   it('shows the manual review queue', async () => {
     render(<App />);
 

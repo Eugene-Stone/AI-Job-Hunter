@@ -12,6 +12,18 @@ type CamoufoxModule = typeof CamoufoxNamespace;
 const NAVIGATION_TIMEOUT_MS = 45_000;
 
 /**
+ * Camoufox по умолчанию может «представляться» другой ОС. Тогда браузер ожидает
+ * набор шрифтов той ОС, которых на хосте нет, и некоторые сайты отрисовываются
+ * иконными/случайными глифами. Привязка к реальной ОС — не маскировка ради обхода
+ * защит, а совместимость: шрифты и платформа соответствуют хосту.
+ */
+function hostOs(): 'macos' | 'windows' | 'linux' {
+  if (process.platform === 'darwin') return 'macos';
+  if (process.platform === 'win32') return 'windows';
+  return 'linux';
+}
+
+/**
  * Camoufox-провайдер.
  *
  * Сознательно не передаём опции маскировки/обхода: geoip, proxy, fingerprint_preset,
@@ -75,6 +87,7 @@ export class CamoufoxProvider implements BrowserProvider {
         persistent_context: true,
         user_data_dir: options.profilePath,
         headless: options.headless,
+        os: hostOs(),
       });
       this.context = context;
       // Если пользователь закрыл окно вручную, контекст должен считаться закрытым.

@@ -17,14 +17,15 @@
     "@ai-job-hunter/ai": "workspace:*",
     "@ai-job-hunter/database": "workspace:*",
     "@ai-job-hunter/domain": "workspace:*",
+    "@ai-job-hunter/source-adapters": "workspace:*",
     "@libsql/client": "0.18.0",
     "camoufox": "0.5.9",
     "playwright-core": "1.62.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router-dom": "7.18.7",
-    "zod": "4.6.7",
-    "@ai-job-hunter/source-adapters": "workspace:*"
+    "unpdf": "3.0.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@testing-library/dom": "10.4.2",

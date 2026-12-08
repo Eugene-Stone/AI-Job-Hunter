@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, session } from 'electron';
 import { registerIpcHandlers } from './ipc';
 import { logger } from './logger';
 import { closeBrowser, closeBrowserOnQuit, openBrowser } from './services/browser';
+import { importProfileFromPdfFile } from './services/cv-import';
 import { closeDatabase, initDatabase, setDatabaseError } from './services/database';
 import { getAvailabilityStatus, startAvailabilityCheck } from './services/availability';
 import { getScanStatus, startScanAll } from './services/scans';
@@ -80,6 +81,15 @@ if (!hasInstanceLock) {
       try {
         await initDatabase();
         await initDefaultSources();
+
+        const importPath = process.env['AJH_IMPORT_CV_PATH'];
+        if (importPath) {
+          const result = await importProfileFromPdfFile(importPath);
+          logger.info('profile imported from cv file', { fields: result.fields });
+          closeDatabase();
+          app.quit();
+          return;
+        }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         setDatabaseError(message);

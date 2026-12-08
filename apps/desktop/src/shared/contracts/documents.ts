@@ -12,6 +12,7 @@ export const cvActionSchema = z.object({
   changed: z.boolean(),
   status: cvStatusSchema,
   message: z.string().optional(),
+  importedFields: z.array(z.string()).default([]),
 });
 
 export type CvActionResult = z.infer<typeof cvActionSchema>;
