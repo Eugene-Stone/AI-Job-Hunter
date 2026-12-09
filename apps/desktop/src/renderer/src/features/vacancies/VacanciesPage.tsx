@@ -159,6 +159,21 @@ export function VacanciesPage(): ReactElement {
   const [availability, setAvailability] = useState<AvailabilityStatus | null>(null);
   const [availabilityBusy, setAvailabilityBusy] = useState(false);
   const previousAvailabilityRunning = useRef(false);
+  const selectedRef = useRef<JobDetail | null>(null);
+
+  useEffect(() => {
+    selectedRef.current = selected;
+  }, [selected]);
+
+  const refreshReadiness = useCallback(async (jobId: string): Promise<void> => {
+    try {
+      const result = await unwrap(window.api.applications.check(jobId));
+      setReadiness(result);
+      setReadinessCache((prev) => ({ ...prev, [jobId]: result }));
+    } catch {
+      // Автоматическое обновление не должно показывать ошибку поверх карточки.
+    }
+  }, []);
 
   const reload = useCallback(async (): Promise<void> => {
     const filters: VacancyListInput = { limit: 50, offset: 0 };
@@ -242,6 +257,26 @@ export function VacanciesPage(): ReactElement {
 
         if (previousEvalRunning.current && !result.data.running) {
           await reload();
+
+          const current = selectedRef.current;
+          if (current) {
+            try {
+              const detail = await unwrap(window.api.vacancies.get(current.id));
+              setSelected(detail);
+              if (detail.status === 'MATCH' || detail.status === 'REVIEW') {
+                await refreshReadiness(detail.id);
+              } else {
+                setReadiness(null);
+                setReadinessCache((prev) => {
+                  const next = { ...prev };
+                  delete next[detail.id];
+                  return next;
+                });
+              }
+            } catch {
+              // Карточка могла быть закрыта или вакансия удалена.
+            }
+          }
         }
         previousEvalRunning.current = result.data.running;
       } catch {
@@ -255,7 +290,7 @@ export function VacanciesPage(): ReactElement {
       active = false;
       clearInterval(timer);
     };
-  }, [reload]);
+  }, [reload, refreshReadiness]);
 
   useEffect(() => {
     let active = true;
@@ -339,7 +374,18 @@ export function VacanciesPage(): ReactElement {
     setDetailError('');
     try {
       await unwrap(window.api.evaluation.run(selected.id));
-      setSelected(await unwrap(window.api.vacancies.get(selected.id)));
+      const detail = await unwrap(window.api.vacancies.get(selected.id));
+      setSelected(detail);
+      if (detail.status === 'MATCH' || detail.status === 'REVIEW') {
+        await refreshReadiness(detail.id);
+      } else {
+        setReadiness(null);
+        setReadinessCache((prev) => {
+          const next = { ...prev };
+          delete next[detail.id];
+          return next;
+        });
+      }
       await reload();
     } catch (caught) {
       setDetailError(errorMessage(caught));
@@ -354,7 +400,18 @@ export function VacanciesPage(): ReactElement {
     setDetailError('');
     try {
       await unwrap(window.api.evaluation.retry(selected.id));
-      setSelected(await unwrap(window.api.vacancies.get(selected.id)));
+      const detail = await unwrap(window.api.vacancies.get(selected.id));
+      setSelected(detail);
+      if (detail.status === 'MATCH' || detail.status === 'REVIEW') {
+        await refreshReadiness(detail.id);
+      } else {
+        setReadiness(null);
+        setReadinessCache((prev) => {
+          const next = { ...prev };
+          delete next[detail.id];
+          return next;
+        });
+      }
       await reload();
     } catch (caught) {
       setDetailError(errorMessage(caught));
@@ -380,13 +437,7 @@ export function VacanciesPage(): ReactElement {
 
       // Анализ формы мог изменить доступность/статус. Пересчитываем готовность
       // и оставляем чек-лист на экране, а не скрываем его.
-      try {
-        const result = await unwrap(window.api.applications.check(selected.id));
-        setReadiness(result);
-        setReadinessCache((prev) => ({ ...prev, [selected.id]: result }));
-      } catch {
-        // Если пересчёт не удался, показываем предыдущий результат.
-      }
+      await refreshReadiness(selected.id);
       await reload();
     } catch (caught) {
       setDetailError(errorMessage(caught));
