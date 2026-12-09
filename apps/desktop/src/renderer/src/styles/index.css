@@ -638,6 +638,43 @@ button {
   border-color: var(--accent);
 }
 
+.model-combobox {
+  position: relative;
+}
+
+.model-combobox__list {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.model-combobox__option {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.model-combobox__option:hover,
+.model-combobox__option--active {
+  background: var(--accent-soft);
+}
+
 .input::placeholder {
   color: var(--text-muted);
   opacity: 0.7;

@@ -5,6 +5,7 @@ import type { AiSettingsView, BrowserStatus } from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
 import { Badge } from '@/components/Badge';
 import { CheckboxField, SelectField, TextField } from '@/components/Form';
+import { ModelCombobox } from '@/components/ModelCombobox';
 import { useTheme, type ThemeMode } from '@/app/theme';
 import { t } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
@@ -352,21 +353,15 @@ export function SettingsPage(): ReactElement {
               onChange={(value) => setAi({ ...ai, baseUrl: value })}
               placeholder="https://api.deepseek.com/v1"
             />
-            <TextField
+            <ModelCombobox
               label={t('settings.ai.model')}
               value={ai.model}
               onChange={(value) => setAi({ ...ai, model: value })}
+              options={models}
               placeholder="deepseek-chat"
               hint={t('settings.ai.modelsHint')}
-              list="ai-model-options"
             />
           </div>
-
-          <datalist id="ai-model-options">
-            {models.map((model) => (
-              <option key={model} value={model} />
-            ))}
-          </datalist>
 
           <div className="inline-actions">
             <button
