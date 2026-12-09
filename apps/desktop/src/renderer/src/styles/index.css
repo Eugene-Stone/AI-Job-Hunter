@@ -890,6 +890,12 @@ select.input {
   color: var(--danger);
 }
 
+.dry-run-report {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
 .status-line--info {
   background: var(--surface-muted);
   color: var(--text-muted);

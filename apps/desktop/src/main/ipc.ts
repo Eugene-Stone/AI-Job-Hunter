@@ -19,7 +19,9 @@ import {
   dashboardSummarySchema,
   dbHealthSchema,
   evaluationRetryInputSchema,
+  applicationDryRunResultSchema,
   applicationReadinessSchema,
+  applicationScreenshotResultSchema,
   availabilityStatusSchema,
   evaluationRunInputSchema,
   evaluationRunStatusSchema,
@@ -68,7 +70,11 @@ import {
   startAvailabilityCheck,
   stopAvailabilityCheck,
 } from './services/availability';
-import { checkApplicationReadiness } from './services/applications';
+import {
+  checkApplicationReadiness,
+  dryRunApplication,
+  openApplicationScreenshot,
+} from './services/applications';
 import { getDashboardSummary } from './services/dashboard';
 import { analyzeApplication, getReviewQueue, updateReview } from './services/reviews';
 import {
@@ -287,6 +293,18 @@ export function registerIpcHandlers(): void {
     z.object({ jobId: z.string().min(1) }),
     applicationReadinessSchema,
     (input) => checkApplicationReadiness(input.jobId),
+  );
+  expose(
+    IPC_CHANNELS.applicationsDryRun,
+    z.object({ jobId: z.string().min(1) }),
+    applicationDryRunResultSchema,
+    (input) => dryRunApplication(input.jobId),
+  );
+  expose(
+    IPC_CHANNELS.applicationsOpenScreenshot,
+    z.object({ jobId: z.string().min(1) }),
+    applicationScreenshotResultSchema,
+    (input) => openApplicationScreenshot(input.jobId),
   );
 
   expose(IPC_CHANNELS.reviewList, noInput, reviewListSchema, getReviewQueue);

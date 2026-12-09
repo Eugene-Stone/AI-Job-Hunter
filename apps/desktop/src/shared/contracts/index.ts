@@ -16,7 +16,9 @@ import type {
   LimitSettingsView,
 } from './settings';
 import type {
+  ApplicationDryRunResult,
   ApplicationReadiness,
+  ApplicationScreenshotResult,
   AvailabilityStatus,
   Evaluation,
   VacancyClearResult,
@@ -101,6 +103,8 @@ export interface DesktopApi {
   };
   applications: {
     check(jobId: string): Promise<IpcResult<ApplicationReadiness>>;
+    dryRun(jobId: string): Promise<IpcResult<ApplicationDryRunResult>>;
+    openScreenshot(jobId: string): Promise<IpcResult<ApplicationScreenshotResult>>;
   };
   availability: {
     start(limit?: number): Promise<IpcResult<AvailabilityStatus>>;

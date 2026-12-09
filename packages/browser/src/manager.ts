@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import {
   BrowserError,
+  type BrowserAutomation,
   type BrowserInstallation,
   type BrowserPhase,
   type BrowserProvider,
@@ -196,6 +197,11 @@ export class BrowserManager {
           : new BrowserError('NAVIGATION_FAILED', this.lastError);
       }
     });
+  }
+
+  /** Доступ к действиям со страницей. Использовать после open/readPage. */
+  getAutomation(): BrowserAutomation {
+    return this.provider.getAutomation();
   }
 
   close(): Promise<BrowserStatusSnapshot> {

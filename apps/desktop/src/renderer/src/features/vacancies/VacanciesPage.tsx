@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { JOB_STATUSES, type JobStatus } from '@ai-job-hunter/domain';
 import type {
+  ApplicationDryRunResult,
   ApplicationReadiness,
   AvailabilityStatus,
   DetectedAnalysis,
@@ -154,6 +155,8 @@ export function VacanciesPage(): ReactElement {
   const [readiness, setReadiness] = useState<ApplicationReadiness | null>(null);
   const [readinessCache, setReadinessCache] = useState<Record<string, ApplicationReadiness>>({});
   const [readinessBusy, setReadinessBusy] = useState(false);
+  const [dryRunBusy, setDryRunBusy] = useState(false);
+  const [dryRunReport, setDryRunReport] = useState<ApplicationDryRunResult | null>(null);
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
   const previousEvalRunning = useRef(false);
@@ -240,6 +243,7 @@ export function VacanciesPage(): ReactElement {
   const openDetail = async (id: string): Promise<void> => {
     setDetailError('');
     setAnalysisMessage('');
+    setDryRunReport(null);
     setReadiness(readinessCache[id] ?? null);
     try {
       const detail = await unwrap(window.api.vacancies.get(id));
@@ -443,6 +447,30 @@ export function VacanciesPage(): ReactElement {
       setDetailError(errorMessage(caught));
     } finally {
       setEvaluating(false);
+    }
+  };
+
+  const runDryRun = async (): Promise<void> => {
+    if (!selected) return;
+    setDryRunBusy(true);
+    setDetailError('');
+    setDryRunReport(null);
+    try {
+      setDryRunReport(await unwrap(window.api.applications.dryRun(selected.id)));
+    } catch (caught) {
+      setDetailError(errorMessage(caught));
+    } finally {
+      setDryRunBusy(false);
+    }
+  };
+
+  const openDryRunScreenshot = async (): Promise<void> => {
+    if (!selected) return;
+    try {
+      const result = await unwrap(window.api.applications.openScreenshot(selected.id));
+      if (!result.opened) setDetailError(result.message ?? t('common.error'));
+    } catch (caught) {
+      setDetailError(errorMessage(caught));
     }
   };
 
@@ -890,7 +918,50 @@ export function VacanciesPage(): ReactElement {
               >
                 {readinessBusy ? t('common.loading') : t('application.check')}
               </button>
+              {selected.formAnalysis?.classification === 'SIMPLE' &&
+              (selected.status === 'MATCH' || selected.status === 'REVIEW') ? (
+                <button
+                  type="button"
+                  className="button button--small"
+                  onClick={() => void runDryRun()}
+                  disabled={dryRunBusy}
+                  title={t('application.dryRunHint')}
+                >
+                  {dryRunBusy ? t('common.loading') : t('application.dryRun')}
+                </button>
+              ) : null}
             </div>
+
+            {dryRunReport ? (
+              <div
+                className={
+                  dryRunReport.ok
+                    ? 'status-line status-line--success dry-run-report'
+                    : 'status-line status-line--error dry-run-report'
+                }
+              >
+                <strong>{dryRunReport.message}</strong>
+                {dryRunReport.filled.length > 0 ? (
+                  <span>
+                    {t('application.dryRunFilled')}: {dryRunReport.filled.join('; ')}
+                  </span>
+                ) : null}
+                {dryRunReport.skipped.length > 0 ? (
+                  <span>
+                    {t('application.dryRunSkipped')}: {dryRunReport.skipped.join('; ')}
+                  </span>
+                ) : null}
+                {dryRunReport.screenshotPath ? (
+                  <button
+                    type="button"
+                    className="button button--small"
+                    onClick={() => void openDryRunScreenshot()}
+                  >
+                    {t('application.dryRunScreenshot')}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
 
             {readinessBusy && !readiness ? (
               <p className="muted-small">{t('application.checking')}</p>

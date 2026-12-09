@@ -170,3 +170,20 @@ export const applicationReadinessSchema = z.object({
 });
 
 export type ApplicationReadiness = z.infer<typeof applicationReadinessSchema>;
+
+export const applicationDryRunResultSchema = z.object({
+  ok: z.boolean(),
+  message: z.string(),
+  filled: z.array(z.string()),
+  skipped: z.array(z.string()),
+  screenshotPath: z.string().nullable(),
+});
+
+export type ApplicationDryRunResult = z.infer<typeof applicationDryRunResultSchema>;
+
+export const applicationScreenshotResultSchema = z.object({
+  opened: z.boolean(),
+  message: z.string().optional(),
+});
+
+export type ApplicationScreenshotResult = z.infer<typeof applicationScreenshotResultSchema>;

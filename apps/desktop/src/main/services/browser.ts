@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { app } from 'electron';
-import { BrowserManager, CamoufoxProvider } from '@ai-job-hunter/browser';
+import { BrowserManager, CamoufoxProvider, type BrowserAutomation } from '@ai-job-hunter/browser';
 import type { BrowserStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { getBrowserSettings } from './settings';
@@ -43,6 +43,10 @@ export async function readBrowserPage(
 export async function backgroundHeadless(): Promise<boolean> {
   const settings = await getBrowserSettings();
   return !settings.showBackgroundWindow;
+}
+
+export function getBrowserAutomation(): BrowserAutomation {
+  return getBrowserManager().getAutomation();
 }
 
 export async function openBrowser(url: string): Promise<BrowserStatus> {

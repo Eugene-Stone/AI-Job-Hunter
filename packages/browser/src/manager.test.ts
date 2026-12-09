@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BrowserManager } from './manager';
 import {
   BrowserError,
+  type BrowserAutomation,
   type BrowserInstallation,
   type BrowserProvider,
   type LaunchOptions,
@@ -19,6 +20,21 @@ class FakeProvider implements BrowserProvider {
   pages: string[] = [];
   failLaunch = false;
   failNavigation = false;
+
+  getAutomation(): BrowserAutomation {
+    const unavailable = async (): Promise<never> => {
+      throw new BrowserError('LAUNCH_FAILED', 'not running');
+    };
+    return {
+      waitFor: unavailable,
+      isVisible: async () => false,
+      click: unavailable,
+      fill: unavailable,
+      getSelectOptions: async () => [],
+      selectOption: unavailable,
+      screenshot: unavailable,
+    };
+  }
 
   async getInstallation(): Promise<BrowserInstallation> {
     return {

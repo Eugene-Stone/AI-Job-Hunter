@@ -22,6 +22,22 @@ export interface LaunchOptions {
   headless: boolean;
 }
 
+export interface BrowserSelectOption {
+  value: string;
+  label: string;
+}
+
+/** Действия со страницей для контролируемого заполнения форм. */
+export interface BrowserAutomation {
+  waitFor(selector: string, timeoutMs?: number): Promise<void>;
+  isVisible(selector: string): Promise<boolean>;
+  click(selector: string): Promise<void>;
+  fill(selector: string, value: string): Promise<void>;
+  getSelectOptions(selector: string): Promise<BrowserSelectOption[]>;
+  selectOption(selector: string, value: string): Promise<void>;
+  screenshot(path: string): Promise<void>;
+}
+
 export interface BrowserProvider {
   readonly id: string;
   getInstallation(): Promise<BrowserInstallation>;
@@ -29,6 +45,7 @@ export interface BrowserProvider {
   launch(options: LaunchOptions & { profilePath: string }): Promise<void>;
   openPage(url: string): Promise<void>;
   getPageHtml(): Promise<{ html: string; url: string }>;
+  getAutomation(): BrowserAutomation;
   close(): Promise<void>;
   isRunning(): boolean;
 }

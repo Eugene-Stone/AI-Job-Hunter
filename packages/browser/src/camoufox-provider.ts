@@ -1,9 +1,11 @@
 import type * as CamoufoxNamespace from 'camoufox';
-import type { BrowserContext } from 'playwright-core';
+import type { BrowserContext, Page } from 'playwright-core';
 import {
   BrowserError,
+  type BrowserAutomation,
   type BrowserInstallation,
   type BrowserProvider,
+  type BrowserSelectOption,
   type LaunchOptions,
 } from './provider';
 
@@ -146,6 +148,52 @@ export class CamoufoxProvider implements BrowserProvider {
     }
 
     return { html: await page.content(), url: page.url() };
+  }
+
+  getAutomation(): BrowserAutomation {
+    const page = (): ReturnType<typeof this.requirePage> => this.requirePage();
+
+    return {
+      waitFor: async (selector: string, timeoutMs = 15_000): Promise<void> => {
+        await page().waitForSelector(selector, { state: 'visible', timeout: timeoutMs });
+      },
+      isVisible: async (selector: string): Promise<boolean> => {
+        const element = await page().$(selector);
+        return element ? element.isVisible() : false;
+      },
+      click: async (selector: string): Promise<void> => {
+        await page().click(selector);
+      },
+      fill: async (selector: string, value: string): Promise<void> => {
+        await page().fill(selector, value);
+      },
+      getSelectOptions: async (selector: string): Promise<BrowserSelectOption[]> => {
+        return page().$$eval(`${selector} option`, (options) =>
+          options.map((option) => ({
+            value: (option as unknown as { value: string }).value,
+            label: ((option as unknown as { textContent: string | null }).textContent ?? '').trim(),
+          })),
+        );
+      },
+      selectOption: async (selector: string, value: string): Promise<void> => {
+        await page().selectOption(selector, value);
+      },
+      screenshot: async (path: string): Promise<void> => {
+        await page().screenshot({ path, fullPage: true });
+      },
+    };
+  }
+
+  private requirePage(): Page {
+    const context = this.context;
+    if (!context) {
+      throw new BrowserError('LAUNCH_FAILED', 'Браузер не запущен');
+    }
+    const page = context.pages()[0];
+    if (!page) {
+      throw new BrowserError('LAUNCH_FAILED', 'В браузере нет открытой страницы');
+    }
+    return page;
   }
 
   async close(): Promise<void> {
