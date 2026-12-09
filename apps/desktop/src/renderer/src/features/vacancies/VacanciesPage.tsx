@@ -1054,6 +1054,7 @@ export function VacanciesPage(): ReactElement {
         <Modal
           title={t('vacancies.detailTitle')}
           onClose={() => setSelected(null)}
+          size="wide"
           footer={
             <>
               <button type="button" className="button" onClick={() => setSelected(null)}>
@@ -1088,237 +1089,241 @@ export function VacanciesPage(): ReactElement {
             </>
           }
         >
-          <div className="section-stack">
-            <div>
-              <h3 className="modal__title">{selected.title}</h3>
-              <p className="muted">
-                {selected.company ?? t('vacancies.companyMissing')}
-                {selected.sourceName ? ` · ${selected.sourceName}` : ''}
-              </p>
-            </div>
+          <div className="vacancy-detail">
+            <div className="section-stack">
+              <div>
+                <h3 className="modal__title">{selected.title}</h3>
+                <p className="muted">
+                  {selected.company ?? t('vacancies.companyMissing')}
+                  {selected.sourceName ? ` · ${selected.sourceName}` : ''}
+                </p>
+              </div>
 
-            <div className="inline-actions">
-              <Badge tone={rowStatus(selected).tone}>{rowStatus(selected).label}</Badge>
-              <span className="adapter-tag">{formatSalary(selected)}</span>
-              {selected.location ? <span className="adapter-tag">{selected.location}</span> : null}
-              {selected.workFormat ? (
-                <span className="adapter-tag">{selected.workFormat}</span>
+              <div className="inline-actions">
+                <Badge tone={rowStatus(selected).tone}>{rowStatus(selected).label}</Badge>
+                <span className="adapter-tag">{formatSalary(selected)}</span>
+                {selected.location ? (
+                  <span className="adapter-tag">{selected.location}</span>
+                ) : null}
+                {selected.workFormat ? (
+                  <span className="adapter-tag">{selected.workFormat}</span>
+                ) : null}
+              </div>
+
+              {selected.rejectionReason ? (
+                <div className="status-line status-line--error" style={{ marginTop: 10 }}>
+                  {selected.rejectionReason}
+                </div>
               ) : null}
-            </div>
 
-            {selected.rejectionReason ? (
-              <div className="status-line status-line--error" style={{ marginTop: 10 }}>
-                {selected.rejectionReason}
-              </div>
-            ) : null}
+              <dl className="details-list">
+                <div className="details-list__row">
+                  <dt>{t('vacancies.discovered')}</dt>
+                  <dd>{formatDate(selected.discoveredAt)}</dd>
+                </div>
+                <div className="details-list__row">
+                  <dt>{t('vacancies.published')}</dt>
+                  <dd>{formatDate(selected.publishedAt)}</dd>
+                </div>
+                <div className="details-list__row details-list__row--wide">
+                  <dt>URL</dt>
+                  <dd className="mono">{selected.canonicalUrl}</dd>
+                </div>
+              </dl>
 
-            <dl className="details-list">
-              <div className="details-list__row">
-                <dt>{t('vacancies.discovered')}</dt>
-                <dd>{formatDate(selected.discoveredAt)}</dd>
-              </div>
-              <div className="details-list__row">
-                <dt>{t('vacancies.published')}</dt>
-                <dd>{formatDate(selected.publishedAt)}</dd>
-              </div>
-              <div className="details-list__row details-list__row--wide">
-                <dt>URL</dt>
-                <dd className="mono">{selected.canonicalUrl}</dd>
-              </div>
-            </dl>
+              {selected.formAnalysis ? <FormAnalysisCard analysis={selected.formAnalysis} /> : null}
 
-            {selected.formAnalysis ? <FormAnalysisCard analysis={selected.formAnalysis} /> : null}
-
-            {selected.evaluation ? (
-              <EvaluationBlock evaluation={selected.evaluation} jobStatus={selected.status} />
-            ) : (
-              <div className="status-line status-line--info">{t('evaluation.none')}</div>
-            )}
-
-            <div className="inline-actions">
               {selected.evaluation ? (
+                <EvaluationBlock evaluation={selected.evaluation} jobStatus={selected.status} />
+              ) : (
+                <div className="status-line status-line--info">{t('evaluation.none')}</div>
+              )}
+
+              <div className="inline-actions">
+                {selected.evaluation ? (
+                  <button
+                    type="button"
+                    className="button button--small"
+                    onClick={() => void inspectForm()}
+                    disabled={analysisBusy}
+                  >
+                    {analysisBusy ? t('common.loading') : t('vacancies.inspectForm')}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="button button--small"
-                  onClick={() => void inspectForm()}
-                  disabled={analysisBusy}
+                  onClick={() => void checkReadiness()}
+                  disabled={readinessBusy}
                 >
-                  {analysisBusy ? t('common.loading') : t('vacancies.inspectForm')}
+                  {readinessBusy ? t('common.loading') : t('application.check')}
                 </button>
+                {selected.formAnalysis?.classification === 'SIMPLE' &&
+                (selected.status === 'MATCH' || selected.status === 'REVIEW') ? (
+                  <>
+                    <button
+                      type="button"
+                      className="button button--small"
+                      onClick={() => void runDryRun()}
+                      disabled={dryRunBusy}
+                      title={t('application.dryRunHint')}
+                    >
+                      {dryRunBusy ? t('common.loading') : t('application.dryRun')}
+                    </button>
+                    <button
+                      type="button"
+                      className="button button--small button--primary"
+                      onClick={() => void runSubmit()}
+                      disabled={submitBusy || !realSubmissionEnabled}
+                      title={
+                        realSubmissionEnabled
+                          ? t('application.submitHint')
+                          : t('application.submitDisabled')
+                      }
+                    >
+                      {submitBusy ? t('common.loading') : t('application.submit')}
+                    </button>
+                  </>
+                ) : null}
+                {selected.status === 'SUBMISSION_UNCONFIRMED' ? (
+                  <>
+                    <button
+                      type="button"
+                      className="button button--small button--primary"
+                      onClick={() => void reconcileUnconfirmed()}
+                      disabled={reconcileBusy}
+                    >
+                      {reconcileBusy ? t('common.loading') : t('application.reconcile')}
+                    </button>
+                    <button
+                      type="button"
+                      className="button button--small"
+                      onClick={() => void retryUnconfirmed()}
+                      disabled={retryBusy}
+                    >
+                      {retryBusy ? t('common.loading') : t('application.retryUnconfirmed')}
+                    </button>
+                  </>
+                ) : null}
+              </div>
+
+              {reconcileMessage ? (
+                <div className="status-line status-line--info">{reconcileMessage}</div>
               ) : null}
-              <button
-                type="button"
-                className="button button--small"
-                onClick={() => void checkReadiness()}
-                disabled={readinessBusy}
-              >
-                {readinessBusy ? t('common.loading') : t('application.check')}
-              </button>
-              {selected.formAnalysis?.classification === 'SIMPLE' &&
-              (selected.status === 'MATCH' || selected.status === 'REVIEW') ? (
-                <>
-                  <button
-                    type="button"
-                    className="button button--small"
-                    onClick={() => void runDryRun()}
-                    disabled={dryRunBusy}
-                    title={t('application.dryRunHint')}
-                  >
-                    {dryRunBusy ? t('common.loading') : t('application.dryRun')}
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--small button--primary"
-                    onClick={() => void runSubmit()}
-                    disabled={submitBusy || !realSubmissionEnabled}
-                    title={
-                      realSubmissionEnabled
-                        ? t('application.submitHint')
-                        : t('application.submitDisabled')
-                    }
-                  >
-                    {submitBusy ? t('common.loading') : t('application.submit')}
-                  </button>
-                </>
+
+              {submitReport ? (
+                <div
+                  className={
+                    submitReport.status === 'SUBMITTED'
+                      ? 'status-line status-line--success dry-run-report'
+                      : submitReport.status === 'UNCONFIRMED'
+                        ? 'status-line status-line--info dry-run-report'
+                        : 'status-line status-line--error dry-run-report'
+                  }
+                >
+                  <strong>{submitReport.message}</strong>
+                  {submitReport.filled.length > 0 ? (
+                    <span>
+                      {t('application.dryRunFilled')}: {submitReport.filled.join('; ')}
+                    </span>
+                  ) : null}
+                  {submitReport.skipped.length > 0 ? (
+                    <span>
+                      {t('application.dryRunSkipped')}: {submitReport.skipped.join('; ')}
+                    </span>
+                  ) : null}
+                  {submitReport.screenshotPath ? (
+                    <button
+                      type="button"
+                      className="button button--small"
+                      onClick={() => void openDryRunScreenshot()}
+                    >
+                      {t('application.dryRunScreenshot')}
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
-              {selected.status === 'SUBMISSION_UNCONFIRMED' ? (
-                <>
-                  <button
-                    type="button"
-                    className="button button--small button--primary"
-                    onClick={() => void reconcileUnconfirmed()}
-                    disabled={reconcileBusy}
-                  >
-                    {reconcileBusy ? t('common.loading') : t('application.reconcile')}
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--small"
-                    onClick={() => void retryUnconfirmed()}
-                    disabled={retryBusy}
-                  >
-                    {retryBusy ? t('common.loading') : t('application.retryUnconfirmed')}
-                  </button>
-                </>
+
+              {dryRunReport ? (
+                <div
+                  className={
+                    dryRunReport.ok
+                      ? 'status-line status-line--success dry-run-report'
+                      : 'status-line status-line--error dry-run-report'
+                  }
+                >
+                  <strong>{dryRunReport.message}</strong>
+                  {dryRunReport.filled.length > 0 ? (
+                    <span>
+                      {t('application.dryRunFilled')}: {dryRunReport.filled.join('; ')}
+                    </span>
+                  ) : null}
+                  {dryRunReport.skipped.length > 0 ? (
+                    <span>
+                      {t('application.dryRunSkipped')}: {dryRunReport.skipped.join('; ')}
+                    </span>
+                  ) : null}
+                  {dryRunReport.screenshotPath ? (
+                    <button
+                      type="button"
+                      className="button button--small"
+                      onClick={() => void openDryRunScreenshot()}
+                    >
+                      {t('application.dryRunScreenshot')}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {readinessBusy && !readiness ? (
+                <p className="muted-small">{t('application.checking')}</p>
+              ) : null}
+
+              {analysisMessage ? (
+                <div className="status-line status-line--success">{analysisMessage}</div>
+              ) : null}
+
+              {readiness ? (
+                <div>
+                  <div className="inline-actions">
+                    <span className="field__label">{t('application.readiness')}</span>
+                    <Badge tone={readiness.ready ? 'success' : 'warning'}>
+                      {readiness.ready ? t('application.ready') : t('application.notReady')}
+                    </Badge>
+                  </div>
+                  <ul className="check-list check-list--two">
+                    {readiness.checks.map((check) => {
+                      const state = check.ok ? 'ok' : check.pending ? 'pending' : 'fail';
+                      return (
+                        <li
+                          key={check.id}
+                          className={
+                            state === 'ok'
+                              ? 'check-list__ok'
+                              : state === 'pending'
+                                ? 'muted-small'
+                                : 'check-list__fail'
+                          }
+                        >
+                          <span aria-hidden="true">
+                            {state === 'ok' ? '✓' : state === 'pending' ? '—' : '✗'}
+                          </span>{' '}
+                          {t(`application.check.${check.id}` as MessageKey)}
+                          {state === 'pending' ? ` (${t('application.notChecked')})` : ''}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               ) : null}
             </div>
 
-            {reconcileMessage ? (
-              <div className="status-line status-line--info">{reconcileMessage}</div>
-            ) : null}
-
-            {submitReport ? (
-              <div
-                className={
-                  submitReport.status === 'SUBMITTED'
-                    ? 'status-line status-line--success dry-run-report'
-                    : submitReport.status === 'UNCONFIRMED'
-                      ? 'status-line status-line--info dry-run-report'
-                      : 'status-line status-line--error dry-run-report'
-                }
-              >
-                <strong>{submitReport.message}</strong>
-                {submitReport.filled.length > 0 ? (
-                  <span>
-                    {t('application.dryRunFilled')}: {submitReport.filled.join('; ')}
-                  </span>
-                ) : null}
-                {submitReport.skipped.length > 0 ? (
-                  <span>
-                    {t('application.dryRunSkipped')}: {submitReport.skipped.join('; ')}
-                  </span>
-                ) : null}
-                {submitReport.screenshotPath ? (
-                  <button
-                    type="button"
-                    className="button button--small"
-                    onClick={() => void openDryRunScreenshot()}
-                  >
-                    {t('application.dryRunScreenshot')}
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-
-            {dryRunReport ? (
-              <div
-                className={
-                  dryRunReport.ok
-                    ? 'status-line status-line--success dry-run-report'
-                    : 'status-line status-line--error dry-run-report'
-                }
-              >
-                <strong>{dryRunReport.message}</strong>
-                {dryRunReport.filled.length > 0 ? (
-                  <span>
-                    {t('application.dryRunFilled')}: {dryRunReport.filled.join('; ')}
-                  </span>
-                ) : null}
-                {dryRunReport.skipped.length > 0 ? (
-                  <span>
-                    {t('application.dryRunSkipped')}: {dryRunReport.skipped.join('; ')}
-                  </span>
-                ) : null}
-                {dryRunReport.screenshotPath ? (
-                  <button
-                    type="button"
-                    className="button button--small"
-                    onClick={() => void openDryRunScreenshot()}
-                  >
-                    {t('application.dryRunScreenshot')}
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-
-            {readinessBusy && !readiness ? (
-              <p className="muted-small">{t('application.checking')}</p>
-            ) : null}
-
-            {analysisMessage ? (
-              <div className="status-line status-line--success">{analysisMessage}</div>
-            ) : null}
-
-            {readiness ? (
-              <div>
-                <div className="inline-actions">
-                  <span className="field__label">{t('application.readiness')}</span>
-                  <Badge tone={readiness.ready ? 'success' : 'warning'}>
-                    {readiness.ready ? t('application.ready') : t('application.notReady')}
-                  </Badge>
-                </div>
-                <ul className="check-list check-list--two">
-                  {readiness.checks.map((check) => {
-                    const state = check.ok ? 'ok' : check.pending ? 'pending' : 'fail';
-                    return (
-                      <li
-                        key={check.id}
-                        className={
-                          state === 'ok'
-                            ? 'check-list__ok'
-                            : state === 'pending'
-                              ? 'muted-small'
-                              : 'check-list__fail'
-                        }
-                      >
-                        <span aria-hidden="true">
-                          {state === 'ok' ? '✓' : state === 'pending' ? '—' : '✗'}
-                        </span>{' '}
-                        {t(`application.check.${check.id}` as MessageKey)}
-                        {state === 'pending' ? ` (${t('application.notChecked')})` : ''}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ) : null}
-
-            <div>
+            <aside className="vacancy-detail__aside">
               <span className="field__label">{t('vacancies.description')}</span>
-              <div className="preview-box" style={{ maxHeight: 420 }}>
+              <div className="preview-box vacancy-detail__description">
                 {selected.description || '—'}
               </div>
-            </div>
+            </aside>
           </div>
         </Modal>
       ) : null}

@@ -7,9 +7,16 @@ interface ModalProps {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  size?: 'default' | 'wide';
 }
 
-export function Modal({ title, onClose, children, footer }: ModalProps): ReactElement {
+export function Modal({
+  title,
+  onClose,
+  children,
+  footer,
+  size = 'default',
+}: ModalProps): ReactElement {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') onClose();
@@ -21,7 +28,7 @@ export function Modal({ title, onClose, children, footer }: ModalProps): ReactEl
   return (
     <div className="modal-backdrop" onMouseDown={onClose} role="presentation">
       <div
-        className="modal"
+        className={size === 'wide' ? 'modal modal--wide' : 'modal'}
         role="dialog"
         aria-modal="true"
         aria-label={title}

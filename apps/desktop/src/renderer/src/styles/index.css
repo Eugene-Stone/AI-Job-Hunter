@@ -1042,6 +1042,11 @@ select.input {
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
 }
 
+.modal--wide {
+  width: min(1180px, 100%);
+  max-height: min(900px, 92vh);
+}
+
 .modal__header {
   display: flex;
   align-items: center;
@@ -1059,6 +1064,38 @@ select.input {
 .modal__body {
   overflow: auto;
   padding: 18px;
+}
+
+.vacancy-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.vacancy-detail__aside {
+  position: sticky;
+  top: 0;
+  min-width: 0;
+}
+
+.vacancy-detail__description {
+  max-height: calc(92vh - 240px);
+  overflow: auto;
+}
+
+@media (max-width: 900px) {
+  .vacancy-detail {
+    grid-template-columns: 1fr;
+  }
+
+  .vacancy-detail__aside {
+    position: static;
+  }
+
+  .vacancy-detail__description {
+    max-height: 360px;
+  }
 }
 
 .modal__footer {
