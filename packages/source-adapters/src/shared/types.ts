@@ -53,7 +53,14 @@ export interface FetchedPage {
   body: string;
 }
 
-export type FetchPage = (url: string, options?: { signal?: AbortSignal }) => Promise<FetchedPage>;
+export interface FetchPageOptions {
+  signal?: AbortSignal;
+  method?: 'GET' | 'POST';
+  body?: string;
+  headers?: Record<string, string>;
+}
+
+export type FetchPage = (url: string, options?: FetchPageOptions) => Promise<FetchedPage>;
 
 /**
  * Application-flow методы появятся в Phase 6–7. Интерфейс зафиксирован заранее,

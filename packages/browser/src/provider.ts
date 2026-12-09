@@ -27,13 +27,22 @@ export interface BrowserSelectOption {
   label: string;
 }
 
+export interface BrowserFilePayload {
+  name: string;
+  mimeType: string;
+  buffer: Buffer;
+}
+
 /** Действия со страницей для контролируемого заполнения форм. */
 export interface BrowserAutomation {
   waitFor(selector: string, timeoutMs?: number): Promise<void>;
   isVisible(selector: string): Promise<boolean>;
   click(selector: string): Promise<void>;
   fill(selector: string, value: string): Promise<void>;
-  setInputFiles(selector: string, paths: string | string[]): Promise<void>;
+  setInputFiles(
+    selector: string,
+    files: string | string[] | BrowserFilePayload | BrowserFilePayload[],
+  ): Promise<void>;
   press(selector: string, key: string): Promise<void>;
   getSelectOptions(selector: string): Promise<BrowserSelectOption[]>;
   selectOption(selector: string, value: string): Promise<void>;

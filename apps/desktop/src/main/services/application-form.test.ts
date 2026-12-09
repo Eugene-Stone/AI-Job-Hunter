@@ -166,12 +166,14 @@ describe('DOU form filling', () => {
     const result = await fillDouApplicationFormWithAutomation(
       automation,
       { text: 'Hello DOU!' },
-      '/tmp/cv.pdf',
+      { name: '_CV_Yevhen-Kameniev.pdf', mimeType: 'application/pdf', buffer: Buffer.from('pdf') },
     );
 
     expect(result.filled).toContain('Сопроводительное письмо');
     expect(result.filled).toContain('Резюме (файл)');
     expect(automation.calls).toContain('fill:textarea[name="descr"]=Hello DOU!');
-    expect(automation.calls).toContain('files:input[name="user_cv"]=/tmp/cv.pdf');
+    expect(automation.calls.some((call) => call.includes('files:input[name="user_cv"]'))).toBe(
+      true,
+    );
   });
 });

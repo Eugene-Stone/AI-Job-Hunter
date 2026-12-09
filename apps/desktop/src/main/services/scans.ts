@@ -10,6 +10,7 @@ import type { ScanStatus, SourceDto } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { resetAvailabilityStatus, startAvailabilityCheck } from './availability';
+import { collectDouListings } from './dou';
 import { getDatabase } from './database';
 import { resetEvaluationStatus } from './evaluation';
 import { fetchPage } from './http';
@@ -57,21 +58,32 @@ async function scanSource(source: SourceDto, signal: AbortSignal): Promise<void>
   let foundOnPages = 0;
 
   try {
-    const result = await adapter.collectListings(source.searchUrl, {
-      maxPages: limits.maxPagesPerSource,
-      requestDelayMs: REQUEST_DELAY_MS,
-      signal,
-      onPage: (page) => {
-        status.pagesScanned += 1;
-        status.jobsFound += page.jobsOnPage;
-        foundOnPages += page.jobsOnPage;
-        logger.info('scan page parsed', {
-          page: page.pageNumber,
-          jobs: page.jobsOnPage,
-          url: page.url,
-        });
-      },
-    });
+    const onPage = (page: { pageNumber: number; jobsOnPage: number; url: string }): void => {
+      status.pagesScanned += 1;
+      status.jobsFound += page.jobsOnPage;
+      foundOnPages += page.jobsOnPage;
+      logger.info('scan page parsed', {
+        page: page.pageNumber,
+        jobs: page.jobsOnPage,
+        url: page.url,
+      });
+    };
+
+    const result =
+      source.adapterKey === 'dou'
+        ? await collectDouListings(source.searchUrl, {
+            maxPages: limits.maxPagesPerSource,
+            requestDelayMs: REQUEST_DELAY_MS,
+            signal,
+            onPage,
+            fetchPage,
+          })
+        : await adapter.collectListings(source.searchUrl, {
+            maxPages: limits.maxPagesPerSource,
+            requestDelayMs: REQUEST_DELAY_MS,
+            signal,
+            onPage,
+          });
 
     // Жёсткие исключения применяются детерминированно ещё при сборе:
     // военные вакансии не должны попадать в рабочий список даже до оценки AI.

@@ -1,4 +1,4 @@
-import type { BrowserAutomation } from '@ai-job-hunter/browser';
+import type { BrowserAutomation, BrowserFilePayload } from '@ai-job-hunter/browser';
 import type { CandidateProfile } from '@ai-job-hunter/domain';
 
 export interface FillJob {
@@ -131,7 +131,7 @@ export async function fillApplicationFormWithAutomation(
 export async function fillDouApplicationFormWithAutomation(
   automation: BrowserAutomation,
   coverLetter: FillCoverLetter,
-  cvPath: string | null,
+  cvFile: BrowserFilePayload | null,
 ): Promise<FillOutcome> {
   const filled: string[] = [];
   const skipped: string[] = [];
@@ -143,9 +143,9 @@ export async function fillDouApplicationFormWithAutomation(
   await automation.fill('textarea[name="descr"]', coverLetter.text);
   filled.push('Сопроводительное письмо');
 
-  if (cvPath) {
+  if (cvFile) {
     try {
-      await automation.setInputFiles('input[name="user_cv"]', cvPath);
+      await automation.setInputFiles('input[name="user_cv"]', cvFile);
       filled.push('Резюме (файл)');
     } catch {
       skipped.push('Не удалось прикрепить файл резюме');

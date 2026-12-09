@@ -64,24 +64,83 @@ export class DouAdapter implements JobSourceAdapter {
   }
 
   async collectListings(sourceUrl: string, options: CollectOptions): Promise<CollectResult> {
+    const maxBatches = Math.max(1, options.maxPages);
     const page = await this.fetchPage(
       sourceUrl,
       options.signal ? { signal: options.signal } : undefined,
     );
     assertPageOk(page);
 
-    const parsed = parseDouListingPage(page.body, page.url);
+    const firstPage = parseDouListingPage(page.body, page.url);
+    const items = [...firstPage.jobs];
+    let pagesScanned = 1;
+
+    options.onPage?.({
+      pageNumber: firstPage.pageNumber,
+      url: page.url,
+      jobsOnPage: firstPage.jobs.length,
+    });
+
+    // DOU не использует ?page=. Кнопка «Більше вакансій» делает POST на
+    // XHR_VS_URL с CSRF-токеном и текущим количеством вакансий.
+    const xhrUrl = /XHR_VS_URL = "([^"]+)"/.exec(page.body)?.[1];
+    const csrf = /CSRF_TOKEN = "([^"]+)"/.exec(page.body)?.[1];
+    let last = !xhrUrl || !csrf;
+    let count = items.length;
+
+    while (!last && pagesScanned < maxBatches) {
+      if (options.signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError');
+      }
+      try {
+        const body = new URLSearchParams({
+          csrfmiddlewaretoken: csrf ?? '',
+          count: String(count),
+        }).toString();
+        const response = await this.fetchPage(xhrUrl!, {
+          method: 'POST',
+          body,
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          ...(options.signal ? { signal: options.signal } : {}),
+        });
+        assertPageOk(response);
+        const payload = JSON.parse(response.body) as {
+          html?: string;
+          num?: number;
+          last?: boolean;
+          error?: boolean;
+        };
+        if (payload.error || !payload.html) break;
+
+        const batch = parseDouListingPage(payload.html, sourceUrl);
+        for (const item of batch.jobs) {
+          if (!items.some((existing) => existing.externalId === item.externalId)) {
+            items.push(item);
+          }
+        }
+        count += payload.num ?? batch.jobs.length;
+        pagesScanned += 1;
+        last = payload.last === true;
+        options.onPage?.({
+          pageNumber: pagesScanned,
+          url: xhrUrl!,
+          jobsOnPage: batch.jobs.length,
+        });
+        await sleep(400, options.signal);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') throw error;
+        break;
+      }
+    }
+
     const jobs: JobDetails[] = [];
     const seen = new Set<string>();
     const delay = options.requestDelayMs ?? DETAIL_DELAY_MS;
 
-    options.onPage?.({
-      pageNumber: parsed.pageNumber,
-      url: page.url,
-      jobsOnPage: parsed.jobs.length,
-    });
-
-    for (const item of parsed.jobs) {
+    for (const item of items) {
       if (options.signal?.aborted) {
         throw new DOMException('Aborted', 'AbortError');
       }
@@ -98,7 +157,6 @@ export class DouAdapter implements JobSourceAdapter {
         jobs.push(toDouJobDetails(item, parseDouDetail(detailPage.body)));
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') throw error;
-        // Если карточка не загрузилась, сохраняем хотя бы данные из списка.
         jobs.push(
           toDouJobDetails(item, {
             title: item.title,
@@ -111,7 +169,7 @@ export class DouAdapter implements JobSourceAdapter {
       }
     }
 
-    return { jobs, pagesScanned: 1, reachedEnd: true };
+    return { jobs, pagesScanned, reachedEnd: last };
   }
 
   async inspectApplication(_job: JobDetails): Promise<ApplicationFormAnalysis> {

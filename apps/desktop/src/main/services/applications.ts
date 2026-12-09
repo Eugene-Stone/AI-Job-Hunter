@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { app, shell } from 'electron';
 import {
@@ -175,10 +175,16 @@ async function fillApplicationForm(
   const host = new URL(job.canonicalUrl).hostname;
 
   if (host === 'jobs.dou.ua') {
-    const cvPath = cv.metadata
-      ? join(app.getPath('userData'), 'files', 'cv', cv.metadata.storedName)
+    const cvFile = cv.metadata
+      ? {
+          name: cv.metadata.originalName,
+          mimeType: 'application/pdf',
+          buffer: await readFile(
+            join(app.getPath('userData'), 'files', 'cv', cv.metadata.storedName),
+          ),
+        }
       : null;
-    return fillDouApplicationFormWithAutomation(automation, coverLetter, cvPath);
+    return fillDouApplicationFormWithAutomation(automation, coverLetter, cvFile);
   }
 
   const profile = await getProfile();
