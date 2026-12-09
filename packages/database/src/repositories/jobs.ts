@@ -378,6 +378,8 @@ export async function markJobAppliedExternally(db: AppDb, id: string): Promise<v
       status: 'APPLIED_MANUALLY',
       applicationAvailable: false,
       appliedAt: now,
+      rejectionReason: null,
+      rejectionKind: null,
       updatedAt: now,
     })
     .where(eq(jobs.id, id));

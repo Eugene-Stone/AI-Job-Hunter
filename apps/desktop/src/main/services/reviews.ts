@@ -13,6 +13,7 @@ import {
   getJob,
   getReviewItem,
   listReviewItems,
+  markJobAppliedExternally,
   markJobNotEligible,
   restoreJobForRecheck,
   setJobAvailability,
@@ -205,13 +206,9 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
 
     const current = await getJob(db, jobId);
     if (current && current.status !== 'APPLIED_MANUALLY' && current.status !== 'APPLIED') {
-      if (current.status === 'MATCH') {
-        await setJobStatus(db, jobId, 'REVIEW');
-      }
-      const after = await getJob(db, jobId);
-      if (after?.status === 'REVIEW') {
-        await setJobStatus(db, jobId, 'APPLIED_MANUALLY');
-      }
+      // Прямая пометка нужна и для REJECTED: вакансию могли ошибочно
+      // отклонить как недоступную, а на сайте отклик уже отправлен.
+      await markJobAppliedExternally(db, jobId);
     }
   } else if (
     analysis.applicationState === 'NOT_ELIGIBLE' ||
