@@ -14,6 +14,8 @@ export const ru = {
   'nav.profile': 'Профиль и документы',
   'nav.settings': 'Настройки',
 
+  'shell.debugBrowser': 'Отладка браузера',
+  'shell.debugBrowserHint': 'Фоновые проверки открывают видимое окно браузера',
   'shell.autoApplyOff': 'Автоотклики выключены',
   'shell.autoApplyOffHint': 'Отклики отправляются только после явного включения',
   'theme.label': 'Тема',
@@ -416,6 +418,9 @@ export const ru = {
   'settings.browser.engine': 'Движок',
   'settings.browser.camoufox': 'Camoufox (по умолчанию)',
   'settings.browser.headless': 'Запускать без окна (headless)',
+  'settings.browser.debugWindow': 'Показывать окно при фоновых проверках (отладка)',
+  'settings.browser.debugWindowHint':
+    'Окна будут появляться при проверке формы и доступности. Включайте только для отладки адаптеров и отправки.',
   'settings.browser.headlessHint':
     'Влияет на кнопку «Открыть для входа» и ручной просмотр. Фоновые проверки формы и доступности всегда идут без окна; для отладки адаптеров открывайте браузер вручную.',
   'settings.browser.saved': 'Настройки браузера сохранены',

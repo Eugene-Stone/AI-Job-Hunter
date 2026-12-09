@@ -21,12 +21,14 @@ export const BROWSER_ENGINES = ['camoufox'] as const;
 export const browserSettingsSchema = z.object({
   engine: z.enum(BROWSER_ENGINES).default('camoufox'),
   headless: z.boolean().default(false),
+  /** Только для отладки: показывать окно при фоновых проверках. */
+  showBackgroundWindow: z.boolean().default(false),
 });
 
 export type BrowserSettings = z.infer<typeof browserSettingsSchema>;
 
 export function defaultBrowserSettings(): BrowserSettings {
-  return { engine: 'camoufox', headless: false };
+  return { engine: 'camoufox', headless: false, showBackgroundWindow: false };
 }
 
 export const limitSettingsSchema = z.object({

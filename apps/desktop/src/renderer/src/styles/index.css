@@ -253,6 +253,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  gap: 8px;
   height: 54px;
   flex: 0 0 54px;
   padding: 0 28px;
@@ -272,6 +273,16 @@ button {
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
+}
+
+.status-pill--debug {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.status-pill--debug .status-pill__dot {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-soft);
 }
 
 .status-pill__dot {

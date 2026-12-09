@@ -36,6 +36,15 @@ export async function readBrowserPage(
   });
 }
 
+/**
+ * Фоновые проверки по умолчанию headless. В режиме отладки пользователь может
+ * включить видимое окно, чтобы наблюдать за работой адаптера.
+ */
+export async function backgroundHeadless(): Promise<boolean> {
+  const settings = await getBrowserSettings();
+  return !settings.showBackgroundWindow;
+}
+
 export async function openBrowser(url: string): Promise<BrowserStatus> {
   const settings = await getBrowserSettings();
   return getBrowserManager().open(url, { headless: settings.headless });

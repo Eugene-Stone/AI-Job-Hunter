@@ -10,7 +10,7 @@ import type { AvailabilityStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
-import { closeBrowser, isBrowserRunning, readBrowserPage } from './browser';
+import { backgroundHeadless, closeBrowser, isBrowserRunning, readBrowserPage } from './browser';
 import { resetEvaluationStatus } from './evaluation';
 
 function idleStatus(): AvailabilityStatus {
@@ -48,7 +48,9 @@ export async function verifyJobAvailability(jobId: string): Promise<JobAvailabil
   }
 
   try {
-    const page = await readBrowserPage(job.canonicalUrl, { headless: true });
+    const page = await readBrowserPage(job.canonicalUrl, {
+      headless: await backgroundHeadless(),
+    });
     const analysis = analyzeDjinniApplicationForm(page.html);
 
     if (analysis.applicationState === 'ALREADY_APPLIED') {

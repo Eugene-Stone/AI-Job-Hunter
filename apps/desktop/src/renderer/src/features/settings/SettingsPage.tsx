@@ -197,6 +197,7 @@ export function SettingsPage(): ReactElement {
     try {
       const saved = await unwrap(window.api.browser.saveSettings(browser));
       setBrowser(saved);
+      window.dispatchEvent(new Event('ajh:browser-settings-changed'));
       setBrowserMessage(t('settings.browser.saved'));
     } catch (caught) {
       setGlobalError(errorMessage(caught));
@@ -558,6 +559,12 @@ export function SettingsPage(): ReactElement {
             checked={browser.headless}
             onChange={(checked) => setBrowser({ ...browser, headless: checked })}
             hint={t('settings.browser.headlessHint')}
+          />
+          <CheckboxField
+            label={t('settings.browser.debugWindow')}
+            checked={browser.showBackgroundWindow}
+            onChange={(checked) => setBrowser({ ...browser, showBackgroundWindow: checked })}
+            hint={t('settings.browser.debugWindowHint')}
           />
           <div className="inline-actions">
             <button

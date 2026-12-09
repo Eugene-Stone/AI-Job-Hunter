@@ -108,7 +108,9 @@ function installApi(): void {
         listModels: vi.fn(() => ok({ ok: true, models: [], message: '' })),
       },
       browser: {
-        getSettings: vi.fn(() => ok({ engine: 'camoufox', headless: false })),
+        getSettings: vi.fn(() =>
+          ok({ engine: 'camoufox', headless: false, showBackgroundWindow: false }),
+        ),
         saveSettings: vi.fn(),
         getStatus: vi.fn(() =>
           ok({

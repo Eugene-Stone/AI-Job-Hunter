@@ -20,7 +20,7 @@ import type { DetectedAnalysis, ReviewItemDto, ReviewUpdateInput } from '@shared
 import { HandlerError } from '../errors';
 import { getDatabase } from './database';
 import { verifyJobAvailability } from './availability';
-import { readBrowserPage } from './browser';
+import { backgroundHeadless, readBrowserPage } from './browser';
 import { getCvStatus } from './documents';
 import { fetchPage } from './http';
 
@@ -115,7 +115,9 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
 
   try {
     // Анализ формы не должен открывать видимое окно браузера.
-    const page = await readBrowserPage(job.canonicalUrl, { headless: true });
+    const page = await readBrowserPage(job.canonicalUrl, {
+      headless: await backgroundHeadless(),
+    });
     html = page.html;
     usedBrowser = true;
   } catch {

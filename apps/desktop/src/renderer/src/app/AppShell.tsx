@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { NavIcon, type NavIconName } from '@/components/NavIcon';
 import { useTheme, type ThemeMode } from '@/app/theme';
@@ -31,6 +31,28 @@ const THEME_LABELS: Record<ThemeMode, string> = {
 
 export function AppShell(): ReactElement {
   const { mode, setMode } = useTheme();
+  const [debugBrowser, setDebugBrowser] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    const load = async (): Promise<void> => {
+      try {
+        const result = await window.api.browser.getSettings();
+        if (active && result.ok) setDebugBrowser(result.data.showBackgroundWindow);
+      } catch {
+        // Бейдж не должен ломать интерфейс при недоступном IPC.
+      }
+    };
+
+    void load();
+    const onChange = (): void => void load();
+    window.addEventListener('ajh:browser-settings-changed', onChange);
+    return () => {
+      active = false;
+      window.removeEventListener('ajh:browser-settings-changed', onChange);
+    };
+  }, []);
 
   const cycleTheme = (): void => {
     const index = THEME_CYCLE.indexOf(mode);
@@ -81,6 +103,12 @@ export function AppShell(): ReactElement {
 
       <main className="workspace">
         <header className="topbar">
+          {debugBrowser ? (
+            <span className="status-pill status-pill--debug" title={t('shell.debugBrowserHint')}>
+              <span className="status-pill__dot" aria-hidden="true" />
+              {t('shell.debugBrowser')}
+            </span>
+          ) : null}
           <span className="status-pill" title={t('shell.autoApplyOffHint')}>
             <span className="status-pill__dot" aria-hidden="true" />
             {t('shell.autoApplyOff')}
