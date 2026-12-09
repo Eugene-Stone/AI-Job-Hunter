@@ -308,6 +308,12 @@ button {
   max-width: 1180px;
 }
 
+.hidden-lists {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .page-header {
   display: flex;
   flex-direction: column;

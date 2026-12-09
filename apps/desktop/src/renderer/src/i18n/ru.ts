@@ -167,6 +167,8 @@ export const ru = {
   'availability.already': 'Уже откликались',
   'availability.failed': 'Ошибок',
   'availability.stop': 'Остановить проверку',
+  'availability.recheck': 'Перепроверить',
+  'availability.checkRemaining': 'Проверить оставшиеся',
   'availability.done': 'Проверка завершена',
   'availability.hiddenNote': 'Недоступные скрыты из списка; уже отправленные отклики остаются.',
   'availability.hint':
@@ -260,6 +262,7 @@ export const ru = {
   'vacancies.notFound': 'Вакансия не найдена',
   'status.DISCOVERED': 'Найдена',
   'status.READY_TO_APPLY': 'Можно откликаться',
+  'status.UNCHECKED': 'Не проверено',
   'status.EXTRACTED': 'Извлечена',
   'status.EVALUATION_PENDING': 'Ждёт оценки',
   'status.MATCH': 'Подходит',

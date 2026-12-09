@@ -9,7 +9,7 @@ import { DjinniAdapter, type JobDetails } from '@ai-job-hunter/source-adapters';
 import type { ScanStatus, SourceDto } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
-import { resetAvailabilityStatus } from './availability';
+import { resetAvailabilityStatus, startAvailabilityCheck } from './availability';
 import { getDatabase } from './database';
 import { resetEvaluationStatus } from './evaluation';
 import { fetchPage } from './http';
@@ -151,6 +151,21 @@ async function runSources(sources: SourceDto[], signal: AbortSignal): Promise<vo
   status.currentSourceId = null;
   status.currentSourceName = null;
   status.finishedAt = new Date().toISOString();
+
+  // После сканирования сразу проверяем доступность новых вакансий.
+  // Ошибки (нет браузера/входа) не должны ломать скан: вакансии останутся
+  // с пометкой «Не проверено», а пользователь сможет нажать «Перепроверить».
+  if (!signal.aborted) {
+    try {
+      await startAvailabilityCheck(undefined, { onlyUnchecked: true });
+    } catch (error) {
+      if (!(error instanceof HandlerError && error.code === 'NOT_FOUND')) {
+        logger.warn('automatic availability check failed to start', {
+          error: messageOf(error),
+        });
+      }
+    }
+  }
 }
 
 export async function getScanStatus(): Promise<ScanStatus> {

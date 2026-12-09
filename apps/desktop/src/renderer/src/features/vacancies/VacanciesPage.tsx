@@ -50,6 +50,9 @@ function rowStatus(item: { status: string; applicationAvailable: boolean | null 
   if (item.status === 'DISCOVERED' && item.applicationAvailable === true) {
     return { label: t('status.READY_TO_APPLY'), tone: 'success' };
   }
+  if (item.status === 'DISCOVERED' && item.applicationAvailable === null) {
+    return { label: t('status.UNCHECKED'), tone: 'neutral' };
+  }
   return { label: statusLabel(item.status), tone: statusTone(item.status) };
 }
 
@@ -473,6 +476,17 @@ export function VacanciesPage(): ReactElement {
             {totalAll > total ? ` (${t('vacancies.hiddenCount')}: ${totalAll - total})` : ''}
           </span>
           <div className="inline-actions">
+            {unchecked > 0 && !availability?.running ? (
+              <button
+                type="button"
+                className="button button--small"
+                onClick={() => void startAvailability()}
+                disabled={availabilityBusy}
+                title={t('availability.hint')}
+              >
+                {t('availability.checkRemaining')}
+              </button>
+            ) : null}
             {availability?.running ? (
               <button
                 type="button"
@@ -482,17 +496,7 @@ export function VacanciesPage(): ReactElement {
               >
                 {t('availability.stop')}
               </button>
-            ) : (
-              <button
-                type="button"
-                className="button button--small"
-                onClick={() => void startAvailability()}
-                disabled={availabilityBusy}
-                title={t('availability.hint')}
-              >
-                {t('availability.check')}
-              </button>
-            )}
+            ) : null}
             {evalRun?.running ? (
               <button
                 type="button"
@@ -582,6 +586,17 @@ export function VacanciesPage(): ReactElement {
             <span className="muted-small">
               {t('availability.processed')}: {availability.processed} / {availability.total}
             </span>
+            {!availability.running ? (
+              <button
+                type="button"
+                className="button button--small"
+                onClick={() => void startAvailability()}
+                disabled={availabilityBusy}
+                title={t('availability.hint')}
+              >
+                {t('availability.recheck')}
+              </button>
+            ) : null}
           </div>
 
           {availability.currentJobTitle ? (
@@ -636,55 +651,57 @@ export function VacanciesPage(): ReactElement {
         </div>
       )}
 
-      <details className="panel" style={{ marginTop: 8 }}>
-        <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
-          {t('vacancies.appliedTitle')} ({appliedItems.length})
-        </summary>
-        <p className="muted-small" style={{ marginTop: 6 }}>
-          {appliedItems.length > 0 ? t('vacancies.appliedHint') : t('vacancies.appliedEmpty')}
-        </p>
-        {appliedItems.length > 0 ? (
-          <div className="vacancy-list" style={{ marginTop: 8 }}>
-            {appliedItems.map((item) => (
-              <VacancyRow key={item.id} item={item} onOpen={(id) => void openDetail(id)} />
-            ))}
-          </div>
-        ) : null}
-      </details>
+      <div className="hidden-lists">
+        <details className="panel">
+          <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
+            {t('vacancies.appliedTitle')} ({appliedItems.length})
+          </summary>
+          <p className="muted-small" style={{ marginTop: 6 }}>
+            {appliedItems.length > 0 ? t('vacancies.appliedHint') : t('vacancies.appliedEmpty')}
+          </p>
+          {appliedItems.length > 0 ? (
+            <div className="vacancy-list" style={{ marginTop: 8 }}>
+              {appliedItems.map((item) => (
+                <VacancyRow key={item.id} item={item} onOpen={(id) => void openDetail(id)} />
+              ))}
+            </div>
+          ) : null}
+        </details>
 
-      <details className="panel" style={{ marginTop: 8 }}>
-        <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
-          {t('vacancies.unavailableTitle')} ({unavailableItems.length})
-        </summary>
-        <p className="muted-small" style={{ marginTop: 6 }}>
-          {unavailableItems.length > 0
-            ? t('vacancies.unavailableHint')
-            : t('vacancies.unavailableEmpty')}
-        </p>
-        {unavailableItems.length > 0 ? (
-          <div className="vacancy-list" style={{ marginTop: 8 }}>
-            {unavailableItems.map((item) => (
-              <VacancyRow key={item.id} item={item} onOpen={(id) => void openDetail(id)} />
-            ))}
-          </div>
-        ) : null}
-      </details>
+        <details className="panel">
+          <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
+            {t('vacancies.unavailableTitle')} ({unavailableItems.length})
+          </summary>
+          <p className="muted-small" style={{ marginTop: 6 }}>
+            {unavailableItems.length > 0
+              ? t('vacancies.unavailableHint')
+              : t('vacancies.unavailableEmpty')}
+          </p>
+          {unavailableItems.length > 0 ? (
+            <div className="vacancy-list" style={{ marginTop: 8 }}>
+              {unavailableItems.map((item) => (
+                <VacancyRow key={item.id} item={item} onOpen={(id) => void openDetail(id)} />
+              ))}
+            </div>
+          ) : null}
+        </details>
 
-      <details className="panel" style={{ marginTop: 8 }}>
-        <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
-          {t('vacancies.rejectedTitle')} ({rejectedItems.length})
-        </summary>
-        <p className="muted-small" style={{ marginTop: 6 }}>
-          {rejectedItems.length > 0 ? t('vacancies.rejectedHint') : t('vacancies.rejectedEmpty')}
-        </p>
-        {rejectedItems.length > 0 ? (
-          <div className="vacancy-list" style={{ marginTop: 8 }}>
-            {rejectedItems.map((item) => (
-              <VacancyRow key={item.id} item={item} onOpen={(id) => void openDetail(id)} />
-            ))}
-          </div>
-        ) : null}
-      </details>
+        <details className="panel">
+          <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
+            {t('vacancies.rejectedTitle')} ({rejectedItems.length})
+          </summary>
+          <p className="muted-small" style={{ marginTop: 6 }}>
+            {rejectedItems.length > 0 ? t('vacancies.rejectedHint') : t('vacancies.rejectedEmpty')}
+          </p>
+          {rejectedItems.length > 0 ? (
+            <div className="vacancy-list" style={{ marginTop: 8 }}>
+              {rejectedItems.map((item) => (
+                <VacancyRow key={item.id} item={item} onOpen={(id) => void openDetail(id)} />
+              ))}
+            </div>
+          ) : null}
+        </details>
+      </div>
 
       {selected ? (
         <Modal

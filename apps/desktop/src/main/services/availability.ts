@@ -95,7 +95,10 @@ export function resetAvailabilityStatus(force = false): void {
   status = idleStatus();
 }
 
-export async function startAvailabilityCheck(limit?: number): Promise<AvailabilityStatus> {
+export async function startAvailabilityCheck(
+  limit?: number,
+  options: { onlyUnchecked?: boolean } = {},
+): Promise<AvailabilityStatus> {
   if (status.running) {
     throw new HandlerError('UNAVAILABLE', 'Проверка доступности уже выполняется');
   }
@@ -103,10 +106,10 @@ export async function startAvailabilityCheck(limit?: number): Promise<Availabili
   // На экране должна быть панель только текущей операции.
   resetEvaluationStatus();
 
-  // Кнопка «Проверить отклики» — это явная перепроверка: заново смотрим и уже
-  // проверенные вакансии, чтобы применить актуальные правила доступности.
+  // Автозапуск после скана проверяет только непроверенные вакансии.
+  // Ручное «Перепроверить» заново смотрит и уже проверенные.
   const jobs = await listJobsForAvailabilityCheck(getDatabase().db, Math.min(limit ?? 200, 500), {
-    includeChecked: true,
+    includeChecked: !options.onlyUnchecked,
   });
 
   if (jobs.length === 0) {
