@@ -1152,6 +1152,10 @@ select.input {
   -webkit-line-clamp: 2;
 }
 
+.vacancy-row__reason--applied {
+  color: var(--text-muted);
+}
+
 .vacancy-row__side {
   display: flex;
   align-items: center;

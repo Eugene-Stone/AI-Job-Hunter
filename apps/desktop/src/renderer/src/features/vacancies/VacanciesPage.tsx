@@ -70,7 +70,11 @@ function VacancyRow({
           {item.sourceName ? ` · ${item.sourceName}` : ''}
           {item.location ? ` · ${item.location}` : ''}
         </span>
-        {item.rejectionReason ? (
+        {item.appliedAt ? (
+          <span className="vacancy-row__reason vacancy-row__reason--applied">
+            {t('vacancies.appliedDetected')}: {formatDate(item.appliedAt)}
+          </span>
+        ) : item.rejectionReason ? (
           <span className="vacancy-row__reason">{item.rejectionReason}</span>
         ) : null}
       </span>
@@ -126,6 +130,7 @@ export function VacanciesPage(): ReactElement {
   const [items, setItems] = useState<JobListItem[]>([]);
   const [rejectedItems, setRejectedItems] = useState<JobListItem[]>([]);
   const [unavailableItems, setUnavailableItems] = useState<JobListItem[]>([]);
+  const [appliedItems, setAppliedItems] = useState<JobListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [totalAll, setTotalAll] = useState(0);
   const [available, setAvailable] = useState(0);
@@ -168,12 +173,14 @@ export function VacanciesPage(): ReactElement {
       setError('');
 
       try {
-        const [rejected, unavailable] = await Promise.all([
+        const [rejected, unavailable, applied] = await Promise.all([
           unwrap(window.api.vacancies.list({ hiddenGroup: 'rejected', limit: 100, offset: 0 })),
           unwrap(window.api.vacancies.list({ hiddenGroup: 'unavailable', limit: 100, offset: 0 })),
+          unwrap(window.api.vacancies.list({ hiddenGroup: 'applied', limit: 100, offset: 0 })),
         ]);
         setRejectedItems(rejected.items);
         setUnavailableItems(unavailable.items);
+        setAppliedItems(applied.items);
       } catch {
         // Скрытые списки не должны ломать основной экран.
       }
@@ -388,6 +395,7 @@ export function VacanciesPage(): ReactElement {
       setItems([]);
       setRejectedItems([]);
       setUnavailableItems([]);
+      setAppliedItems([]);
       setTotal(0);
       setTotalAll(0);
       setAvailable(0);
@@ -628,7 +636,23 @@ export function VacanciesPage(): ReactElement {
         </div>
       )}
 
-      <details className="panel" style={{ marginTop: 16 }}>
+      <details className="panel" style={{ marginTop: 8 }}>
+        <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
+          {t('vacancies.appliedTitle')} ({appliedItems.length})
+        </summary>
+        <p className="muted-small" style={{ marginTop: 6 }}>
+          {appliedItems.length > 0 ? t('vacancies.appliedHint') : t('vacancies.appliedEmpty')}
+        </p>
+        {appliedItems.length > 0 ? (
+          <div className="vacancy-list" style={{ marginTop: 8 }}>
+            {appliedItems.map((item) => (
+              <VacancyRow key={item.id} item={item} onOpen={(id) => void openDetail(id)} />
+            ))}
+          </div>
+        ) : null}
+      </details>
+
+      <details className="panel" style={{ marginTop: 8 }}>
         <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
           {t('vacancies.unavailableTitle')} ({unavailableItems.length})
         </summary>
@@ -646,7 +670,7 @@ export function VacanciesPage(): ReactElement {
         ) : null}
       </details>
 
-      <details className="panel" style={{ marginTop: 16 }}>
+      <details className="panel" style={{ marginTop: 8 }}>
         <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
           {t('vacancies.rejectedTitle')} ({rejectedItems.length})
         </summary>
