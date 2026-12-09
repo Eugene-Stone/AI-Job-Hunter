@@ -24,6 +24,11 @@
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, 'Helvetica Neue', Arial,
     sans-serif;
   --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 240ms;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1472,4 +1477,219 @@ select.input {
 
 .check-list__fail {
   color: var(--danger);
+}
+
+/* ---------- Motion ---------- */
+
+.workspace__content {
+  animation: page-enter var(--dur-slow) var(--ease-out);
+}
+
+.modal-backdrop {
+  animation: backdrop-in var(--dur) var(--ease-out);
+}
+
+.modal {
+  transform-origin: 50% 45%;
+  animation: modal-in var(--dur-slow) var(--ease-out);
+}
+
+.modal-backdrop--closing {
+  animation: backdrop-out 150ms ease forwards;
+}
+
+.modal--closing {
+  animation: modal-out 150ms var(--ease-standard) forwards;
+}
+
+.button,
+.icon-button,
+.nav-link,
+.segmented__item,
+.theme-toggle,
+.source-row,
+.vacancy-row,
+.application-row,
+.input,
+.preview-box {
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur) var(--ease-standard),
+    transform 100ms var(--ease-standard),
+    opacity var(--dur-fast) var(--ease-standard);
+}
+
+.button:active:not(:disabled),
+.icon-button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.nav-link:hover {
+  transform: translateX(2px);
+}
+
+.source-row:hover,
+.application-row:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow);
+}
+
+.vacancy-row:hover {
+  transform: translateX(2px);
+}
+
+.input:focus {
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+
+.panel--closable,
+.scan-progress {
+  animation: panel-in var(--dur) var(--ease-out);
+}
+
+.status-line {
+  animation: status-in 160ms var(--ease-out);
+}
+
+.hidden-lists summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+}
+
+.hidden-lists summary::-webkit-details-marker {
+  display: none;
+}
+
+.hidden-lists summary::before {
+  content: '▸';
+  display: inline-block;
+  color: var(--text-muted);
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.hidden-lists details[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.hidden-lists details[open] > *:not(summary) {
+  animation: accordion-in var(--dur) var(--ease-out);
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modal-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes status-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes accordion-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@supports selector(::details-content) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+
+  .hidden-lists details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--dur-slow) var(--ease-out),
+      content-visibility var(--dur-slow) allow-discrete;
+  }
+
+  .hidden-lists details[open]::details-content {
+    block-size: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

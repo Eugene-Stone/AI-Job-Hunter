@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { NavIcon, type NavIconName } from '@/components/NavIcon';
 import { useTheme, type ThemeMode } from '@/app/theme';
 import { t } from '@/i18n';
@@ -31,6 +31,7 @@ const THEME_LABELS: Record<ThemeMode, string> = {
 
 export function AppShell(): ReactElement {
   const { mode, setMode } = useTheme();
+  const location = useLocation();
   const [debugBrowser, setDebugBrowser] = useState(false);
 
   useEffect(() => {
@@ -115,7 +116,7 @@ export function AppShell(): ReactElement {
           </span>
         </header>
 
-        <div className="workspace__content">
+        <div className="workspace__content" key={location.pathname}>
           <Outlet />
         </div>
       </main>

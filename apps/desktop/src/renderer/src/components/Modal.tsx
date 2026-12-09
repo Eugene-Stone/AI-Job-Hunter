@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { t } from '@/i18n';
 
@@ -17,18 +17,40 @@ export function Modal({
   footer,
   size = 'default',
 }: ModalProps): ReactElement {
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | null>(null);
+
+  const requestClose = useCallback((): void => {
+    if (closing) return;
+    setClosing(true);
+    closeTimer.current = window.setTimeout(onClose, 160);
+  }, [closing, onClose]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') requestClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [requestClose]);
+
+  useEffect(
+    () => () => {
+      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    },
+    [],
+  );
 
   return (
-    <div className="modal-backdrop" onMouseDown={onClose} role="presentation">
+    <div
+      className={closing ? 'modal-backdrop modal-backdrop--closing' : 'modal-backdrop'}
+      onMouseDown={requestClose}
+      role="presentation"
+    >
       <div
-        className={size === 'wide' ? 'modal modal--wide' : 'modal'}
+        className={['modal', size === 'wide' ? 'modal--wide' : '', closing ? 'modal--closing' : '']
+          .filter(Boolean)
+          .join(' ')}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -39,7 +61,7 @@ export function Modal({
           <button
             type="button"
             className="icon-button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label={t('common.close')}
           >
             ×
