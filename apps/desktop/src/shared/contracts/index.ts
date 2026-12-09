@@ -111,6 +111,9 @@ export interface DesktopApi {
     openScreenshot(jobId: string): Promise<IpcResult<ApplicationScreenshotResult>>;
     list(): Promise<IpcResult<ApplicationListItem[]>>;
     retry(jobId: string): Promise<IpcResult<{ ok: boolean; message: string }>>;
+    reconcile(
+      jobId: string,
+    ): Promise<IpcResult<{ status: 'APPLIED' | 'NOT_SENT'; message: string }>>;
     batchStart(): Promise<IpcResult<ApplicationBatchStatus>>;
     batchStop(): Promise<IpcResult<ApplicationBatchStatus>>;
     batchStatus(): Promise<IpcResult<ApplicationBatchStatus>>;

@@ -236,4 +236,9 @@ export const applicationRetryResultSchema = z.object({
   message: z.string(),
 });
 
+export const applicationReconcileResultSchema = z.object({
+  status: z.enum(['APPLIED', 'NOT_SENT']),
+  message: z.string(),
+});
+
 export type ApplicationScreenshotResult = z.infer<typeof applicationScreenshotResultSchema>;

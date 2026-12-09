@@ -23,6 +23,7 @@ import {
   applicationReadinessSchema,
   applicationBatchStatusSchema,
   applicationListSchema,
+  applicationReconcileResultSchema,
   applicationRetryResultSchema,
   applicationScreenshotResultSchema,
   applicationSubmitResultSchema,
@@ -84,6 +85,7 @@ import {
   dryRunApplication,
   getApplicationHistory,
   openApplicationScreenshot,
+  reconcileUnconfirmedApplication,
   retryUnconfirmedApplication,
   submitApplication,
 } from './services/applications';
@@ -330,6 +332,12 @@ export function registerIpcHandlers(): void {
     z.object({ jobId: z.string().min(1) }),
     applicationRetryResultSchema,
     (input) => retryUnconfirmedApplication(input.jobId),
+  );
+  expose(
+    IPC_CHANNELS.applicationsReconcile,
+    z.object({ jobId: z.string().min(1) }),
+    applicationReconcileResultSchema,
+    (input) => reconcileUnconfirmedApplication(input.jobId),
   );
   expose(
     IPC_CHANNELS.applicationsBatchStart,

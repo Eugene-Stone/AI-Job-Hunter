@@ -54,6 +54,7 @@ export const IPC_CHANNELS = {
   applicationsSubmit: 'applications:submit',
   applicationsList: 'applications:list',
   applicationsRetry: 'applications:retry',
+  applicationsReconcile: 'applications:reconcile',
   applicationsBatchStart: 'applications:batchStart',
   applicationsBatchStop: 'applications:batchStop',
   applicationsBatchStatus: 'applications:batchStatus',

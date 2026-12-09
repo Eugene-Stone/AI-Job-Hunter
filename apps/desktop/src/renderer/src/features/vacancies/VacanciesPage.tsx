@@ -178,6 +178,8 @@ export function VacanciesPage(): ReactElement {
   const [dryRunReport, setDryRunReport] = useState<ApplicationDryRunResult | null>(null);
   const [submitBusy, setSubmitBusy] = useState(false);
   const [retryBusy, setRetryBusy] = useState(false);
+  const [reconcileBusy, setReconcileBusy] = useState(false);
+  const [reconcileMessage, setReconcileMessage] = useState('');
   const [submitReport, setSubmitReport] = useState<ApplicationSubmitResult | null>(null);
   const [realSubmissionEnabled, setRealSubmissionEnabled] = useState(false);
   const [maxPerRun, setMaxPerRun] = useState(0);
@@ -294,6 +296,7 @@ export function VacanciesPage(): ReactElement {
     setAnalysisMessage('');
     setDryRunReport(null);
     setSubmitReport(null);
+    setReconcileMessage('');
     setReadiness(readinessCache[id] ?? null);
     try {
       const detail = await unwrap(window.api.vacancies.get(id));
@@ -601,6 +604,27 @@ export function VacanciesPage(): ReactElement {
       if (!result.opened) setDetailError(result.message ?? t('common.error'));
     } catch (caught) {
       setDetailError(errorMessage(caught));
+    }
+  };
+
+  const reconcileUnconfirmed = async (): Promise<void> => {
+    if (!selected) return;
+    setReconcileBusy(true);
+    setDetailError('');
+    setReconcileMessage('');
+    try {
+      const result = await unwrap(window.api.applications.reconcile(selected.id));
+      setReconcileMessage(result.message);
+      if (result.status === 'APPLIED') {
+        const detail = await unwrap(window.api.vacancies.get(selected.id));
+        setSelected(detail);
+        setSubmitReport(null);
+        await reload();
+      }
+    } catch (caught) {
+      setDetailError(errorMessage(caught));
+    } finally {
+      setReconcileBusy(false);
     }
   };
 
@@ -1158,16 +1182,30 @@ export function VacanciesPage(): ReactElement {
                 </>
               ) : null}
               {selected.status === 'SUBMISSION_UNCONFIRMED' ? (
-                <button
-                  type="button"
-                  className="button button--small"
-                  onClick={() => void retryUnconfirmed()}
-                  disabled={retryBusy}
-                >
-                  {retryBusy ? t('common.loading') : t('application.retryUnconfirmed')}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="button button--small button--primary"
+                    onClick={() => void reconcileUnconfirmed()}
+                    disabled={reconcileBusy}
+                  >
+                    {reconcileBusy ? t('common.loading') : t('application.reconcile')}
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--small"
+                    onClick={() => void retryUnconfirmed()}
+                    disabled={retryBusy}
+                  >
+                    {retryBusy ? t('common.loading') : t('application.retryUnconfirmed')}
+                  </button>
+                </>
               ) : null}
             </div>
+
+            {reconcileMessage ? (
+              <div className="status-line status-line--info">{reconcileMessage}</div>
+            ) : null}
 
             {submitReport ? (
               <div

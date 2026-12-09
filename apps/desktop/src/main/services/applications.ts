@@ -19,7 +19,10 @@ import {
   setJobAppliedAt,
   setJobStatus,
 } from '@ai-job-hunter/database';
-import { DJINNI_FORM_ANALYSIS_VERSION } from '@ai-job-hunter/source-adapters';
+import {
+  analyzeDjinniApplicationForm,
+  DJINNI_FORM_ANALYSIS_VERSION,
+} from '@ai-job-hunter/source-adapters';
 import type {
   ApplicationDryRunResult,
   ApplicationReadiness,
@@ -438,15 +441,21 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
       '#apply_form button[type="submit"], #apply_form button:has-text("Надіслати відгук"), #apply_form button:has-text("Отправить отклик")',
     );
 
-    // Даём Djinni обработать отправку и показать подтверждение.
-    await new Promise((resolve) => setTimeout(resolve, 3000));
-
-    const html = await automation.content();
-    const pageUrl = await automation.url();
-    const confirmed =
-      /(відгук (надіслано|відправлено)|дякуємо за відгук|you have (successfully )?applied|application (sent|submitted)|вже відгукнулись|вже маєте діалог|відкрити діалог)/i.test(
-        html,
-      ) || /inbox|messages|dialog/i.test(pageUrl);
+    // Djinni может показывать подтверждение с задержкой — проверяем несколько раз.
+    let confirmed = false;
+    for (let attempt = 0; attempt < 7 && !confirmed; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      try {
+        const html = await automation.content();
+        const pageUrl = await automation.url();
+        confirmed =
+          /(відгук (надіслано|відправлено)|дякуємо за відгук|you have (successfully )?applied|application (sent|submitted)|вже відгукнулись|вже маєте діалог|відкрити діалог)/i.test(
+            html,
+          ) || /inbox|messages|dialog/i.test(pageUrl);
+      } catch {
+        // Страница может перезагружаться.
+      }
+    }
 
     const screenshotsDir = join(app.getPath('userData'), 'files', 'screenshots');
     await mkdir(screenshotsDir, { recursive: true, mode: 0o700 });
@@ -591,4 +600,48 @@ export async function retryUnconfirmedApplication(
   });
   logger.info('unconfirmed application returned to work', { jobId });
   return { ok: true, message: 'Вакансия возвращена в работу' };
+}
+
+/**
+ * Проверяет страницу вакансии со статусом SUBMISSION_UNCONFIRMED.
+ * Если Djinni уже показывает диалог — подтверждает отклик; иначе оставляет
+ * решение пользователю (вернуть в работу).
+ */
+export async function reconcileUnconfirmedApplication(
+  jobId: string,
+): Promise<{ status: 'APPLIED' | 'NOT_SENT'; message: string }> {
+  const db = getDatabase().db;
+  const job = await getJob(db, jobId);
+  if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
+  if (job.status !== 'SUBMISSION_UNCONFIRMED') {
+    throw new HandlerError('UNAVAILABLE', 'Вакансия не находится в статусе «Не подтверждён»');
+  }
+
+  const page = await readBrowserPage(job.canonicalUrl, {
+    headless: await backgroundHeadless(),
+  });
+  const analysis = analyzeDjinniApplicationForm(page.html);
+
+  if (analysis.applicationState !== 'ALREADY_APPLIED') {
+    return {
+      status: 'NOT_SENT',
+      message: 'Djinni не показывает отправленный отклик. Можно вернуть вакансию в работу.',
+    };
+  }
+
+  const now = new Date();
+  await setJobStatus(db, jobId, 'APPLIED');
+  await setJobAppliedAt(db, jobId, now);
+  await saveApplication(db, jobId, {
+    status: 'SUBMITTED',
+    submittedAt: now,
+    confirmationText: 'Подтверждено при повторной проверке страницы',
+    errorCode: null,
+    errorMessage: null,
+  });
+  logger.info('unconfirmed application reconciled as applied', { jobId });
+  return {
+    status: 'APPLIED',
+    message: 'Отклик подтверждён: Djinni показывает диалог с рекрутером.',
+  };
 }
