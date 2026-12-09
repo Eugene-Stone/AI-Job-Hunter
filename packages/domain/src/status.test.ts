@@ -59,6 +59,10 @@ describe('job state machine', () => {
     }
   });
 
+  it('allows a reviewed vacancy to start an application', () => {
+    expect(canTransitionJob('REVIEW', 'APPLICATION_PENDING')).toBe(true);
+  });
+
   it('marks ARCHIVED as terminal', () => {
     expect(isTerminalJobStatus('ARCHIVED')).toBe(true);
     expect(nextJobStatuses('ARCHIVED')).toEqual([]);

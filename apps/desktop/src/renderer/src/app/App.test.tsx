@@ -134,6 +134,7 @@ function installApi(): void {
           ok({
             maxApplicationsPerRun: 1,
             maxApplicationsPerDay: 5,
+            allowRealSubmission: false,
             minActionDelayMs: 3000,
             sourceCooldownMinutes: 30,
             maxPagesPerSource: 20,

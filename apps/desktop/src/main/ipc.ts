@@ -22,6 +22,7 @@ import {
   applicationDryRunResultSchema,
   applicationReadinessSchema,
   applicationScreenshotResultSchema,
+  applicationSubmitResultSchema,
   availabilityStatusSchema,
   evaluationRunInputSchema,
   evaluationRunStatusSchema,
@@ -74,6 +75,7 @@ import {
   checkApplicationReadiness,
   dryRunApplication,
   openApplicationScreenshot,
+  submitApplication,
 } from './services/applications';
 import { getDashboardSummary } from './services/dashboard';
 import { analyzeApplication, getReviewQueue, updateReview } from './services/reviews';
@@ -299,6 +301,12 @@ export function registerIpcHandlers(): void {
     z.object({ jobId: z.string().min(1) }),
     applicationDryRunResultSchema,
     (input) => dryRunApplication(input.jobId),
+  );
+  expose(
+    IPC_CHANNELS.applicationsSubmit,
+    z.object({ jobId: z.string().min(1) }),
+    applicationSubmitResultSchema,
+    (input) => submitApplication(input.jobId),
   );
   expose(
     IPC_CHANNELS.applicationsOpenScreenshot,

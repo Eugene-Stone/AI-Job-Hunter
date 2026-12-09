@@ -4,6 +4,7 @@ import { JOB_STATUSES, type JobStatus } from '@ai-job-hunter/domain';
 import type {
   ApplicationDryRunResult,
   ApplicationReadiness,
+  ApplicationSubmitResult,
   AvailabilityStatus,
   DetectedAnalysis,
   Evaluation,
@@ -157,6 +158,9 @@ export function VacanciesPage(): ReactElement {
   const [readinessBusy, setReadinessBusy] = useState(false);
   const [dryRunBusy, setDryRunBusy] = useState(false);
   const [dryRunReport, setDryRunReport] = useState<ApplicationDryRunResult | null>(null);
+  const [submitBusy, setSubmitBusy] = useState(false);
+  const [submitReport, setSubmitReport] = useState<ApplicationSubmitResult | null>(null);
+  const [realSubmissionEnabled, setRealSubmissionEnabled] = useState(false);
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
   const previousEvalRunning = useRef(false);
@@ -168,6 +172,25 @@ export function VacanciesPage(): ReactElement {
   useEffect(() => {
     selectedRef.current = selected;
   }, [selected]);
+
+  useEffect(() => {
+    let active = true;
+    const load = async (): Promise<void> => {
+      try {
+        const result = await window.api.limits.getSettings();
+        if (active && result.ok) setRealSubmissionEnabled(result.data.allowRealSubmission);
+      } catch {
+        // Настройка не должна ломать страницу.
+      }
+    };
+    void load();
+    const onChange = (): void => void load();
+    window.addEventListener('ajh:limits-changed', onChange);
+    return () => {
+      active = false;
+      window.removeEventListener('ajh:limits-changed', onChange);
+    };
+  }, []);
 
   const refreshReadiness = useCallback(async (jobId: string): Promise<void> => {
     try {
@@ -244,6 +267,7 @@ export function VacanciesPage(): ReactElement {
     setDetailError('');
     setAnalysisMessage('');
     setDryRunReport(null);
+    setSubmitReport(null);
     setReadiness(readinessCache[id] ?? null);
     try {
       const detail = await unwrap(window.api.vacancies.get(id));
@@ -461,6 +485,25 @@ export function VacanciesPage(): ReactElement {
       setDetailError(errorMessage(caught));
     } finally {
       setDryRunBusy(false);
+    }
+  };
+
+  const runSubmit = async (): Promise<void> => {
+    if (!selected) return;
+    if (!window.confirm(t('application.submitConfirm'))) return;
+    setSubmitBusy(true);
+    setDetailError('');
+    setSubmitReport(null);
+    try {
+      const result = await unwrap(window.api.applications.submit(selected.id));
+      setSubmitReport(result);
+      const detail = await unwrap(window.api.vacancies.get(selected.id));
+      setSelected(detail);
+      await reload();
+    } catch (caught) {
+      setDetailError(errorMessage(caught));
+    } finally {
+      setSubmitBusy(false);
     }
   };
 
@@ -920,17 +963,65 @@ export function VacanciesPage(): ReactElement {
               </button>
               {selected.formAnalysis?.classification === 'SIMPLE' &&
               (selected.status === 'MATCH' || selected.status === 'REVIEW') ? (
-                <button
-                  type="button"
-                  className="button button--small"
-                  onClick={() => void runDryRun()}
-                  disabled={dryRunBusy}
-                  title={t('application.dryRunHint')}
-                >
-                  {dryRunBusy ? t('common.loading') : t('application.dryRun')}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="button button--small"
+                    onClick={() => void runDryRun()}
+                    disabled={dryRunBusy}
+                    title={t('application.dryRunHint')}
+                  >
+                    {dryRunBusy ? t('common.loading') : t('application.dryRun')}
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--small button--primary"
+                    onClick={() => void runSubmit()}
+                    disabled={submitBusy || !realSubmissionEnabled}
+                    title={
+                      realSubmissionEnabled
+                        ? t('application.submitHint')
+                        : t('application.submitDisabled')
+                    }
+                  >
+                    {submitBusy ? t('common.loading') : t('application.submit')}
+                  </button>
+                </>
               ) : null}
             </div>
+
+            {submitReport ? (
+              <div
+                className={
+                  submitReport.status === 'SUBMITTED'
+                    ? 'status-line status-line--success dry-run-report'
+                    : submitReport.status === 'UNCONFIRMED'
+                      ? 'status-line status-line--info dry-run-report'
+                      : 'status-line status-line--error dry-run-report'
+                }
+              >
+                <strong>{submitReport.message}</strong>
+                {submitReport.filled.length > 0 ? (
+                  <span>
+                    {t('application.dryRunFilled')}: {submitReport.filled.join('; ')}
+                  </span>
+                ) : null}
+                {submitReport.skipped.length > 0 ? (
+                  <span>
+                    {t('application.dryRunSkipped')}: {submitReport.skipped.join('; ')}
+                  </span>
+                ) : null}
+                {submitReport.screenshotPath ? (
+                  <button
+                    type="button"
+                    className="button button--small"
+                    onClick={() => void openDryRunScreenshot()}
+                  >
+                    {t('application.dryRunScreenshot')}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
 
             {dryRunReport ? (
               <div

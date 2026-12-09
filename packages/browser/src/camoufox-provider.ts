@@ -186,6 +186,8 @@ export class CamoufoxProvider implements BrowserProvider {
           await page().screenshot({ path, fullPage: true });
         }
       },
+      content: async () => page().content(),
+      url: async () => page().url(),
     };
   }
 

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, gte } from 'drizzle-orm';
 import type { AppDb } from '../client';
 import { applications, jobs } from '../schema';
 
@@ -107,4 +107,12 @@ export async function listApplications(db: AppDb): Promise<ApplicationListItem[]
     .from(applications)
     .innerJoin(jobs, eq(applications.jobId, jobs.id))
     .orderBy(desc(applications.updatedAt));
+}
+
+export async function countSubmittedApplicationsSince(db: AppDb, since: Date): Promise<number> {
+  const rows = await db
+    .select({ value: count() })
+    .from(applications)
+    .where(and(eq(applications.status, 'SUBMITTED'), gte(applications.submittedAt, since)));
+  return rows[0]?.value ?? 0;
 }

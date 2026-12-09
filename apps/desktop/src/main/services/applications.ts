@@ -9,23 +9,27 @@ import {
   type JobStatus,
 } from '@ai-job-hunter/domain';
 import {
+  countSubmittedApplicationsSince,
   getApplicationByJob,
   getJob,
   getLatestEvaluation,
   getReviewItemByJob,
   saveApplication,
+  setJobStatus,
 } from '@ai-job-hunter/database';
 import { DJINNI_FORM_ANALYSIS_VERSION } from '@ai-job-hunter/source-adapters';
 import type {
   ApplicationDryRunResult,
   ApplicationReadiness,
   ApplicationScreenshotResult,
+  ApplicationSubmitResult,
 } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
 import { getCoverLetter, getCvStatus } from './documents';
 import { analyzeApplication } from './reviews';
+import { getLimitSettings } from './settings';
 import { pruneScreenshots } from './screenshots';
 import { backgroundHeadless, getBrowserAutomation, readBrowserPage } from './browser';
 
@@ -108,6 +112,7 @@ export async function checkApplicationReadiness(jobId: string): Promise<Applicat
   const evaluation = await getLatestEvaluation(db, jobId);
   const coverLetter = await getCoverLetter();
   const cv = await getCvStatus();
+  const limits = await getLimitSettings();
 
   return evaluateApplicationReadiness({
     jobStatus: job.status as JobStatus,
@@ -119,8 +124,8 @@ export async function checkApplicationReadiness(jobId: string): Promise<Applicat
     hasCv: cv.available,
     cvSupportedByForm: form?.supportsCv ?? false,
     allowCoverLetterOnly: false,
-    adapterSupportsSubmit: false,
-    autoApplyEnabled: false,
+    adapterSupportsSubmit: true,
+    autoApplyEnabled: limits.allowRealSubmission,
     alreadyApplied: job.status === 'APPLIED' || job.status === 'APPLIED_MANUALLY',
     limitsReached: false,
   });
@@ -131,6 +136,73 @@ function normalizeResumeName(value: string): string {
     .toLowerCase()
     .replace(/\.[a-z0-9]+$/i, '')
     .replace(/[^a-z0-9а-яіїєґ]+/gi, '');
+}
+
+type JobForFill = NonNullable<Awaited<ReturnType<typeof getJob>>>;
+type CoverLetterForFill = Awaited<ReturnType<typeof getCoverLetter>>;
+type CvForFill = Awaited<ReturnType<typeof getCvStatus>>;
+
+interface FillOutcome {
+  filled: string[];
+  skipped: string[];
+}
+
+async function fillApplicationForm(
+  job: JobForFill,
+  coverLetter: CoverLetterForFill,
+  cv: CvForFill,
+): Promise<FillOutcome> {
+  await readBrowserPage(job.canonicalUrl, { headless: await backgroundHeadless() });
+  const automation = getBrowserAutomation();
+
+  const filled: string[] = [];
+  const skipped: string[] = [];
+
+  const messageSelector = 'textarea[name="message"]';
+  if (!(await automation.isVisible(messageSelector))) {
+    await automation.click(
+      'a.js-inbox-toggle-reply-form, button.js-inbox-toggle-reply-form, a:has-text("Відгукнутися"), button:has-text("Відгукнутися"), a:has-text("Откликнуться")',
+    );
+  }
+  await automation.waitFor(messageSelector);
+  await automation.fill(messageSelector, coverLetter.text);
+  filled.push('Сопроводительное письмо');
+
+  const resumeSelector = 'select[name="cv_file_upload_id"]';
+  if (await automation.isVisible(resumeSelector)) {
+    const metadata = cv.metadata;
+    if (metadata) {
+      const options = await automation.getSelectOptions(resumeSelector);
+      const target = metadata.originalName;
+      const match =
+        options.find(
+          (option) => normalizeResumeName(option.label) === normalizeResumeName(target),
+        ) ??
+        options.find((option) =>
+          normalizeResumeName(option.label).includes(normalizeResumeName(target)),
+        );
+      if (match) {
+        await automation.selectOption(resumeSelector, match.value);
+        filled.push(`Резюме: ${match.label}`);
+      } else {
+        skipped.push('Резюме с именем файла не найдено среди вариантов');
+      }
+    } else {
+      skipped.push('Резюме (CV) не загружено');
+    }
+  } else {
+    skipped.push('Поле выбора резюме не найдено');
+  }
+
+  const salarySelector = 'input[name="salary_changed"]';
+  if (job.salaryMax !== null && (await automation.isVisible(salarySelector))) {
+    await automation.fill(salarySelector, String(job.salaryMax));
+    filled.push(`Зарплата: ${job.salaryMax} ${job.salaryCurrency ?? ''}`.trim());
+  } else {
+    skipped.push('Поле зарплаты не найдено или верхняя граница не указана');
+  }
+
+  return { filled, skipped };
 }
 
 /**
@@ -168,53 +240,15 @@ export async function dryRunApplication(jobId: string): Promise<ApplicationDryRu
     throw new HandlerError('UNAVAILABLE', 'Резюме (CV) не загружено');
   }
 
-  const filled: string[] = [];
-  const skipped: string[] = [];
+  let filled: string[] = [];
+  let skipped: string[] = [];
   let screenshotPath: string | null = null;
 
   try {
-    await readBrowserPage(job.canonicalUrl, { headless: await backgroundHeadless() });
+    const outcome = await fillApplicationForm(job, coverLetter, cv);
+    filled = outcome.filled;
+    skipped = outcome.skipped;
     const automation = getBrowserAutomation();
-
-    const messageSelector = 'textarea[name="message"]';
-    if (!(await automation.isVisible(messageSelector))) {
-      await automation.click(
-        'a.js-inbox-toggle-reply-form, button.js-inbox-toggle-reply-form, a:has-text("Відгукнутися"), button:has-text("Відгукнутися"), a:has-text("Откликнуться")',
-      );
-    }
-    await automation.waitFor(messageSelector);
-
-    await automation.fill(messageSelector, coverLetter.text);
-    filled.push('Сопроводительное письмо');
-
-    const resumeSelector = 'select[name="cv_file_upload_id"]';
-    if (await automation.isVisible(resumeSelector)) {
-      const options = await automation.getSelectOptions(resumeSelector);
-      const target = cv.metadata.originalName;
-      const match =
-        options.find(
-          (option) => normalizeResumeName(option.label) === normalizeResumeName(target),
-        ) ??
-        options.find((option) =>
-          normalizeResumeName(option.label).includes(normalizeResumeName(target)),
-        );
-      if (match) {
-        await automation.selectOption(resumeSelector, match.value);
-        filled.push(`Резюме: ${match.label}`);
-      } else {
-        skipped.push('Резюме с именем файла не найдено среди вариантов');
-      }
-    } else {
-      skipped.push('Поле выбора резюме не найдено');
-    }
-
-    const salarySelector = 'input[name="salary_changed"]';
-    if (job.salaryMax !== null && (await automation.isVisible(salarySelector))) {
-      await automation.fill(salarySelector, String(job.salaryMax));
-      filled.push(`Зарплата: ${job.salaryMax} ${job.salaryCurrency ?? ''}`.trim());
-    } else {
-      skipped.push('Поле зарплаты не найдено или верхняя граница не указана');
-    }
 
     const screenshotsDir = join(app.getPath('userData'), 'files', 'screenshots');
     await mkdir(screenshotsDir, { recursive: true, mode: 0o700 });
@@ -256,6 +290,180 @@ export async function dryRunApplication(jobId: string): Promise<ApplicationDryRu
     return {
       ok: false,
       message: `Не удалось заполнить форму: ${message}`,
+      filled,
+      skipped,
+      screenshotPath,
+    };
+  }
+}
+
+/**
+ * Реальная отправка простой формы. Требует явного разрешения в настройках.
+ * При неуверенном подтверждении статус остаётся UNCONFIRMED — повторно
+ * приложение не отправляет.
+ */
+export async function submitApplication(jobId: string): Promise<ApplicationSubmitResult> {
+  const db = getDatabase().db;
+  const job = await getJob(db, jobId);
+  if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
+
+  if (job.status !== 'MATCH' && job.status !== 'REVIEW') {
+    throw new HandlerError('UNAVAILABLE', 'Отправка доступна только для MATCH/REVIEW');
+  }
+  if (job.applicationAvailable !== true) {
+    throw new HandlerError('UNAVAILABLE', 'Отклик недоступен: форма не прошла проверку');
+  }
+
+  const limits = await getLimitSettings();
+  if (!limits.allowRealSubmission) {
+    throw new HandlerError(
+      'UNAVAILABLE',
+      'Реальная отправка отключена. Включите её в Настройках → Лимиты откликов.',
+    );
+  }
+
+  const review = await getReviewItemByJob(db, jobId);
+  const form =
+    parseForm(job.formAnalysisJson ?? '') ??
+    (review ? parseForm(review.detectedQuestionsJson) : null);
+  if (!form || form.classification !== 'SIMPLE') {
+    throw new HandlerError(
+      'UNAVAILABLE',
+      'Реальная отправка поддерживает только простые формы без анкет и вопросов',
+    );
+  }
+
+  const coverLetter = await getCoverLetter();
+  if (coverLetter.text.trim().length === 0) {
+    throw new HandlerError('UNAVAILABLE', 'Сопроводительное письмо не заполнено');
+  }
+  const cv = await getCvStatus();
+  if (!cv.available || !cv.metadata) {
+    throw new HandlerError('UNAVAILABLE', 'Резюме (CV) не загружено');
+  }
+
+  const existing = await getApplicationByJob(db, jobId);
+  if (existing?.status === 'SUBMITTED') {
+    throw new HandlerError('UNAVAILABLE', 'По этой вакансии отклик уже отправлен');
+  }
+
+  if (limits.maxApplicationsPerDay > 0) {
+    const dayStart = new Date();
+    dayStart.setHours(0, 0, 0, 0);
+    const sentToday = await countSubmittedApplicationsSince(db, dayStart);
+    if (sentToday >= limits.maxApplicationsPerDay) {
+      throw new HandlerError(
+        'UNAVAILABLE',
+        `Дневной лимит откликов исчерпан (${limits.maxApplicationsPerDay})`,
+      );
+    }
+  }
+
+  let filled: string[] = [];
+  let skipped: string[] = [];
+  let screenshotPath: string | null = null;
+  let applying = false;
+
+  try {
+    const outcome = await fillApplicationForm(job, coverLetter, cv);
+    filled = outcome.filled;
+    skipped = outcome.skipped;
+    const automation = getBrowserAutomation();
+
+    await setJobStatus(db, jobId, 'APPLICATION_PENDING');
+    await setJobStatus(db, jobId, 'APPLYING');
+    applying = true;
+
+    await saveApplication(db, jobId, {
+      status: 'IN_PROGRESS',
+      coverLetterHash: coverLetter.hash,
+      cvFileReference: cv.metadata.storedName,
+      browserEngine: 'camoufox',
+      errorCode: null,
+      errorMessage: null,
+    });
+
+    await automation.click(
+      '#apply_form button[type="submit"], #apply_form button:has-text("Надіслати відгук"), #apply_form button:has-text("Отправить отклик")',
+    );
+
+    // Даём Djinni обработать отправку и показать подтверждение.
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+
+    const html = await automation.content();
+    const pageUrl = await automation.url();
+    const confirmed =
+      /(відгук (надіслано|відправлено)|дякуємо за відгук|you have (successfully )?applied|application (sent|submitted)|вже відгукнулись|вже маєте діалог|відкрити діалог)/i.test(
+        html,
+      ) || /inbox|messages|dialog/i.test(pageUrl);
+
+    const screenshotsDir = join(app.getPath('userData'), 'files', 'screenshots');
+    await mkdir(screenshotsDir, { recursive: true, mode: 0o700 });
+    screenshotPath = join(
+      screenshotsDir,
+      `${job.id}-${confirmed ? 'submitted' : 'unconfirmed'}.jpg`,
+    );
+    await automation.screenshot(screenshotPath);
+    await pruneScreenshots(screenshotsDir).catch(() => undefined);
+
+    if (confirmed) {
+      await setJobStatus(db, jobId, 'APPLIED');
+      await saveApplication(db, jobId, {
+        status: 'SUBMITTED',
+        submittedAt: new Date(),
+        confirmationText: 'Отклик отправлен и подтверждён',
+        confirmationScreenshotPath: screenshotPath,
+        errorCode: null,
+        errorMessage: null,
+      });
+      logger.info('application submitted', { jobId });
+      return {
+        status: 'SUBMITTED',
+        message: 'Отклик отправлен и подтверждён.',
+        filled,
+        skipped,
+        screenshotPath,
+      };
+    }
+
+    await setJobStatus(db, jobId, 'SUBMISSION_UNCONFIRMED');
+    await saveApplication(db, jobId, {
+      status: 'UNCONFIRMED',
+      confirmationScreenshotPath: screenshotPath,
+      errorCode: 'SUBMISSION_UNCONFIRMED',
+      errorMessage: 'Не удалось однозначно подтвердить отправку',
+    });
+    logger.warn('application submission unconfirmed', { jobId });
+    return {
+      status: 'UNCONFIRMED',
+      message:
+        'Форма отправлена, но подтверждение не распознано. Проверьте вакансию на Djinni вручную.',
+      filled,
+      skipped,
+      screenshotPath,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    if (applying) {
+      try {
+        await setJobStatus(db, jobId, 'APPLICATION_FAILED');
+      } catch {
+        // Если статус уже изменился, не форсируем переход.
+      }
+    }
+
+    await saveApplication(db, jobId, {
+      status: 'FAILED',
+      errorCode: 'SUBMIT_FAILED',
+      errorMessage: message,
+      confirmationScreenshotPath: screenshotPath,
+      browserEngine: 'camoufox',
+    });
+    logger.warn('application submission failed', { jobId, error: message });
+    return {
+      status: 'FAILED',
+      message: `Не удалось отправить отклик: ${message}`,
       filled,
       skipped,
       screenshotPath,

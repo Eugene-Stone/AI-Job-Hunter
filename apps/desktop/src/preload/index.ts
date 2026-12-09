@@ -54,6 +54,7 @@ const api: DesktopApi = {
   applications: {
     check: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsCheck, { jobId }),
     dryRun: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsDryRun, { jobId }),
+    submit: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsSubmit, { jobId }),
     openScreenshot: (jobId) =>
       ipcRenderer.invoke(IPC_CHANNELS.applicationsOpenScreenshot, { jobId }),
   },

@@ -33,6 +33,8 @@ class FakeProvider implements BrowserProvider {
       getSelectOptions: async () => [],
       selectOption: unavailable,
       screenshot: unavailable,
+      content: async () => '',
+      url: async () => '',
     };
   }
 

@@ -36,6 +36,8 @@ export interface BrowserAutomation {
   getSelectOptions(selector: string): Promise<BrowserSelectOption[]>;
   selectOption(selector: string, value: string): Promise<void>;
   screenshot(path: string): Promise<void>;
+  content(): Promise<string>;
+  url(): Promise<string>;
 }
 
 export interface BrowserProvider {

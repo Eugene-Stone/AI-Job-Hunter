@@ -181,6 +181,16 @@ export const applicationDryRunResultSchema = z.object({
 
 export type ApplicationDryRunResult = z.infer<typeof applicationDryRunResultSchema>;
 
+export const applicationSubmitResultSchema = z.object({
+  status: z.enum(['SUBMITTED', 'UNCONFIRMED', 'FAILED']),
+  message: z.string(),
+  filled: z.array(z.string()),
+  skipped: z.array(z.string()),
+  screenshotPath: z.string().nullable(),
+});
+
+export type ApplicationSubmitResult = z.infer<typeof applicationSubmitResultSchema>;
+
 export const applicationScreenshotResultSchema = z.object({
   opened: z.boolean(),
   message: z.string().optional(),

@@ -43,6 +43,7 @@ function phaseTone(phase: BrowserStatus['phase']): 'neutral' | 'success' | 'warn
 interface LimitForm {
   maxApplicationsPerRun: string;
   maxApplicationsPerDay: string;
+  allowRealSubmission: boolean;
   minActionDelayMs: string;
   sourceCooldownMinutes: string;
   maxPagesPerSource: string;
@@ -52,6 +53,7 @@ function toLimitForm(limits: LimitSettings): LimitForm {
   return {
     maxApplicationsPerRun: String(limits.maxApplicationsPerRun),
     maxApplicationsPerDay: String(limits.maxApplicationsPerDay),
+    allowRealSubmission: limits.allowRealSubmission,
     minActionDelayMs: String(limits.minActionDelayMs),
     sourceCooldownMinutes: String(limits.sourceCooldownMinutes),
     maxPagesPerSource: String(limits.maxPagesPerSource),
@@ -281,12 +283,14 @@ export function SettingsPage(): ReactElement {
       const payload: LimitSettings = {
         maxApplicationsPerRun: Number(limits.maxApplicationsPerRun),
         maxApplicationsPerDay: Number(limits.maxApplicationsPerDay),
+        allowRealSubmission: limits.allowRealSubmission,
         minActionDelayMs: Number(limits.minActionDelayMs),
         sourceCooldownMinutes: Number(limits.sourceCooldownMinutes),
         maxPagesPerSource: Number(limits.maxPagesPerSource),
       };
       const saved = await unwrap(window.api.limits.saveSettings(payload));
       setLimits(toLimitForm(saved));
+      window.dispatchEvent(new Event('ajh:limits-changed'));
       setLimitsMessage(t('settings.limits.saved'));
     } catch (caught) {
       setGlobalError(errorMessage(caught));
@@ -640,6 +644,12 @@ export function SettingsPage(): ReactElement {
               onChange={(value) => setLimits({ ...limits, maxPagesPerSource: value })}
             />
           </div>
+          <CheckboxField
+            label={t('settings.limits.allowRealSubmission')}
+            checked={limits.allowRealSubmission}
+            onChange={(checked) => setLimits({ ...limits, allowRealSubmission: checked })}
+            hint={t('settings.limits.allowRealSubmissionHint')}
+          />
           <div className="inline-actions">
             <button
               type="button"

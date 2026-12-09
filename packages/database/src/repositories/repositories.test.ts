@@ -132,6 +132,7 @@ describe('settings repository', () => {
     const loaded = await getSetting(database.db, 'broken', limitSettingsSchema, {
       maxApplicationsPerRun: 9,
       maxApplicationsPerDay: 9,
+      allowRealSubmission: false,
       minActionDelayMs: 900,
       sourceCooldownMinutes: 9,
       maxPagesPerSource: 20,
@@ -167,6 +168,7 @@ describe('profile repository', () => {
     await setSetting(database.db, 'settings.ai', limitSettingsSchema, {
       maxApplicationsPerRun: 2,
       maxApplicationsPerDay: 7,
+      allowRealSubmission: false,
       minActionDelayMs: 2500,
       sourceCooldownMinutes: 45,
       maxPagesPerSource: 20,

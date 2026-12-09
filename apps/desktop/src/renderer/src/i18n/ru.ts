@@ -255,6 +255,12 @@ export const ru = {
   'application.dryRunFilled': 'Заполнено',
   'application.dryRunSkipped': 'Пропущено',
   'application.dryRunScreenshot': 'Открыть скриншот',
+  'application.submit': 'Отправить отклик',
+  'application.submitHint': 'Реально отправить отклик на сайт. Действие необратимо.',
+  'application.submitDisabled':
+    'Реальная отправка выключена. Включите её в Настройках → Лимиты откликов.',
+  'application.submitConfirm':
+    'Отправить реальный отклик на эту вакансию? Отменить отправку нельзя.',
   'application.ready': 'Все условия выполнены',
   'application.notReady': 'Не готово к автоотправке',
   'application.notChecked': 'не проверено',
@@ -267,8 +273,8 @@ export const ru = {
   'application.check.form_simple': 'Форма простая (без анкет и вопросов)',
   'application.check.cover_letter': 'Сопроводительное письмо заполнено',
   'application.check.cv': 'CV доступно или разрешён отклик без CV',
-  'application.check.adapter_submit': 'Автоотправка для источника реализована',
-  'application.check.auto_apply_enabled': 'Автоотклики включены',
+  'application.check.adapter_submit': 'Реальная отправка для источника реализована',
+  'application.check.auto_apply_enabled': 'Реальная отправка разрешена в настройках',
   'application.check.limits': 'Лимиты откликов не превышены',
   'evaluation.category.MATCH': 'Подходит',
   'evaluation.category.REVIEW': 'На разбор',
@@ -474,6 +480,9 @@ export const ru = {
   'settings.browser.lastError': 'Последняя ошибка',
   'settings.limits.title': 'Лимиты и темп',
   'settings.limits.perRun': 'Максимум откликов за прогон',
+  'settings.limits.allowRealSubmission': 'Разрешить реальную отправку откликов',
+  'settings.limits.allowRealSubmissionHint':
+    'По умолчанию выключено. Включайте только для контролируемой проверки: кнопка «Отправить отклик» реально отправит форму.',
   'settings.limits.perDay': 'Максимум откликов в день',
   'settings.limits.delay': 'Пауза между действиями, мс',
   'settings.limits.cooldown': 'Cooldown источника после ошибки, минут',
