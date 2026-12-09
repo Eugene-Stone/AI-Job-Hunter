@@ -23,6 +23,7 @@ import {
   applicationReadinessSchema,
   applicationBatchStatusSchema,
   applicationListSchema,
+  applicationRetryResultSchema,
   applicationScreenshotResultSchema,
   applicationSubmitResultSchema,
   availabilityStatusSchema,
@@ -83,6 +84,7 @@ import {
   dryRunApplication,
   getApplicationHistory,
   openApplicationScreenshot,
+  retryUnconfirmedApplication,
   submitApplication,
 } from './services/applications';
 import { getDashboardSummary } from './services/dashboard';
@@ -323,6 +325,12 @@ export function registerIpcHandlers(): void {
     (input) => openApplicationScreenshot(input.jobId),
   );
   expose(IPC_CHANNELS.applicationsList, noInput, applicationListSchema, getApplicationHistory);
+  expose(
+    IPC_CHANNELS.applicationsRetry,
+    z.object({ jobId: z.string().min(1) }),
+    applicationRetryResultSchema,
+    (input) => retryUnconfirmedApplication(input.jobId),
+  );
   expose(
     IPC_CHANNELS.applicationsBatchStart,
     noInput,

@@ -110,6 +110,7 @@ export interface DesktopApi {
     submit(jobId: string): Promise<IpcResult<ApplicationSubmitResult>>;
     openScreenshot(jobId: string): Promise<IpcResult<ApplicationScreenshotResult>>;
     list(): Promise<IpcResult<ApplicationListItem[]>>;
+    retry(jobId: string): Promise<IpcResult<{ ok: boolean; message: string }>>;
     batchStart(): Promise<IpcResult<ApplicationBatchStatus>>;
     batchStop(): Promise<IpcResult<ApplicationBatchStatus>>;
     batchStatus(): Promise<IpcResult<ApplicationBatchStatus>>;

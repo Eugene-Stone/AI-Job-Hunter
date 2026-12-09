@@ -30,6 +30,7 @@ class FakeProvider implements BrowserProvider {
       isVisible: async () => false,
       click: unavailable,
       fill: unavailable,
+      press: unavailable,
       getSelectOptions: async () => [],
       selectOption: unavailable,
       screenshot: unavailable,

@@ -167,6 +167,9 @@ export class CamoufoxProvider implements BrowserProvider {
       fill: async (selector: string, value: string): Promise<void> => {
         await page().fill(selector, value);
       },
+      press: async (selector: string, key: string): Promise<void> => {
+        await page().press(selector, key);
+      },
       getSelectOptions: async (selector: string): Promise<BrowserSelectOption[]> => {
         return page().$$eval(`${selector} option`, (options) =>
           options.map((option) => ({

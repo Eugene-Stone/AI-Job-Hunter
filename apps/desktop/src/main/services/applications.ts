@@ -32,6 +32,7 @@ import { getDatabase } from './database';
 import { getCoverLetter, getCvStatus } from './documents';
 import { analyzeApplication } from './reviews';
 import { getLimitSettings } from './settings';
+import { getProfile } from './profile';
 import { pruneScreenshots } from './screenshots';
 import { backgroundHeadless, getBrowserAutomation, readBrowserPage } from './browser';
 
@@ -156,6 +157,7 @@ async function fillApplicationForm(
 ): Promise<FillOutcome> {
   await readBrowserPage(job.canonicalUrl, { headless: await backgroundHeadless() });
   const automation = getBrowserAutomation();
+  const profile = await getProfile();
 
   const filled: string[] = [];
   const skipped: string[] = [];
@@ -169,6 +171,20 @@ async function fillApplicationForm(
   await automation.waitFor(messageSelector);
   await automation.fill(messageSelector, coverLetter.text);
   filled.push('Сопроводительное письмо');
+
+  // Дополнительные поля появляются после ввода сообщения. Они не обязательны,
+  // но имя и LinkedIn можно заполнить из профиля, если поля показаны.
+  const nameSelector = 'input[name="name"]';
+  if (profile.fullName.trim() && (await automation.isVisible(nameSelector))) {
+    await automation.fill(nameSelector, profile.fullName.trim());
+    filled.push('Имя');
+  }
+
+  const linkedinSelector = 'input[name="linkedin"], input[name="linkedin_url"]';
+  if (profile.linkedinUrl.trim() && (await automation.isVisible(linkedinSelector))) {
+    await automation.fill(linkedinSelector, profile.linkedinUrl.trim());
+    filled.push('LinkedIn');
+  }
 
   const resumeSelector = 'select[name="cv_file_upload_id"]';
   if (await automation.isVisible(resumeSelector)) {
@@ -197,11 +213,41 @@ async function fillApplicationForm(
   }
 
   const salarySelector = 'input[name="salary_changed"]';
-  if (job.salaryMax !== null && (await automation.isVisible(salarySelector))) {
-    await automation.fill(salarySelector, String(job.salaryMax));
-    filled.push(`Зарплата: ${job.salaryMax} ${job.salaryCurrency ?? ''}`.trim());
+  if (job.salaryMax !== null) {
+    const currencyMatches =
+      !profile.salaryCurrency ||
+      !job.salaryCurrency ||
+      profile.salaryCurrency === job.salaryCurrency;
+    const expectationsTooHigh = profile.minSalary !== null && profile.minSalary > job.salaryMax;
+    const shouldAdjust = expectationsTooHigh || profile.minSalary === null;
+
+    if (shouldAdjust && currencyMatches) {
+      // Djinni показывает ссылку «Змінити для цієї вакансії», пока не нажата —
+      // инпута зарплаты в DOM нет. Нажимаем и подставляем верхнюю границу вилки.
+      if (!(await automation.isVisible(salarySelector))) {
+        try {
+          await automation.click(
+            'a:has-text("Змінити для цієї вакансії"), button:has-text("Змінити для цієї вакансії"), a:has-text("Изменить для этой вакансии"), button:has-text("Изменить для этой вакансии")',
+          );
+        } catch {
+          skipped.push('Не удалось открыть поле изменения зарплаты');
+        }
+      }
+
+      if (await automation.isVisible(salarySelector)) {
+        await automation.fill(salarySelector, String(job.salaryMax));
+        await automation.press(salarySelector, 'Tab').catch(() => undefined);
+        filled.push(
+          `Зарплата: ${job.salaryMax} ${job.salaryCurrency ?? ''} (изменено для вакансии)`.trim(),
+        );
+      } else {
+        skipped.push('Поле зарплаты не найдено после нажатия «Изменить»');
+      }
+    } else if (!currencyMatches) {
+      skipped.push('Валюта зарплаты в профиле и вакансии отличается');
+    }
   } else {
-    skipped.push('Поле зарплаты не найдено или верхняя граница не указана');
+    skipped.push('Верхняя граница зарплаты не указана');
   }
 
   return { filled, skipped };
@@ -443,7 +489,7 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
     return {
       status: 'UNCONFIRMED',
       message:
-        'Форма отправлена, но подтверждение не распознано. Проверьте вакансию на Djinni вручную.',
+        'Не удалось подтвердить отправку. Проверьте вакансию на Djinni вручную; если отклик не отправлен — верните вакансию в работу.',
       filled,
       skipped,
       screenshotPath,
@@ -518,4 +564,31 @@ export async function getApplicationHistory(): Promise<
     screenshotPath: row.confirmationScreenshotPath,
     errorMessage: row.errorMessage,
   }));
+}
+
+/**
+ * Возвращает вакансию с неподтверждённой отправкой в работу.
+ * Пользователь должен сначала вручную проверить, что отклик не ушёл.
+ */
+export async function retryUnconfirmedApplication(
+  jobId: string,
+): Promise<{ ok: boolean; message: string }> {
+  const db = getDatabase().db;
+  const job = await getJob(db, jobId);
+  if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
+  if (job.status !== 'SUBMISSION_UNCONFIRMED') {
+    throw new HandlerError('UNAVAILABLE', 'Вакансия не находится в статусе «Не подтверждён»');
+  }
+
+  await setJobStatus(db, jobId, 'REVIEW');
+  await saveApplication(db, jobId, {
+    status: 'FAILED',
+    errorCode: 'USER_RESET_UNCONFIRMED',
+    errorMessage: 'Пользователь подтвердил, что отклик не был отправлен',
+    submittedAt: null,
+    confirmationText: null,
+    confirmationScreenshotPath: null,
+  });
+  logger.info('unconfirmed application returned to work', { jobId });
+  return { ok: true, message: 'Вакансия возвращена в работу' };
 }

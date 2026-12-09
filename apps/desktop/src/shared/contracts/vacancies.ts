@@ -231,4 +231,9 @@ export const applicationScreenshotResultSchema = z.object({
   message: z.string().optional(),
 });
 
+export const applicationRetryResultSchema = z.object({
+  ok: z.boolean(),
+  message: z.string(),
+});
+
 export type ApplicationScreenshotResult = z.infer<typeof applicationScreenshotResultSchema>;

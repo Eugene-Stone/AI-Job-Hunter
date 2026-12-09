@@ -263,6 +263,9 @@ export const ru = {
   'application.submitHint': 'Реально отправить отклик на сайт. Действие необратимо.',
   'application.submitDisabled':
     'Реальная отправка выключена. Включите её в Настройках → Лимиты откликов.',
+  'application.retryUnconfirmed': 'Вернуть в работу',
+  'application.retryConfirm':
+    'Вы проверили на Djinni, что отклик НЕ был отправлен? Вернуть вакансию в работу для повторной попытки?',
   'application.submitConfirm':
     'Отправить реальный отклик на эту вакансию? Отменить отправку нельзя.',
   'application.ready': 'Все условия выполнены',

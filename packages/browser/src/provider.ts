@@ -33,6 +33,7 @@ export interface BrowserAutomation {
   isVisible(selector: string): Promise<boolean>;
   click(selector: string): Promise<void>;
   fill(selector: string, value: string): Promise<void>;
+  press(selector: string, key: string): Promise<void>;
   getSelectOptions(selector: string): Promise<BrowserSelectOption[]>;
   selectOption(selector: string, value: string): Promise<void>;
   screenshot(path: string): Promise<void>;

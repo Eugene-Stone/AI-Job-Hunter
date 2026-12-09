@@ -177,6 +177,7 @@ export function VacanciesPage(): ReactElement {
   const [dryRunBusy, setDryRunBusy] = useState(false);
   const [dryRunReport, setDryRunReport] = useState<ApplicationDryRunResult | null>(null);
   const [submitBusy, setSubmitBusy] = useState(false);
+  const [retryBusy, setRetryBusy] = useState(false);
   const [submitReport, setSubmitReport] = useState<ApplicationSubmitResult | null>(null);
   const [realSubmissionEnabled, setRealSubmissionEnabled] = useState(false);
   const [maxPerRun, setMaxPerRun] = useState(0);
@@ -600,6 +601,24 @@ export function VacanciesPage(): ReactElement {
       if (!result.opened) setDetailError(result.message ?? t('common.error'));
     } catch (caught) {
       setDetailError(errorMessage(caught));
+    }
+  };
+
+  const retryUnconfirmed = async (): Promise<void> => {
+    if (!selected) return;
+    if (!window.confirm(t('application.retryConfirm'))) return;
+    setRetryBusy(true);
+    setDetailError('');
+    try {
+      await unwrap(window.api.applications.retry(selected.id));
+      const detail = await unwrap(window.api.vacancies.get(selected.id));
+      setSelected(detail);
+      setSubmitReport(null);
+      await reload();
+    } catch (caught) {
+      setDetailError(errorMessage(caught));
+    } finally {
+      setRetryBusy(false);
     }
   };
 
@@ -1137,6 +1156,16 @@ export function VacanciesPage(): ReactElement {
                     {submitBusy ? t('common.loading') : t('application.submit')}
                   </button>
                 </>
+              ) : null}
+              {selected.status === 'SUBMISSION_UNCONFIRMED' ? (
+                <button
+                  type="button"
+                  className="button button--small"
+                  onClick={() => void retryUnconfirmed()}
+                  disabled={retryBusy}
+                >
+                  {retryBusy ? t('common.loading') : t('application.retryUnconfirmed')}
+                </button>
               ) : null}
             </div>
 
