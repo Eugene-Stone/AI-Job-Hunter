@@ -125,6 +125,15 @@ export const ru = {
   'sources.adapterHint':
     'Сейчас сбор работает для Djinni. Остальные адаптеры появятся в Phase 8: их можно открыть в браузере и проверить URL, но сканирование пока недоступно.',
   'sources.scanUnavailable': 'Адаптер ещё в разработке',
+  'sources.scanning': 'Сканирование',
+  'sources.scanningShort': 'Сканирую…',
+  'sources.scanPreparing': 'подготовка…',
+  'sources.scanPages': 'Страниц',
+  'sources.scanFound': 'Найдено',
+  'sources.scanCreated': 'Добавлено',
+  'sources.scanUpdated': 'Обновлено',
+  'sources.scanFinished': 'Сканирование завершено',
+  'sources.scanOpenVacancies': 'Открыть вакансии',
 
   'vacancies.title': 'Вакансии',
   'vacancies.subtitle': 'Найденные вакансии, оценка и дубликаты',

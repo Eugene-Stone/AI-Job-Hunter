@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import { isHttpUrl, type AdapterKey } from '@ai-job-hunter/domain';
-import type { SourceDto } from '@shared/contracts';
+import type { ScanStatus, SourceDto } from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { Modal } from '@/components/Modal';
@@ -182,6 +182,8 @@ export function SourcesPage(): ReactElement {
   const [creating, setCreating] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [testResults, setTestResults] = useState<Record<string, string>>({});
+  const [scanStatus, setScanStatus] = useState<ScanStatus | null>(null);
+  const previousScanRunning = useRef(false);
 
   const reload = useCallback(async (): Promise<void> => {
     try {
@@ -197,6 +199,32 @@ export function SourcesPage(): ReactElement {
 
   useEffect(() => {
     void reload();
+  }, [reload]);
+
+  useEffect(() => {
+    let active = true;
+
+    const tick = async (): Promise<void> => {
+      try {
+        const result = await window.api.scan.getStatus();
+        if (!active || !result.ok) return;
+        setScanStatus(result.data);
+
+        if (previousScanRunning.current && !result.data.running) {
+          await reload();
+        }
+        previousScanRunning.current = result.data.running;
+      } catch {
+        // Фоновый опрос не должен ломать страницу.
+      }
+    };
+
+    void tick();
+    const timer = setInterval(() => void tick(), 1200);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, [reload]);
 
   const groups = useMemo(() => {
@@ -294,7 +322,9 @@ export function SourcesPage(): ReactElement {
     setBusyId(source.id);
     setError('');
     try {
-      await unwrap(window.api.scan.startSource(source.id));
+      const status = await unwrap(window.api.scan.startSource(source.id));
+      setScanStatus(status);
+      previousScanRunning.current = status.running;
       setMessage(t('sources.scanStarted'));
     } catch (caught) {
       setError(errorMessage(caught));
@@ -328,6 +358,47 @@ export function SourcesPage(): ReactElement {
         </div>
       ) : null}
       {error ? <div className="status-line status-line--error">{error}</div> : null}
+
+      {scanStatus?.running ? (
+        <div className="scan-progress panel" role="status" aria-live="polite">
+          <div className="scan-progress__top">
+            <span className="spinner" aria-hidden="true" />
+            <strong>
+              {t('sources.scanning')}: {scanStatus.currentSourceName ?? t('sources.scanPreparing')}
+            </strong>
+            <span className="muted-small">
+              {scanStatus.processedSources} / {scanStatus.totalSources}
+            </span>
+          </div>
+          <div className="scan-progress__bar">
+            <span
+              style={{
+                width: `${
+                  scanStatus.totalSources > 0
+                    ? Math.round((scanStatus.processedSources / scanStatus.totalSources) * 100)
+                    : 0
+                }%`,
+              }}
+            />
+          </div>
+          <p className="muted-small">
+            {t('sources.scanPages')}: {scanStatus.pagesScanned} · {t('sources.scanFound')}:{' '}
+            {scanStatus.jobsFound} · {t('sources.scanCreated')}: {scanStatus.jobsCreated} ·{' '}
+            {t('sources.scanUpdated')}: {scanStatus.jobsUpdated}
+          </p>
+          {scanStatus.lastError ? (
+            <div className="status-line status-line--error">{scanStatus.lastError}</div>
+          ) : null}
+        </div>
+      ) : scanStatus?.finishedAt ? (
+        <div className="status-line status-line--success">
+          {t('sources.scanFinished')}: {t('sources.scanFound').toLowerCase()} {scanStatus.jobsFound}
+          , {t('sources.scanCreated').toLowerCase()} {scanStatus.jobsCreated}.{' '}
+          <Link className="status-line__link" to="/vacancies">
+            {t('sources.scanOpenVacancies')}
+          </Link>
+        </div>
+      ) : null}
 
       {loading ? (
         <p className="muted">{t('common.loading')}</p>
@@ -427,7 +498,9 @@ export function SourcesPage(): ReactElement {
                         className="button button--small"
                         onClick={() => void scanSource(source)}
                         disabled={
-                          busyId === source.id || !SUPPORTED_ADAPTERS.has(source.adapterKey)
+                          scanStatus?.running === true ||
+                          busyId === source.id ||
+                          !SUPPORTED_ADAPTERS.has(source.adapterKey)
                         }
                         title={
                           SUPPORTED_ADAPTERS.has(source.adapterKey)
@@ -435,7 +508,14 @@ export function SourcesPage(): ReactElement {
                             : t('sources.scanUnavailable')
                         }
                       >
-                        {t('sources.scan')}
+                        {scanStatus?.running && scanStatus.currentSourceId === source.id ? (
+                          <>
+                            <span className="spinner spinner--small" aria-hidden="true" />{' '}
+                            {t('sources.scanningShort')}
+                          </>
+                        ) : (
+                          t('sources.scan')
+                        )}
                       </button>
                       <button
                         type="button"
