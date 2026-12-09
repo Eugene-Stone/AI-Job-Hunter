@@ -915,7 +915,7 @@ export function VacanciesPage(): ReactElement {
       </section>
 
       {evalRun && (evalRun.running || evalRun.total > 0) && !hideEvalPanel ? (
-        <section className="panel" aria-label={t('evaluation.progress')}>
+        <section className="panel panel--closable" aria-label={t('evaluation.progress')}>
           <div className="toolbar">
             <h2 className="panel__title" style={{ marginBottom: 0 }}>
               {t('evaluation.progress')}
@@ -926,7 +926,7 @@ export function VacanciesPage(): ReactElement {
             {!evalRun.running ? (
               <button
                 type="button"
-                className="icon-button"
+                className="icon-button panel__close"
                 onClick={() => setHideEvalPanel(true)}
                 title={t('common.hidePanel')}
                 aria-label={t('common.hidePanel')}
@@ -958,7 +958,7 @@ export function VacanciesPage(): ReactElement {
       ) : null}
 
       {batchStatus && (batchStatus.running || batchStatus.total > 0) && !hideBatchPanel ? (
-        <section className="panel" aria-label={t('applications.batchProgress')}>
+        <section className="panel panel--closable" aria-label={t('applications.batchProgress')}>
           <div className="toolbar">
             <h2 className="panel__title" style={{ marginBottom: 0 }}>
               {t('applications.batchProgress')}
@@ -969,7 +969,7 @@ export function VacanciesPage(): ReactElement {
             {!batchStatus.running ? (
               <button
                 type="button"
-                className="icon-button"
+                className="icon-button panel__close"
                 onClick={() => setHideBatchPanel(true)}
                 title={t('common.hidePanel')}
                 aria-label={t('common.hidePanel')}
@@ -1004,7 +1004,7 @@ export function VacanciesPage(): ReactElement {
       {availability &&
       (availability.running || availability.total > 0) &&
       !hideAvailabilityPanel ? (
-        <section className="panel" aria-label={t('availability.progress')}>
+        <section className="panel panel--closable" aria-label={t('availability.progress')}>
           <div className="toolbar">
             <h2 className="panel__title" style={{ marginBottom: 0 }}>
               {t('availability.progress')}
@@ -1025,7 +1025,7 @@ export function VacanciesPage(): ReactElement {
                 </button>
                 <button
                   type="button"
-                  className="icon-button"
+                  className="icon-button panel__close"
                   onClick={() => setHideAvailabilityPanel(true)}
                   title={t('common.hidePanel')}
                   aria-label={t('common.hidePanel')}

@@ -379,6 +379,17 @@ button {
   box-shadow: var(--shadow);
 }
 
+.panel--closable {
+  position: relative;
+  padding-right: 46px;
+}
+
+.panel__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
 .panel--row {
   display: flex;
   align-items: center;

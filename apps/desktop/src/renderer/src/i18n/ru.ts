@@ -156,7 +156,7 @@ export const ru = {
   'vacancies.uncheckedCount': 'не проверено',
   'vacancies.hiddenCount': 'скрыто',
   'vacancies.unevaluatedHint':
-    'Есть неоценённые вакансии. Запустите оценку, чтобы получить статусы «На разбор» / «Отклонена».',
+    'Есть неоценённые вакансии. Запустите «Оценка от AI», чтобы получить статусы «На разбор» / «Отклонена».',
   'salary.monthly': 'в месяц',
   'salary.hourly': 'в час',
   'salary.annual': 'в год',
