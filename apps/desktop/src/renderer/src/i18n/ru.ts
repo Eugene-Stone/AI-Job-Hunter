@@ -67,7 +67,8 @@ export const ru = {
   'dashboard.safety.text':
     'Сбор и анализ работают, автоматическая отправка откликов отключена. Сложные и неопределённые формы попадут в ручной разбор. Жёсткие исключения (например, военная тематика) блокируют отклик при любом решении модели.',
   'dashboard.action.scan': 'Запустить сканирование',
-  'dashboard.action.scanHint': 'Собирает вакансии с включённых источников (сейчас Djinni)',
+  'dashboard.action.scanHint':
+    'Собирает вакансии с включённых источников (Djinni, DOU и Robota.ua)',
   'dashboard.scan.idle': 'Готово к запуску',
   'dashboard.scan.starting': 'Запуск…',
   'dashboard.scan.running': 'Сканирование выполняется',
@@ -124,7 +125,7 @@ export const ru = {
   'sources.status.ready': 'В работе',
   'sources.status.soon': 'Скоро',
   'sources.adapterHint':
-    'Сейчас сбор работает для Djinni и DOU. Остальные адаптеры появятся в Phase 8: их можно открыть в браузере и проверить URL, но сканирование пока недоступно.',
+    'Сейчас сбор работает для Djinni, DOU и Robota.ua. Остальные адаптеры появятся позже: их можно открыть в браузере и проверить URL, но сканирование пока недоступно.',
   'sources.scanUnavailable': 'Адаптер ещё в разработке',
   'sources.scanning': 'Сканирование',
   'sources.scanningShort': 'Сканирую…',
@@ -163,10 +164,10 @@ export const ru = {
   'salary.daily': 'в день',
   'vacancies.empty.title': 'Вакансий пока нет',
   'vacancies.empty.text':
-    'Запустите сканирование на Обзоре или в разделе Источники. Сейчас сбор работает для Djinni.',
+    'Запустите сканирование на Обзоре или в разделе Источники. Сейчас сбор работает для Djinni, DOU и Robota.ua.',
   'vacancies.empty.startAt': 'Запустите сканирование на',
   'vacancies.empty.orIn': 'или в разделе',
-  'vacancies.empty.djinni': 'Сейчас сбор работает для Djinni.',
+  'vacancies.empty.djinni': 'Сейчас сбор работает для Djinni, DOU и Robota.ua.',
   'vacancies.emptyFiltered.title': 'Ничего не найдено',
   'vacancies.emptyFiltered.text': 'Измените фильтры или обновите список.',
   'vacancies.detailTitle': 'Вакансия',

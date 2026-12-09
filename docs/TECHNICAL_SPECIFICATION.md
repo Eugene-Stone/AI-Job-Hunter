@@ -103,7 +103,7 @@ has a stable public API or permits automation.
   5         Robota.ua ---     `https://robota.ua/my/recommendations`
             recommendations   
 
-  6         Robota.ua ---     `https://robota.ua/zapros/ukraine/params/rubrics=1-7`
+  6         Robota.ua ---     `https://robota.ua/zapros/frontend/ukraine`
             Ukraine search    
 
   7         Work.ua --- HTML  `https://www.work.ua/jobs-html/`

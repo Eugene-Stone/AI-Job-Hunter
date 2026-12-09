@@ -162,6 +162,9 @@ export class CamoufoxProvider implements BrowserProvider {
         const element = await page().$(selector);
         return element ? element.isVisible() : false;
       },
+      isChecked: async (selector: string): Promise<boolean> => {
+        return page().isChecked(selector);
+      },
       click: async (selector: string): Promise<void> => {
         await page().click(selector);
       },
@@ -198,6 +201,9 @@ export class CamoufoxProvider implements BrowserProvider {
       },
       content: async () => page().content(),
       url: async () => page().url(),
+      scrollToBottom: async (): Promise<void> => {
+        await page().evaluate('window.scrollTo(0, document.body.scrollHeight)');
+      },
     };
   }
 

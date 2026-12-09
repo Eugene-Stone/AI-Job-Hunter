@@ -25,6 +25,7 @@ import {
   analyzeApplicationForm,
   detectAccessBlock,
   DJINNI_FORM_ANALYSIS_VERSION,
+  robotaApplyUrl,
   type AccessBlock,
 } from '@ai-job-hunter/source-adapters';
 import type {
@@ -148,6 +149,7 @@ export async function checkApplicationReadiness(jobId: string): Promise<Applicat
 import {
   fillApplicationFormWithAutomation,
   fillDouApplicationFormWithAutomation,
+  fillRobotaApplicationFormWithAutomation,
 } from './application-form';
 
 class ApplicationBlockedError extends Error {
@@ -165,16 +167,20 @@ async function fillApplicationForm(
   coverLetter: Awaited<ReturnType<typeof getCoverLetter>>,
   cv: Awaited<ReturnType<typeof getCvStatus>>,
 ): Promise<{ filled: string[]; skipped: string[] }> {
-  const page = await readBrowserPage(job.canonicalUrl, {
-    headless: await backgroundHeadless(),
-  });
+  const host = new URL(job.canonicalUrl).hostname;
+  const isRobota = host === 'robota.ua';
+  const page = await readBrowserPage(
+    isRobota ? robotaApplyUrl(job.canonicalUrl) : job.canonicalUrl,
+    {
+      headless: await backgroundHeadless(),
+    },
+  );
   const block = detectAccessBlock(page.html, page.url);
   if (block) throw new ApplicationBlockedError(block);
 
   const automation = getBrowserAutomation();
-  const host = new URL(job.canonicalUrl).hostname;
 
-  if (host === 'jobs.dou.ua') {
+  if (host === 'jobs.dou.ua' || isRobota) {
     const cvFile = cv.metadata
       ? {
           name: cv.metadata.originalName,
@@ -184,7 +190,9 @@ async function fillApplicationForm(
           ),
         }
       : null;
-    return fillDouApplicationFormWithAutomation(automation, coverLetter, cvFile);
+    return isRobota
+      ? fillRobotaApplicationFormWithAutomation(automation, coverLetter, cvFile)
+      : fillDouApplicationFormWithAutomation(automation, coverLetter, cvFile);
   }
 
   const profile = await getProfile();
@@ -387,11 +395,15 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
       errorMessage: null,
     });
 
-    const isDou = new URL(job.canonicalUrl).hostname === 'jobs.dou.ua';
+    const host = new URL(job.canonicalUrl).hostname;
+    const isDou = host === 'jobs.dou.ua';
+    const isRobota = host === 'robota.ua';
     await automation.click(
       isDou
         ? '.replied-btn.send'
-        : '#apply_form button[type="submit"], #apply_form button:has-text("Надіслати відгук"), #apply_form button:has-text("Отправить отклик")',
+        : isRobota
+          ? '.fixed-btn-wrapper button, button:has-text("Продовжити")'
+          : '#apply_form button[type="submit"], #apply_form button:has-text("Надіслати відгук"), #apply_form button:has-text("Отправить отклик")',
     );
 
     // Djinni может показывать подтверждение с задержкой — проверяем несколько раз.
@@ -408,11 +420,24 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
           break;
         }
         confirmed =
-          /(відгук (надіслано|відправлено)|дякуємо за відгук|you have (successfully )?applied|application (sent|submitted)|вже відгукнулись|вже маєте діалог|відкрити діалог|Ви відгукнулись на цю вакансію|class="replied sent)/i.test(
+          /(відгук (надіслано|відправлено)|дякуємо за відгук|you have (successfully )?applied|application (sent|submitted)|вже відгукнулись|Ви відгукнулись|Відгукнутися повторно|вже маєте діалог|відкрити діалог|class="replied sent)/i.test(
             html,
           ) || /inbox|messages|dialog/i.test(pageUrl);
       } catch {
         // Страница может перезагружаться.
+      }
+    }
+
+    // Robota.ua после успешной отправки может вернуть на карточку вакансии.
+    // Перечитываем её и проверяем отметку «Ви відгукнулись».
+    if (!confirmed && isRobota) {
+      try {
+        const vacancyPage = await readBrowserPage(job.canonicalUrl, {
+          headless: await backgroundHeadless(),
+        });
+        confirmed = /Ви відгукнулись|Відгукнутися повторно/i.test(vacancyPage.html);
+      } catch {
+        // Проверка не удалась — отклик останется неподтверждённым.
       }
     }
 
@@ -474,7 +499,7 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
     return {
       status: 'UNCONFIRMED',
       message:
-        'Не удалось подтвердить отправку. Проверьте вакансию на Djinni вручную; если отклик не отправлен — верните вакансию в работу.',
+        'Не удалось подтвердить отправку. Проверьте вакансию на сайте источника вручную; если отклик не отправлен — верните вакансию в работу.',
       filled,
       skipped,
       screenshotPath,

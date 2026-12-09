@@ -24,7 +24,7 @@ import type { DetectedAnalysis, ReviewItemDto, ReviewUpdateInput } from '@shared
 import { HandlerError } from '../errors';
 import { getDatabase } from './database';
 import { verifyJobAvailability } from './availability';
-import { backgroundHeadless, readBrowserPage } from './browser';
+import { readApplicationAnalysisPage } from './application-inspection';
 import { getCvStatus } from './documents';
 import { fetchPage } from './http';
 
@@ -119,9 +119,7 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
 
   try {
     // Анализ формы не должен открывать видимое окно браузера.
-    const page = await readBrowserPage(job.canonicalUrl, {
-      headless: await backgroundHeadless(),
-    });
+    const page = await readApplicationAnalysisPage(job.canonicalUrl);
     html = page.html;
     usedBrowser = true;
   } catch {
@@ -151,9 +149,13 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
       .replace(/\.[a-z0-9]+$/i, '')
       .replace(/[^a-z0-9а-яіїєґ]+/gi, '');
 
+  const normalizedCvName = ourCvName ? normalizeName(ourCvName) : null;
   const resumeMatch =
-    ourCvName && analysis.resumeOptions.length > 0
-      ? analysis.resumeOptions.some((option) => normalizeName(option) === normalizeName(ourCvName))
+    normalizedCvName && analysis.resumeOptions.length > 0
+      ? analysis.resumeOptions.some((option) => {
+          const normalized = normalizeName(option);
+          return normalized === normalizedCvName || normalized.includes(normalizedCvName);
+        })
       : null;
 
   const salaryHint =

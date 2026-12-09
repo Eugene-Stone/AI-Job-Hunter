@@ -14,7 +14,8 @@ import type { AvailabilityStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
-import { backgroundHeadless, closeBrowser, isBrowserRunning, readBrowserPage } from './browser';
+import { closeBrowser, isBrowserRunning } from './browser';
+import { readApplicationAnalysisPage } from './application-inspection';
 import { resetEvaluationStatus } from './evaluation';
 
 function idleStatus(): AvailabilityStatus {
@@ -52,9 +53,7 @@ export async function verifyJobAvailability(jobId: string): Promise<JobAvailabil
   }
 
   try {
-    const page = await readBrowserPage(job.canonicalUrl, {
-      headless: await backgroundHeadless(),
-    });
+    const page = await readApplicationAnalysisPage(job.canonicalUrl);
     const analysis = analyzeApplicationForm(page.html, page.url);
 
     // Сохраняем разбор формы на вакансии: будущие «Проверить готовность»

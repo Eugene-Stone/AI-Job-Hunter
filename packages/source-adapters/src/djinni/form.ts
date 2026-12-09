@@ -8,7 +8,7 @@ export type DetectedField = DetectedFormField;
 export type ApplicationState = ApplicationFormState;
 
 /** Версия структуры detectedAnalysis. Меняется при изменении правил разбора формы. */
-export const DJINNI_FORM_ANALYSIS_VERSION = 2;
+export const DJINNI_FORM_ANALYSIS_VERSION = 3;
 
 export type DjinniFormAnalysis = ApplicationFormInspection;
 

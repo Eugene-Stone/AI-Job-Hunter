@@ -4,6 +4,7 @@ import type { BrowserAutomation, BrowserSelectOption } from '@ai-job-hunter/brow
 import {
   fillApplicationFormWithAutomation,
   fillDouApplicationFormWithAutomation,
+  fillRobotaApplicationFormWithAutomation,
 } from './application-form';
 
 class FakeAutomation implements BrowserAutomation {
@@ -11,6 +12,8 @@ class FakeAutomation implements BrowserAutomation {
   readonly visible = new Set<string>(['textarea[name="message"]']);
   readonly options = new Map<string, BrowserSelectOption[]>();
   salaryOpened = false;
+  html = '';
+  checkboxChecked = true;
 
   async waitFor(selector: string): Promise<void> {
     this.calls.push(`wait:${selector}`);
@@ -25,6 +28,11 @@ class FakeAutomation implements BrowserAutomation {
       .some((part) => this.visible.has(part));
   }
 
+  async isChecked(selector: string): Promise<boolean> {
+    this.calls.push(`checked:${selector}`);
+    return this.checkboxChecked;
+  }
+
   async click(selector: string): Promise<void> {
     this.calls.push(`click:${selector}`);
     if (selector.includes('Змінити для цієї вакансії')) {
@@ -33,6 +41,9 @@ class FakeAutomation implements BrowserAutomation {
     }
     if (selector.includes('reply-btn-id')) {
       this.visible.add('textarea[name="descr"]');
+    }
+    if (selector === 'santa-checkbox label') {
+      this.checkboxChecked = false;
     }
   }
 
@@ -61,11 +72,15 @@ class FakeAutomation implements BrowserAutomation {
   }
 
   async content(): Promise<string> {
-    return '';
+    return this.html;
   }
 
   async url(): Promise<string> {
     return 'https://djinni.co/jobs/1/';
+  }
+
+  async scrollToBottom(): Promise<void> {
+    this.calls.push('scroll:bottom');
   }
 }
 
@@ -175,5 +190,36 @@ describe('DOU form filling', () => {
     expect(automation.calls.some((call) => call.includes('files:input[name="user_cv"]'))).toBe(
       true,
     );
+  });
+});
+
+describe('Robota.ua form filling', () => {
+  it('selects the existing resume by filename and disables the similar-jobs email', async () => {
+    const automation = new FakeAutomation();
+    automation.visible.add('santa-radio-button');
+    automation.visible.add('textarea[name="cover-letter"]');
+    automation.html = `
+      <santa-radio-button>
+        <input type="radio" hidden value="1" id="radio-button--A1">
+        <label for="radio-button--A1"><div class="radio checked"></div>Other.pdf</label>
+      </santa-radio-button>
+      <santa-radio-button>
+        <input type="radio" hidden value="2" id="radio-button--B1">
+        <label for="radio-button--B1"><div class="radio"></div>_CV_Yevhen-Kameniev.pdf09.12.26</label>
+      </santa-radio-button>`;
+
+    const result = await fillRobotaApplicationFormWithAutomation(
+      automation,
+      { text: 'Hello Robota!' },
+      { name: '_CV_Yevhen-Kameniev.pdf', mimeType: 'application/pdf', buffer: Buffer.from('pdf') },
+    );
+
+    expect(result.filled).toContain('Сопроводительное письмо');
+    expect(result.filled).toContain('Резюме: _CV_Yevhen-Kameniev.pdf');
+    expect(result.filled).toContain('Подписка на похожие вакансии отключена');
+    expect(automation.calls).toContain('fill:textarea[name="cover-letter"]=Hello Robota!');
+    expect(automation.calls).toContain('click:label[for="radio-button--B1"]');
+    expect(automation.checkboxChecked).toBe(false);
+    expect(automation.calls.some((call) => call.includes('files:#inputFile'))).toBe(false);
   });
 });

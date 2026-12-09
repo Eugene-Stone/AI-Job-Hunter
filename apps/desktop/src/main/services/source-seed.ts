@@ -38,10 +38,10 @@ export const DEFAULT_SOURCES: readonly SourceSeed[] = [
   },
   {
     name: 'Robota.ua — поиск по Украине',
-    searchUrl: 'https://robota.ua/zapros/ukraine/params/rubrics=1-7',
+    searchUrl: 'https://robota.ua/zapros/frontend/ukraine',
     adapterKey: 'robota',
     scanIntervalMinutes: 180,
-    notes: '',
+    notes: 'Поисковая выдача Robota.ua (требуется авторизованная сессия).',
   },
   {
     name: 'Work.ua — HTML',

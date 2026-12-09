@@ -28,6 +28,7 @@ class FakeProvider implements BrowserProvider {
     return {
       waitFor: unavailable,
       isVisible: async () => false,
+      isChecked: async () => false,
       click: unavailable,
       fill: unavailable,
       press: unavailable,
@@ -37,6 +38,7 @@ class FakeProvider implements BrowserProvider {
       screenshot: unavailable,
       content: async () => '',
       url: async () => '',
+      scrollToBottom: unavailable,
     };
   }
 

@@ -37,6 +37,7 @@ export interface BrowserFilePayload {
 export interface BrowserAutomation {
   waitFor(selector: string, timeoutMs?: number): Promise<void>;
   isVisible(selector: string): Promise<boolean>;
+  isChecked(selector: string): Promise<boolean>;
   click(selector: string): Promise<void>;
   fill(selector: string, value: string): Promise<void>;
   setInputFiles(
@@ -49,6 +50,7 @@ export interface BrowserAutomation {
   screenshot(path: string): Promise<void>;
   content(): Promise<string>;
   url(): Promise<string>;
+  scrollToBottom(): Promise<void>;
 }
 
 export interface BrowserProvider {

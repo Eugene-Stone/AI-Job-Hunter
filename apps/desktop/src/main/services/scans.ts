@@ -11,6 +11,7 @@ import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { resetAvailabilityStatus, startAvailabilityCheck } from './availability';
 import { collectDouListings } from './dou';
+import { collectRobotaListings } from './robota';
 import { getDatabase } from './database';
 import { resetEvaluationStatus } from './evaluation';
 import { fetchPage } from './http';
@@ -78,12 +79,19 @@ async function scanSource(source: SourceDto, signal: AbortSignal): Promise<void>
             onPage,
             fetchPage,
           })
-        : await adapter.collectListings(source.searchUrl, {
-            maxPages: limits.maxPagesPerSource,
-            requestDelayMs: REQUEST_DELAY_MS,
-            signal,
-            onPage,
-          });
+        : source.adapterKey === 'robota'
+          ? await collectRobotaListings(source.searchUrl, {
+              maxPages: limits.maxPagesPerSource,
+              requestDelayMs: REQUEST_DELAY_MS,
+              signal,
+              onPage,
+            })
+          : await adapter.collectListings(source.searchUrl, {
+              maxPages: limits.maxPagesPerSource,
+              requestDelayMs: REQUEST_DELAY_MS,
+              signal,
+              onPage,
+            });
 
     // Жёсткие исключения применяются детерминированно ещё при сборе:
     // военные вакансии не должны попадать в рабочий список даже до оценки AI.
@@ -200,12 +208,15 @@ export async function startScanAll(): Promise<ScanStatus> {
   }
 
   const supported = enabled.filter(
-    (source) => source.adapterKey === 'djinni' || source.adapterKey === 'dou',
+    (source) =>
+      source.adapterKey === 'djinni' ||
+      source.adapterKey === 'dou' ||
+      source.adapterKey === 'robota',
   );
   if (supported.length === 0) {
     throw new HandlerError(
       'UNAVAILABLE',
-      'Нет включённых источников с реализованным адаптером (сейчас поддерживаются Djinni и DOU)',
+      'Нет включённых источников с реализованным адаптером (сейчас поддерживаются Djinni, DOU и Robota.ua)',
     );
   }
 
@@ -237,7 +248,11 @@ export async function startScanSource(sourceId: string): Promise<ScanStatus> {
   if (!source.enabled) {
     throw new HandlerError('UNAVAILABLE', 'Источник выключен');
   }
-  if (source.adapterKey !== 'djinni' && source.adapterKey !== 'dou') {
+  if (
+    source.adapterKey !== 'djinni' &&
+    source.adapterKey !== 'dou' &&
+    source.adapterKey !== 'robota'
+  ) {
     throw new HandlerError('UNAVAILABLE', 'Адаптер этого источника ещё не реализован (Phase 8)');
   }
 

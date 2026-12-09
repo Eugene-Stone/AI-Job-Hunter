@@ -1,5 +1,6 @@
 import type { BrowserAutomation, BrowserFilePayload } from '@ai-job-hunter/browser';
 import type { CandidateProfile } from '@ai-job-hunter/domain';
+import { findRobotaResumeOption, parseRobotaResumeOptions } from '@ai-job-hunter/source-adapters';
 
 export interface FillJob {
   salaryMax: number | null;
@@ -122,6 +123,76 @@ export async function fillApplicationFormWithAutomation(
     }
   } else {
     skipped.push('Верхняя граница зарплаты не указана');
+  }
+
+  return { filled, skipped };
+}
+
+/**
+ * Заполнение формы отклика Robota.ua.
+ * Если в списке «Ваше резюме» уже есть файл с нашим именем — выбираем его,
+ * иначе загружаем PDF. Галочку «Присилати схожі вакансії» снимаем.
+ */
+export async function fillRobotaApplicationFormWithAutomation(
+  automation: BrowserAutomation,
+  coverLetter: FillCoverLetter,
+  cvFile: BrowserFilePayload | null,
+): Promise<FillOutcome> {
+  const filled: string[] = [];
+  const skipped: string[] = [];
+
+  if (!(await automation.isVisible('santa-radio-button'))) {
+    await automation.click('button:has-text("Відгукнутись")');
+  }
+  await automation.waitFor('santa-radio-button');
+
+  const emailCheckbox = 'santa-checkbox input[type="checkbox"]';
+  try {
+    if (await automation.isChecked(emailCheckbox)) {
+      await automation.click('santa-checkbox label');
+      filled.push('Подписка на похожие вакансии отключена');
+    }
+  } catch {
+    skipped.push('Не удалось изменить подписку на похожие вакансии');
+  }
+
+  if (!(await automation.isVisible('textarea[name="cover-letter"]'))) {
+    await automation.click('alliance-apply-cover-letter');
+  }
+  await automation.waitFor('textarea[name="cover-letter"]');
+  await automation.fill('textarea[name="cover-letter"]', coverLetter.text);
+  filled.push('Сопроводительное письмо');
+
+  const cvName = cvFile?.name ?? '';
+  const before = parseRobotaResumeOptions(await automation.content());
+  const existing = cvName ? findRobotaResumeOption(before, cvName) : null;
+
+  if (existing) {
+    await automation.click(`label[for="${existing.id}"]`);
+    filled.push(`Резюме: ${existing.filename ?? existing.label}`);
+  } else if (cvFile) {
+    try {
+      await automation.setInputFiles('#inputFile', cvFile);
+      filled.push('Резюме (файл)');
+
+      // После загрузки Robota пересоздаёт список резюме. Дожидаемся, пока
+      // новый файл появится и станет доступен для отправки.
+      for (let attempt = 0; attempt < 12; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        const after = parseRobotaResumeOptions(await automation.content());
+        const uploaded = findRobotaResumeOption(after, cvName);
+        if (uploaded) {
+          if (!uploaded.checked) {
+            await automation.click(`label[for="${uploaded.id}"]`);
+          }
+          break;
+        }
+      }
+    } catch {
+      skipped.push('Не удалось прикрепить файл резюме');
+    }
+  } else {
+    skipped.push('Резюме (CV) не загружено');
   }
 
   return { filled, skipped };
