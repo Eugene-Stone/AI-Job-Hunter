@@ -863,6 +863,8 @@ export function VacanciesPage(): ReactElement {
               </div>
             </dl>
 
+            {selected.formAnalysis ? <FormAnalysisCard analysis={selected.formAnalysis} /> : null}
+
             {selected.evaluation ? (
               <EvaluationBlock evaluation={selected.evaluation} jobStatus={selected.status} />
             ) : (
@@ -890,8 +892,6 @@ export function VacanciesPage(): ReactElement {
               </button>
             </div>
 
-            {selected.formAnalysis ? <FormAnalysisCard analysis={selected.formAnalysis} /> : null}
-
             {readinessBusy && !readiness ? (
               <p className="muted-small">{t('application.checking')}</p>
             ) : null}
@@ -908,7 +908,7 @@ export function VacanciesPage(): ReactElement {
                     {readiness.ready ? t('application.ready') : t('application.notReady')}
                   </Badge>
                 </div>
-                <ul className="check-list">
+                <ul className="check-list check-list--two">
                   {readiness.checks.map((check) => {
                     const state = check.ok ? 'ok' : check.pending ? 'pending' : 'fail';
                     return (
@@ -977,7 +977,6 @@ function FormAnalysisCard({ analysis }: { analysis: DetectedAnalysis }): ReactEl
 
   const fields = Array.isArray(analysis.fields) ? analysis.fields : [];
   const questions = Array.isArray(analysis.questions) ? analysis.questions : [];
-  const resumes = Array.isArray(analysis.resumeOptions) ? analysis.resumeOptions : [];
 
   return (
     <div className="form-analysis">
@@ -1003,14 +1002,6 @@ function FormAnalysisCard({ analysis }: { analysis: DetectedAnalysis }): ReactEl
           ))}
         </ul>
       ) : null}
-
-      {resumes.length > 0 ? (
-        <p className="muted-small">
-          {t('vacancies.formResume')}: {resumes.join(', ')}
-        </p>
-      ) : null}
-
-      {analysis.salaryHint ? <p className="muted-small">{analysis.salaryHint}</p> : null}
     </div>
   );
 }
