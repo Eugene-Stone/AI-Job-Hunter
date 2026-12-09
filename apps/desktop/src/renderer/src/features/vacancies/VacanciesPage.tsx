@@ -87,11 +87,28 @@ function VacancyRow({
       </span>
       <span className="vacancy-row__side">
         <span className="vacancy-row__salary">{formatSalary(item)}</span>
+        <Badge tone={formBadge(item).tone}>{formBadge(item).label}</Badge>
         <Badge tone={badge.tone}>{badge.label}</Badge>
         <span className="muted-small">{formatDate(item.discoveredAt)}</span>
       </span>
     </button>
   );
+}
+
+function formBadge(item: JobListItem): {
+  label: string;
+  tone: 'neutral' | 'success' | 'warning' | 'danger';
+} {
+  if (item.formClassification === 'SIMPLE') {
+    return { label: t('vacancies.formBadgeSimple'), tone: 'success' };
+  }
+  if (item.formClassification === 'COMPLEX') {
+    return { label: t('vacancies.formBadgeComplex'), tone: 'warning' };
+  }
+  if (item.formClassification === 'UNSUPPORTED') {
+    return { label: t('vacancies.formBadgeUnsupported'), tone: 'danger' };
+  }
+  return { label: t('vacancies.formBadgeUnknown'), tone: 'neutral' };
 }
 
 function statusTone(status: string): 'neutral' | 'success' | 'warning' | 'danger' {

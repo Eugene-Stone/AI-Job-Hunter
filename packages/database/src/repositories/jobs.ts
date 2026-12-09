@@ -219,6 +219,7 @@ const LIST_COLUMNS = {
   rejectionReason: jobs.rejectionReason,
   rejectionKind: jobs.rejectionKind,
   appliedAt: jobs.appliedAt,
+  formAnalysisJson: jobs.formAnalysisJson,
   canonicalUrl: jobs.canonicalUrl,
   externalId: jobs.externalId,
   discoveredAt: jobs.discoveredAt,
@@ -242,6 +243,7 @@ export interface JobListRow {
   rejectionReason: string | null;
   rejectionKind: string | null;
   appliedAt: Date | null;
+  formAnalysisJson: string | null;
   canonicalUrl: string;
   externalId: string | null;
   discoveredAt: Date;
@@ -508,7 +510,12 @@ export async function listJobsForApplicationBatch(
   return db
     .select()
     .from(jobs)
-    .where(and(inArray(jobs.status, ['MATCH', 'REVIEW']), eq(jobs.applicationAvailable, true)))
+    .where(
+      and(
+        inArray(jobs.status, ['DISCOVERED', 'MATCH', 'REVIEW']),
+        eq(jobs.applicationAvailable, true),
+      ),
+    )
     .orderBy(asc(jobs.discoveredAt))
     .limit(limit);
 }

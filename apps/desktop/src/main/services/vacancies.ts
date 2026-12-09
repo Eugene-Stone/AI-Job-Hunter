@@ -166,6 +166,7 @@ export async function listVacancies(input: VacancyListInput): Promise<VacancyLis
         : null,
       rejectionKind: (row.rejectionKind as 'AI' | 'HARD' | 'STACK' | 'UNAVAILABLE' | null) ?? null,
       appliedAt: iso(row.appliedAt),
+      formClassification: parseFormAnalysis(row.formAnalysisJson)?.classification ?? null,
     })),
   };
 }
@@ -221,6 +222,7 @@ export async function getVacancy(id: string): Promise<JobDetail> {
     rejectionReason: reason,
     rejectionKind: (row.rejectionKind as 'AI' | 'HARD' | 'STACK' | 'UNAVAILABLE' | null) ?? null,
     appliedAt: iso(row.appliedAt),
+    formClassification: parseFormAnalysis(row.formAnalysisJson)?.classification ?? null,
   };
 }
 

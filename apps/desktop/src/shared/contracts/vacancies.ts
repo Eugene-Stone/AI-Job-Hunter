@@ -23,6 +23,7 @@ export const jobListItemSchema = z.object({
   rejectionReason: z.string().nullable().default(null),
   rejectionKind: z.enum(['AI', 'HARD', 'STACK', 'UNAVAILABLE']).nullable().default(null),
   appliedAt: z.string().nullable().default(null),
+  formClassification: z.enum(['SIMPLE', 'COMPLEX', 'UNSUPPORTED']).nullable().default(null),
 });
 
 export type JobListItem = z.infer<typeof jobListItemSchema>;

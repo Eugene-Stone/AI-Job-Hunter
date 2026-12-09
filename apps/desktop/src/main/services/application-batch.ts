@@ -3,6 +3,7 @@ import {
   listApplications,
   listJobsForApplicationBatch,
 } from '@ai-job-hunter/database';
+import { isRoleRelevant } from '@ai-job-hunter/domain';
 import type { ApplicationBatchStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
@@ -52,6 +53,7 @@ async function buildCandidates(): Promise<Array<{ id: string; title: string }>> 
     .filter(
       (job) =>
         !submitted.has(job.id) &&
+        isRoleRelevant(job.title, job.description ?? '') &&
         parseForm(job.formAnalysisJson ?? '')?.classification === 'SIMPLE',
     )
     .map((job) => ({ id: job.id, title: job.title }));
