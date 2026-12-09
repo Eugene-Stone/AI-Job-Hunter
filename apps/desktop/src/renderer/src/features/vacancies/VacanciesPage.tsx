@@ -917,12 +917,14 @@ export function VacanciesPage(): ReactElement {
       {evalRun && (evalRun.running || evalRun.total > 0) && !hideEvalPanel ? (
         <section className="panel panel--closable" aria-label={t('evaluation.progress')}>
           <div className="toolbar">
-            <h2 className="panel__title" style={{ marginBottom: 0 }}>
-              {t('evaluation.progress')}
-            </h2>
-            <span className="muted-small">
-              {t('evaluation.processed')}: {evalRun.processed} / {evalRun.total}
-            </span>
+            <div className="panel-heading">
+              <h2 className="panel__title" style={{ marginBottom: 0 }}>
+                {t('evaluation.progress')}
+              </h2>
+              <span className="muted-small">
+                {t('evaluation.processed')}: {evalRun.processed} / {evalRun.total}
+              </span>
+            </div>
             {!evalRun.running ? (
               <button
                 type="button"
@@ -960,12 +962,14 @@ export function VacanciesPage(): ReactElement {
       {batchStatus && (batchStatus.running || batchStatus.total > 0) && !hideBatchPanel ? (
         <section className="panel panel--closable" aria-label={t('applications.batchProgress')}>
           <div className="toolbar">
-            <h2 className="panel__title" style={{ marginBottom: 0 }}>
-              {t('applications.batchProgress')}
-            </h2>
-            <span className="muted-small">
-              {t('applications.batchProcessed')}: {batchStatus.processed} / {batchStatus.total}
-            </span>
+            <div className="panel-heading">
+              <h2 className="panel__title" style={{ marginBottom: 0 }}>
+                {t('applications.batchProgress')}
+              </h2>
+              <span className="muted-small">
+                {t('applications.batchProcessed')}: {batchStatus.processed} / {batchStatus.total}
+              </span>
+            </div>
             {!batchStatus.running ? (
               <button
                 type="button"
@@ -1006,12 +1010,14 @@ export function VacanciesPage(): ReactElement {
       !hideAvailabilityPanel ? (
         <section className="panel panel--closable" aria-label={t('availability.progress')}>
           <div className="toolbar">
-            <h2 className="panel__title" style={{ marginBottom: 0 }}>
-              {t('availability.progress')}
-            </h2>
-            <span className="muted-small">
-              {t('availability.processed')}: {availability.processed} / {availability.total}
-            </span>
+            <div className="panel-heading">
+              <h2 className="panel__title" style={{ marginBottom: 0 }}>
+                {t('availability.progress')}
+              </h2>
+              <span className="muted-small">
+                {t('availability.processed')}: {availability.processed} / {availability.total}
+              </span>
+            </div>
             {!availability.running ? (
               <>
                 <button

@@ -379,6 +379,13 @@ button {
   box-shadow: var(--shadow);
 }
 
+.panel-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .panel--closable {
   position: relative;
   padding-right: 46px;
