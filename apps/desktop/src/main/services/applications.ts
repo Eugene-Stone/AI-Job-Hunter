@@ -75,10 +75,9 @@ export function parseForm(
 }
 
 /**
- * Проверка готовности отклика. Ничего не отправляет.
- *
- * Пока фактическая отправка не реализована, adapterSupportsSubmit и autoApplyEnabled
- * всегда false — это честно показывает, что финальный шаг ещё не включён.
+ * Проверка готовности отклика. Полностью детерминированная: AI не вызывается.
+ * Браузер может открыться только для анализа формы/доступности, если этих данных
+ * ещё нет. Ничего не отправляет.
  */
 export async function checkApplicationReadiness(jobId: string): Promise<ApplicationReadiness> {
   const db = getDatabase().db;
@@ -119,6 +118,11 @@ export async function checkApplicationReadiness(jobId: string): Promise<Applicat
   const coverLetter = await getCoverLetter();
   const cv = await getCvStatus();
   const limits = await getLimitSettings();
+  const dayStart = new Date();
+  dayStart.setHours(0, 0, 0, 0);
+  const sentToday = await countSubmittedApplicationsSince(db, dayStart);
+  const limitsReached =
+    limits.maxApplicationsPerDay <= 0 || sentToday >= limits.maxApplicationsPerDay;
 
   return evaluateApplicationReadiness({
     jobStatus: job.status as JobStatus,
@@ -133,7 +137,7 @@ export async function checkApplicationReadiness(jobId: string): Promise<Applicat
     adapterSupportsSubmit: true,
     autoApplyEnabled: limits.allowRealSubmission,
     alreadyApplied: job.status === 'APPLIED' || job.status === 'APPLIED_MANUALLY',
-    limitsReached: false,
+    limitsReached,
   });
 }
 
