@@ -21,7 +21,12 @@ import {
   type LimitSettings,
 } from '@ai-job-hunter/domain';
 import { listOpenAICompatibleModels, testOpenAICompatibleConnection } from '@ai-job-hunter/ai';
-import type { AiConnectionResult, AiSettingsSaveInput, AiSettingsView } from '@shared/contracts';
+import type {
+  AiConnectionResult,
+  AiListModelsInput,
+  AiSettingsSaveInput,
+  AiSettingsView,
+} from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
@@ -98,17 +103,18 @@ export async function saveAiSettings(input: AiSettingsSaveInput): Promise<AiSett
   return getAiSettings();
 }
 
-export async function listAiModels(): Promise<{
+export async function listAiModels(input?: AiListModelsInput): Promise<{
   ok: boolean;
   models: string[];
   message: string;
 }> {
   const config = await getAiRuntimeConfig();
-  return listOpenAICompatibleModels({
-    baseUrl: config.baseUrl,
-    apiKey: config.apiKey,
-    model: config.model,
-  });
+  const baseUrl = input?.baseUrl?.trim() || config.baseUrl;
+  const apiKey = input?.apiKey?.trim() || config.apiKey;
+
+  // Несохранённые Base URL и ключ позволяют загрузить модели сразу,
+  // без промежуточного «Сохранить».
+  return listOpenAICompatibleModels({ baseUrl, apiKey, model: config.model });
 }
 
 export async function testAiConnection(): Promise<AiConnectionResult> {

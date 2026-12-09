@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { BrowserSettings, LimitSettings } from '@ai-job-hunter/domain';
 import type { AiSettingsView, BrowserStatus } from '@shared/contracts';
@@ -128,19 +128,30 @@ export function SettingsPage(): ReactElement {
     void load();
   }, [load]);
 
-  const loadModels = useCallback(async (): Promise<void> => {
-    setModelsBusy(true);
-    setModelsMessage('');
-    try {
-      const result = await unwrap(window.api.ai.listModels());
-      setModels(result.models);
-      if (!result.ok) setModelsMessage(result.message);
-    } catch (caught) {
-      setModelsMessage(errorMessage(caught));
-    } finally {
-      setModelsBusy(false);
-    }
-  }, []);
+  const aiBaseUrlRef = useRef('');
+
+  useEffect(() => {
+    aiBaseUrlRef.current = ai?.baseUrl ?? '';
+  }, [ai?.baseUrl]);
+
+  const loadModels = useCallback(
+    async (input?: { baseUrl: string; apiKey?: string }): Promise<void> => {
+      setModelsBusy(true);
+      setModelsMessage('');
+      try {
+        const result = await unwrap(
+          window.api.ai.listModels(input ?? { baseUrl: aiBaseUrlRef.current }),
+        );
+        setModels(result.models);
+        if (!result.ok) setModelsMessage(result.message);
+      } catch (caught) {
+        setModelsMessage(errorMessage(caught));
+      } finally {
+        setModelsBusy(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (ai?.hasApiKey) {
@@ -367,8 +378,13 @@ export function SettingsPage(): ReactElement {
             <button
               type="button"
               className="button button--small"
-              onClick={() => void loadModels()}
-              disabled={modelsBusy || !ai.hasApiKey}
+              onClick={() =>
+                void loadModels({
+                  baseUrl: ai.baseUrl,
+                  ...(apiKey.trim().length > 0 ? { apiKey: apiKey.trim() } : {}),
+                })
+              }
+              disabled={modelsBusy || (!ai.hasApiKey && apiKey.trim().length === 0)}
             >
               {modelsBusy ? t('common.loading') : t('settings.ai.refreshModels')}
             </button>

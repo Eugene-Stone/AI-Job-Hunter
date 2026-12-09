@@ -7,6 +7,7 @@ import type { CvActionResult, CvStatus } from './documents';
 import type { BrowserStatus } from './browser';
 import type {
   AiConnectionResult,
+  AiListModelsInput,
   AiModelsResult,
   AiSettingsSaveInput,
   AiSettingsView,
@@ -71,7 +72,7 @@ export interface DesktopApi {
     getSettings(): Promise<IpcResult<AiSettingsView>>;
     saveSettings(input: AiSettingsSaveInput): Promise<IpcResult<AiSettingsView>>;
     testConnection(): Promise<IpcResult<AiConnectionResult>>;
-    listModels(): Promise<IpcResult<AiModelsResult>>;
+    listModels(input?: AiListModelsInput): Promise<IpcResult<AiModelsResult>>;
   };
   browser: {
     getSettings(): Promise<IpcResult<BrowserSettingsView>>;

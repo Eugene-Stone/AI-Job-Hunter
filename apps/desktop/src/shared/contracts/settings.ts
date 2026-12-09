@@ -19,6 +19,13 @@ export const aiSettingsSaveSchema = aiSettingsSchema.extend({
 
 export type AiSettingsSaveInput = z.infer<typeof aiSettingsSaveSchema>;
 
+export const aiListModelsInputSchema = z.object({
+  baseUrl: z.string().trim().url(),
+  apiKey: z.string().trim().max(500).optional(),
+});
+
+export type AiListModelsInput = z.infer<typeof aiListModelsInputSchema>;
+
 export const aiConnectionResultSchema = z.object({
   ok: z.boolean(),
   message: z.string(),

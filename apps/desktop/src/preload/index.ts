@@ -40,7 +40,7 @@ const api: DesktopApi = {
     getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.aiGetSettings),
     saveSettings: (input) => ipcRenderer.invoke(IPC_CHANNELS.aiSaveSettings, input),
     testConnection: () => ipcRenderer.invoke(IPC_CHANNELS.aiTestConnection),
-    listModels: () => ipcRenderer.invoke(IPC_CHANNELS.aiListModels),
+    listModels: (input) => ipcRenderer.invoke(IPC_CHANNELS.aiListModels, input),
   },
   browser: {
     getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.browserGetSettings),
