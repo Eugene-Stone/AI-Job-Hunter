@@ -202,7 +202,18 @@ export class CamoufoxProvider implements BrowserProvider {
       content: async () => page().content(),
       url: async () => page().url(),
       scrollToBottom: async (): Promise<void> => {
-        await page().evaluate('window.scrollTo(0, document.body.scrollHeight)');
+        // Прокручиваем по шагам, а не прыгаем в конец: Robota.ua (и другие
+        // сайты с intersection observer) рендерят ленивые карточки только
+        // когда те проходят через видимую область. Прыжок вниз пропускает
+        // промежуточные карточки, и в HTML попадает лишь часть списка.
+        for (let step = 0; step < 400; step += 1) {
+          const metrics = (await page().evaluate(
+            '({ y: window.scrollY, height: document.body.scrollHeight, viewport: window.innerHeight })',
+          )) as { y: number; height: number; viewport: number };
+          if (metrics.y + metrics.viewport >= metrics.height - 2) break;
+          await page().evaluate('window.scrollBy(0, 600)');
+          await new Promise((resolve) => setTimeout(resolve, 120));
+        }
       },
     };
   }
