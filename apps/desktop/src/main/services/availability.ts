@@ -4,8 +4,12 @@ import {
   markJobAppliedExternally,
   markJobNotEligible,
   setJobAvailability,
+  setJobFormAnalysis,
 } from '@ai-job-hunter/database';
-import { analyzeDjinniApplicationForm } from '@ai-job-hunter/source-adapters';
+import {
+  analyzeDjinniApplicationForm,
+  DJINNI_FORM_ANALYSIS_VERSION,
+} from '@ai-job-hunter/source-adapters';
 import type { AvailabilityStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
@@ -52,6 +56,25 @@ export async function verifyJobAvailability(jobId: string): Promise<JobAvailabil
       headless: await backgroundHeadless(),
     });
     const analysis = analyzeDjinniApplicationForm(page.html);
+
+    // Сохраняем разбор формы на вакансии: будущие «Проверить готовность»
+    // и открытие карточки не будут заново открывать браузер.
+    await setJobFormAnalysis(
+      db,
+      jobId,
+      JSON.stringify({
+        analysisVersion: DJINNI_FORM_ANALYSIS_VERSION,
+        classification: analysis.classification,
+        fields: analysis.fieldsDetailed,
+        questions: analysis.questions,
+        supportsCvUpload: analysis.supportsCvUpload,
+        applicationState: analysis.applicationState,
+        eligibilityIssues: analysis.eligibilityIssues,
+        resumeOptions: analysis.resumeOptions,
+        salaryHint: analysis.salaryHint,
+      }),
+      DJINNI_FORM_ANALYSIS_VERSION,
+    );
 
     if (analysis.applicationState === 'ALREADY_APPLIED') {
       await markJobAppliedExternally(db, jobId);

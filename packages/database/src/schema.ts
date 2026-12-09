@@ -64,6 +64,8 @@ export const jobs = sqliteTable(
     rejectionReason: text('rejection_reason'),
     rejectionKind: text('rejection_kind'),
     appliedAt: integer('applied_at', { mode: 'timestamp_ms' }),
+    formAnalysisJson: text('form_analysis_json'),
+    formAnalysisVersion: integer('form_analysis_version'),
     duplicateOfId: text('duplicate_of_id'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(nowMs),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' })

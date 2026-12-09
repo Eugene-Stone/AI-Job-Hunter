@@ -136,16 +136,29 @@ async function saveAndApply(input: {
       availability !== 'unavailable' &&
       availability !== 'already_applied'
     ) {
+      // verifyJobAvailability сохранил разбор формы на вакансии — передаём его
+      // в очередь разбора, чтобы форма была видна без повторного открытия браузера.
+      const afterCheck = await getJob(db, input.jobId);
       await createReviewItemIfNeeded(db, {
         jobId: input.jobId,
         reasonCode: 'AI_REVIEW',
         reasonText: input.reasons.slice(0, 5).join('; ') || 'Требуется ручная проверка',
-        detectedAnalysis: null,
+        detectedAnalysis: parseJsonObject(afterCheck?.formAnalysisJson ?? null),
       });
     }
   }
 
   return toEvaluationDto(row);
+}
+
+function parseJsonObject(value: string | null): unknown | null {
+  if (!value) return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
 function exclusionPayload(matches: ExclusionMatch[]): {

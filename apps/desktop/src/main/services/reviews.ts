@@ -4,7 +4,10 @@ import {
   type JobStatus,
   type ReviewStatus,
 } from '@ai-job-hunter/domain';
-import { analyzeDjinniApplicationForm } from '@ai-job-hunter/source-adapters';
+import {
+  analyzeDjinniApplicationForm,
+  DJINNI_FORM_ANALYSIS_VERSION,
+} from '@ai-job-hunter/source-adapters';
 import {
   createReviewItemIfNeeded,
   getJob,
@@ -12,6 +15,7 @@ import {
   listReviewItems,
   markJobNotEligible,
   setJobAvailability,
+  setJobFormAnalysis,
   setJobStatus,
   updateReviewItem,
   type ReviewItemRow,
@@ -158,6 +162,27 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
         ? `Укажите зарплатные ожидания на верхней границе вакансии: ${job.salaryMax} ${job.salaryCurrency ?? ''}`.trim()
         : 'Djinni может блокировать отклик при зарплатных ожиданиях выше диапазона вакансии.'
       : analysis.salaryHint;
+  const detectedAnalysis = {
+    analysisVersion: DJINNI_FORM_ANALYSIS_VERSION,
+    classification: analysis.classification,
+    fields: analysis.fieldsDetailed,
+    questions: analysis.questions,
+    supportsCvUpload: analysis.supportsCvUpload,
+    applicationState: analysis.applicationState,
+    eligibilityIssues: analysis.eligibilityIssues,
+    resumeOptions: analysis.resumeOptions,
+    resumeMatch,
+    ourCvName,
+    salaryHint,
+  };
+
+  await setJobFormAnalysis(
+    db,
+    jobId,
+    JSON.stringify(detectedAnalysis),
+    DJINNI_FORM_ANALYSIS_VERSION,
+  );
+
   const item = await createReviewItemIfNeeded(db, {
     jobId,
     reasonCode:
@@ -165,19 +190,7 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
         ? 'ALREADY_APPLIED'
         : `FORM_${analysis.classification}`,
     reasonText: reason,
-    detectedAnalysis: {
-      analysisVersion: 2,
-      classification: analysis.classification,
-      fields: analysis.fieldsDetailed,
-      questions: analysis.questions,
-      supportsCvUpload: analysis.supportsCvUpload,
-      applicationState: analysis.applicationState,
-      eligibilityIssues: analysis.eligibilityIssues,
-      resumeOptions: analysis.resumeOptions,
-      resumeMatch,
-      ourCvName,
-      salaryHint,
-    },
+    detectedAnalysis,
   });
 
   if (analysis.applicationState === 'ALREADY_APPLIED') {

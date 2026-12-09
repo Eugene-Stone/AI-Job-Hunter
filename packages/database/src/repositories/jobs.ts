@@ -484,3 +484,15 @@ export async function restoreJobForRecheck(
     })
     .where(eq(jobs.id, id));
 }
+
+export async function setJobFormAnalysis(
+  db: AppDb,
+  id: string,
+  analysisJson: string,
+  version: number,
+): Promise<void> {
+  await db
+    .update(jobs)
+    .set({ formAnalysisJson: analysisJson, formAnalysisVersion: version, updatedAt: new Date() })
+    .where(eq(jobs.id, id));
+}

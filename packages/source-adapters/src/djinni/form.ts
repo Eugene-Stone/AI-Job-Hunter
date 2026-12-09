@@ -9,6 +9,9 @@ export interface DetectedField {
 
 export type ApplicationState = 'NOT_APPLIED' | 'ALREADY_APPLIED' | 'NOT_ELIGIBLE' | 'UNKNOWN';
 
+/** Версия структуры detectedAnalysis. Меняется при изменении правил разбора формы. */
+export const DJINNI_FORM_ANALYSIS_VERSION = 2;
+
 export type DjinniFormAnalysis = ApplicationFormAnalysis & {
   fieldsDetailed: DetectedField[];
   applicationState: ApplicationState;

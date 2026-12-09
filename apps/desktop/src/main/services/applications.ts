@@ -5,6 +5,7 @@ import {
   type JobStatus,
 } from '@ai-job-hunter/domain';
 import { getJob, getLatestEvaluation, getReviewItemByJob } from '@ai-job-hunter/database';
+import { DJINNI_FORM_ANALYSIS_VERSION } from '@ai-job-hunter/source-adapters';
 import type { ApplicationReadiness } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
@@ -21,8 +22,6 @@ function parseArray(value: string | null): unknown[] {
     return [];
   }
 }
-
-const FORM_ANALYSIS_VERSION = 2;
 
 function parseForm(
   value: string,
@@ -62,20 +61,26 @@ export async function checkApplicationReadiness(jobId: string): Promise<Applicat
 
   const analyzable = ['MATCH', 'REVIEW', 'REJECTED'].includes(job.status);
   let review = await getReviewItemByJob(db, jobId);
-  let form = review ? parseForm(review.detectedQuestionsJson) : null;
+  let form =
+    parseForm(job.formAnalysisJson ?? '') ??
+    (review ? parseForm(review.detectedQuestionsJson) : null);
 
   // Если доступность или форма ещё не проверялись, проверяем прямо сейчас:
   // так чек-лист сразу учитывает ограничения Djinni (регион, язык, зарплата)
   // и существующий диалог с рекрутером (значит, отклик уже отправляли).
   if (
     analyzable &&
-    (job.applicationAvailable === null || form === null || form.version < FORM_ANALYSIS_VERSION)
+    (job.applicationAvailable === null ||
+      form === null ||
+      form.version < DJINNI_FORM_ANALYSIS_VERSION)
   ) {
     try {
       await analyzeApplication(jobId);
       job = (await getJob(db, jobId)) ?? job;
       review = await getReviewItemByJob(db, jobId);
-      form = review ? parseForm(review.detectedQuestionsJson) : null;
+      form =
+        parseForm(job.formAnalysisJson ?? '') ??
+        (review ? parseForm(review.detectedQuestionsJson) : null);
     } catch (error) {
       logger.warn('readiness form check failed', {
         jobId,
