@@ -1084,7 +1084,7 @@ select.input {
   min-height: 280px;
 }
 
-.vacancy-detail__description {
+.vacancy-detail__aside .vacancy-detail__description {
   flex: 1;
   min-height: 0;
   max-height: none;
@@ -1101,7 +1101,7 @@ select.input {
     height: auto;
   }
 
-  .vacancy-detail__description {
+  .vacancy-detail__aside .vacancy-detail__description {
     flex: none;
     max-height: 360px;
   }
