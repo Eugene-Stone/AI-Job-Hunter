@@ -241,6 +241,7 @@ export const ru = {
   'evaluation.retry': 'Повторить оценку',
   'application.readiness': 'Готовность отклика',
   'application.check': 'Проверить готовность',
+  'application.checking': 'Проверяем готовность…',
   'application.ready': 'Все условия выполнены',
   'application.notReady': 'Не готово к автоотправке',
   'application.notChecked': 'не проверено',

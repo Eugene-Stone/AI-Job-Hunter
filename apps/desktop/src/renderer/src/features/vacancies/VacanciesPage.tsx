@@ -232,7 +232,23 @@ export function VacanciesPage(): ReactElement {
     setAnalysisMessage('');
     setReadiness(readinessCache[id] ?? null);
     try {
-      setSelected(await unwrap(window.api.vacancies.get(id)));
+      const detail = await unwrap(window.api.vacancies.get(id));
+      setSelected(detail);
+
+      // Для уже оценённой вакансии готовность подгружаем сразу, чтобы не
+      // требовать лишнего нажатия. Если результата ещё нет — покажем после проверки.
+      if (
+        !readinessCache[id] &&
+        detail.evaluation &&
+        (detail.status === 'MATCH' || detail.status === 'REVIEW')
+      ) {
+        setReadinessBusy(true);
+        try {
+          await refreshReadiness(id);
+        } finally {
+          setReadinessBusy(false);
+        }
+      }
     } catch (caught) {
       setDetailError(errorMessage(caught));
     }
@@ -862,6 +878,10 @@ export function VacanciesPage(): ReactElement {
                 {readinessBusy ? t('common.loading') : t('application.check')}
               </button>
             </div>
+
+            {readinessBusy && !readiness ? (
+              <p className="muted-small">{t('application.checking')}</p>
+            ) : null}
 
             {analysisMessage ? (
               <div className="status-line status-line--success">{analysisMessage}</div>
