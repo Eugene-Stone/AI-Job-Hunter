@@ -330,13 +330,14 @@ export function VacanciesPage(): ReactElement {
       const detail = await unwrap(window.api.vacancies.get(id));
       setSelected(detail);
 
-      // Для уже оценённой вакансии готовность подгружаем сразу, чтобы не
-      // требовать лишнего нажатия. Если результата ещё нет — покажем после проверки.
-      if (
-        !readinessCache[id] &&
-        detail.evaluation &&
-        (detail.status === 'MATCH' || detail.status === 'REVIEW')
-      ) {
+      // Готовность считаем сразу при открытии, если после сканирования уже есть
+      // доступность и разбор формы. Это локальный расчёт без AI и без лишнего клика.
+      const canAutoCheck =
+        detail.applicationAvailable !== null &&
+        (detail.formAnalysis !== null || detail.evaluation !== null) &&
+        (detail.status === 'DISCOVERED' || detail.status === 'MATCH' || detail.status === 'REVIEW');
+
+      if (!readinessCache[id] && canAutoCheck) {
         setReadinessBusy(true);
         try {
           await refreshReadiness(id);
