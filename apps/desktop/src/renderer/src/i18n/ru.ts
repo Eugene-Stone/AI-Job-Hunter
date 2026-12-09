@@ -123,7 +123,7 @@ export const ru = {
   'sources.status.ready': 'В работе',
   'sources.status.soon': 'Скоро',
   'sources.adapterHint':
-    'Сейчас сбор работает для Djinni. Остальные адаптеры появятся в Phase 8: их можно открыть в браузере и проверить URL, но сканирование пока недоступно.',
+    'Сейчас сбор работает для Djinni и DOU. Остальные адаптеры появятся в Phase 8: их можно открыть в браузере и проверить URL, но сканирование пока недоступно.',
   'sources.scanUnavailable': 'Адаптер ещё в разработке',
   'sources.scanning': 'Сканирование',
   'sources.scanningShort': 'Сканирую…',

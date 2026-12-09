@@ -333,6 +333,24 @@ export function SourcesPage(): ReactElement {
     }
   };
 
+  // Плавный прогресс: страницы/вакансии дают движение внутри источника,
+  // processedSources — между источниками. Не ждём только конца источника.
+  const scanPercent = scanStatus
+    ? scanStatus.running
+      ? Math.min(
+          95,
+          Math.round(
+            ((scanStatus.processedSources +
+              Math.min(0.9, scanStatus.pagesScanned * 0.08 + scanStatus.jobsFound * 0.012)) /
+              Math.max(1, scanStatus.totalSources)) *
+              100,
+          ),
+        )
+      : scanStatus.finishedAt
+        ? 100
+        : 0
+    : 0;
+
   return (
     <div className="page-stack">
       <div className="toolbar">
@@ -370,16 +388,14 @@ export function SourcesPage(): ReactElement {
               {scanStatus.processedSources} / {scanStatus.totalSources}
             </span>
           </div>
-          <div className="scan-progress__bar">
-            <span
-              style={{
-                width: `${
-                  scanStatus.totalSources > 0
-                    ? Math.round((scanStatus.processedSources / scanStatus.totalSources) * 100)
-                    : 0
-                }%`,
-              }}
-            />
+          <div
+            className={
+              scanStatus.running
+                ? 'scan-progress__bar scan-progress__bar--running'
+                : 'scan-progress__bar'
+            }
+          >
+            <span style={{ width: `${scanPercent}%` }} />
           </div>
           <p className="muted-small">
             {t('sources.scanPages')}: {scanStatus.pagesScanned} · {t('sources.scanFound')}:{' '}
