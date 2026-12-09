@@ -26,6 +26,7 @@ import { logger } from '../logger';
 import { getDatabase } from './database';
 import { getCoverLetter, getCvStatus } from './documents';
 import { analyzeApplication } from './reviews';
+import { pruneScreenshots } from './screenshots';
 import { backgroundHeadless, getBrowserAutomation, readBrowserPage } from './browser';
 
 function parseArray(value: string | null): unknown[] {
@@ -217,8 +218,9 @@ export async function dryRunApplication(jobId: string): Promise<ApplicationDryRu
 
     const screenshotsDir = join(app.getPath('userData'), 'files', 'screenshots');
     await mkdir(screenshotsDir, { recursive: true, mode: 0o700 });
-    screenshotPath = join(screenshotsDir, `${job.id}-dry-run-${Date.now()}.png`);
+    screenshotPath = join(screenshotsDir, `${job.id}-dry-run.jpg`);
     await automation.screenshot(screenshotPath);
+    await pruneScreenshots(screenshotsDir).catch(() => undefined);
 
     const report = {
       ok: true,

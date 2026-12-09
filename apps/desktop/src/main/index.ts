@@ -16,6 +16,7 @@ import { closeDatabase, getDatabase, initDatabase, setDatabaseError } from './se
 import { getAvailabilityStatus, startAvailabilityCheck } from './services/availability';
 import { getScanStatus, startScanAll } from './services/scans';
 import { initDefaultSources } from './services/sources';
+import { pruneScreenshots } from './services/screenshots';
 import { createMainWindow } from './window';
 
 app.setName('AI Job Hunter');
@@ -97,6 +98,7 @@ if (!hasInstanceLock) {
         await backfillRejectionKinds();
         await backfillRejectionReasons();
         await backfillAppliedAt(getDatabase().db);
+        await pruneScreenshots().catch(() => undefined);
 
         const importPath = process.env['AJH_IMPORT_CV_PATH'];
         if (importPath) {

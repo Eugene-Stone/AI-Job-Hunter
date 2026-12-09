@@ -179,7 +179,12 @@ export class CamoufoxProvider implements BrowserProvider {
         await page().selectOption(selector, value);
       },
       screenshot: async (path: string): Promise<void> => {
-        await page().screenshot({ path, fullPage: true });
+        // JPEG заметно меньше PNG: для отладочных снимков качества 70 достаточно.
+        if (/\.jpe?g$/i.test(path)) {
+          await page().screenshot({ path, type: 'jpeg', quality: 70, fullPage: true });
+        } else {
+          await page().screenshot({ path, fullPage: true });
+        }
       },
     };
   }
