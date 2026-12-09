@@ -14,7 +14,12 @@ import {
   type JobEvaluationRecord,
   type ReviewItemRecord,
 } from '@ai-job-hunter/database';
-import type { JobDetail, VacancyListInput, VacancyListResult } from '@shared/contracts';
+import type {
+  DetectedAnalysis,
+  JobDetail,
+  VacancyListInput,
+  VacancyListResult,
+} from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { resetAvailabilityStatus } from './availability';
 import { getEvaluationForJob, resetEvaluationStatus } from './evaluation';
@@ -69,6 +74,24 @@ function reasonFromRecord(
     evaluationHardExclusions: parseStringArray(evaluation?.hardExclusionsJson ?? null),
     applicationAvailable: row.applicationAvailable,
   });
+}
+
+function parseFormAnalysis(value: string | null): DetectedAnalysis | null {
+  if (!value) return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      !Array.isArray(parsed) &&
+      'classification' in parsed
+    ) {
+      return parsed as DetectedAnalysis;
+    }
+  } catch {
+    // Повреждённый JSON не должен ломать карточку.
+  }
+  return null;
 }
 
 function parseRequirements(value: string | null): string[] {
@@ -192,6 +215,9 @@ export async function getVacancy(id: string): Promise<JobDetail> {
     requirements: parseRequirements(row.requirementsJson),
     duplicateOfId: row.duplicateOfId,
     evaluation,
+    formAnalysis:
+      parseFormAnalysis(row.formAnalysisJson) ??
+      (review ? parseFormAnalysis(review.detectedQuestionsJson) : null),
     rejectionReason: reason,
     rejectionKind: (row.rejectionKind as 'AI' | 'HARD' | 'STACK' | 'UNAVAILABLE' | null) ?? null,
     appliedAt: iso(row.appliedAt),

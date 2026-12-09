@@ -4,6 +4,7 @@ import { JOB_STATUSES, type JobStatus } from '@ai-job-hunter/domain';
 import type {
   ApplicationReadiness,
   AvailabilityStatus,
+  DetectedAnalysis,
   Evaluation,
   EvaluationRunStatus,
   JobDetail,
@@ -170,6 +171,15 @@ export function VacanciesPage(): ReactElement {
       const result = await unwrap(window.api.applications.check(jobId));
       setReadiness(result);
       setReadinessCache((prev) => ({ ...prev, [jobId]: result }));
+
+      // Проверка могла сохранить разбор формы — обновляем карточку,
+      // чтобы блок «Форма отклика» появился сразу.
+      try {
+        const detail = await unwrap(window.api.vacancies.get(jobId));
+        setSelected((prev) => (prev?.id === jobId ? detail : prev));
+      } catch {
+        // Если карточку закрыли, ничего не делаем.
+      }
     } catch {
       // Автоматическое обновление не должно показывать ошибку поверх карточки.
     }
@@ -454,6 +464,7 @@ export function VacanciesPage(): ReactElement {
       // Анализ формы мог изменить доступность/статус. Пересчитываем готовность
       // и оставляем чек-лист на экране, а не скрываем его.
       await refreshReadiness(selected.id);
+      setSelected(await unwrap(window.api.vacancies.get(selected.id)));
       await reload();
     } catch (caught) {
       setDetailError(errorMessage(caught));
@@ -879,6 +890,8 @@ export function VacanciesPage(): ReactElement {
               </button>
             </div>
 
+            {selected.formAnalysis ? <FormAnalysisCard analysis={selected.formAnalysis} /> : null}
+
             {readinessBusy && !readiness ? (
               <p className="muted-small">{t('application.checking')}</p>
             ) : null}
@@ -950,6 +963,54 @@ function EvaluationList({ title, items }: { title: string; items: string[] }): R
           <li key={item}>{item}</li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+function FormAnalysisCard({ analysis }: { analysis: DetectedAnalysis }): ReactElement {
+  const classification =
+    analysis.classification === 'SIMPLE'
+      ? { label: t('vacancies.formSimple'), tone: 'success' as const }
+      : analysis.classification === 'COMPLEX'
+        ? { label: t('vacancies.formKindComplex'), tone: 'warning' as const }
+        : { label: t('vacancies.formKindUnsupported'), tone: 'danger' as const };
+
+  const fields = Array.isArray(analysis.fields) ? analysis.fields : [];
+  const questions = Array.isArray(analysis.questions) ? analysis.questions : [];
+  const resumes = Array.isArray(analysis.resumeOptions) ? analysis.resumeOptions : [];
+
+  return (
+    <div className="form-analysis">
+      <div className="inline-actions">
+        <span className="field__label">{t('vacancies.formAnalysis')}</span>
+        <Badge tone={classification.tone}>
+          {`${t('vacancies.formChecked')}: ${classification.label}`}
+        </Badge>
+        <span className="adapter-tag">
+          {fields.length} {t('vacancies.formFields')}
+        </span>
+        {questions.length > 0 ? (
+          <span className="adapter-tag">
+            {questions.length} {t('vacancies.formQuestions')}
+          </span>
+        ) : null}
+      </div>
+
+      {questions.length > 0 ? (
+        <ul className="eval-list">
+          {questions.map((question) => (
+            <li key={question}>{question}</li>
+          ))}
+        </ul>
+      ) : null}
+
+      {resumes.length > 0 ? (
+        <p className="muted-small">
+          {t('vacancies.formResume')}: {resumes.join(', ')}
+        </p>
+      ) : null}
+
+      {analysis.salaryHint ? <p className="muted-small">{analysis.salaryHint}</p> : null}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { JOB_STATUSES, httpUrlSchema } from '@ai-job-hunter/domain';
+import { detectedAnalysisSchema } from './reviews';
 
 export const jobListItemSchema = z.object({
   id: z.string(),
@@ -51,6 +52,7 @@ export const jobDetailSchema = jobListItemSchema.extend({
   requirements: z.array(z.string()),
   duplicateOfId: z.string().nullable(),
   evaluation: evaluationSchema.nullable(),
+  formAnalysis: detectedAnalysisSchema.nullable().default(null),
 });
 
 export type JobDetail = z.infer<typeof jobDetailSchema>;
