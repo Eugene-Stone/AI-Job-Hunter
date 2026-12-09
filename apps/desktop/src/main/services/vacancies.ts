@@ -109,7 +109,7 @@ function parseRequirements(value: string | null): string[] {
 export async function listVacancies(input: VacancyListInput): Promise<VacancyListResult> {
   const hiddenStatuses =
     input.hiddenGroup === 'applied'
-      ? ['APPLIED_MANUALLY']
+      ? ['APPLIED', 'APPLIED_MANUALLY']
       : input.hiddenGroup
         ? ['REJECTED']
         : undefined;

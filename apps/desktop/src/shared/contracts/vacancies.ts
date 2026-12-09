@@ -191,6 +191,24 @@ export const applicationSubmitResultSchema = z.object({
 
 export type ApplicationSubmitResult = z.infer<typeof applicationSubmitResultSchema>;
 
+export const applicationListItemSchema = z.object({
+  id: z.string(),
+  jobId: z.string(),
+  jobTitle: z.string(),
+  jobCompany: z.string().nullable(),
+  jobUrl: z.string(),
+  jobStatus: z.string(),
+  status: z.string(),
+  submittedAt: z.string().nullable(),
+  updatedAt: z.string(),
+  screenshotPath: z.string().nullable(),
+  errorMessage: z.string().nullable(),
+});
+
+export type ApplicationListItem = z.infer<typeof applicationListItemSchema>;
+
+export const applicationListSchema = z.array(applicationListItemSchema);
+
 export const applicationScreenshotResultSchema = z.object({
   opened: z.boolean(),
   message: z.string().optional(),

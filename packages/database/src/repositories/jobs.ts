@@ -458,13 +458,17 @@ export async function backfillAppliedAt(db: AppDb): Promise<number> {
   const rows = await db
     .select({ id: jobs.id })
     .from(jobs)
-    .where(and(eq(jobs.status, 'APPLIED_MANUALLY'), isNull(jobs.appliedAt)));
+    .where(and(inArray(jobs.status, ['APPLIED', 'APPLIED_MANUALLY']), isNull(jobs.appliedAt)));
 
   if (rows.length === 0) return 0;
   for (const row of rows) {
     await db.update(jobs).set({ appliedAt: jobs.updatedAt }).where(eq(jobs.id, row.id));
   }
   return rows.length;
+}
+
+export async function setJobAppliedAt(db: AppDb, id: string, appliedAt: Date): Promise<void> {
+  await db.update(jobs).set({ appliedAt, updatedAt: appliedAt }).where(eq(jobs.id, id));
 }
 
 /** Возвращает вакансию в проверку: сбрасывает причину и доступность. */

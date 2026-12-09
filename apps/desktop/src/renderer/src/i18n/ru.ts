@@ -232,7 +232,7 @@ export const ru = {
   'evaluation.model': 'Модель',
   'evaluation.evaluatedAt': 'Оценено',
   'evaluation.noAutoApply':
-    'Автоотклики по-прежнему отключены для всех вакансий — включаются отдельно в Phase 7.',
+    'Реальная отправка выполняется только вручную: кнопка «Отправить отклик» в карточке. Автоматических отправок нет.',
   'evaluation.run': 'Оценка от AI',
   'evaluation.starting': 'Запуск…',
   'evaluation.progress': 'Оценка вакансий',
@@ -341,7 +341,14 @@ export const ru = {
   'review.saved': 'Сохранено',
 
   'applications.title': 'Отклики',
-  'applications.subtitle': 'История только подтверждённых откликов',
+  'applications.subtitle': 'История отправленных откликов и их статусы',
+  'applications.status.SUBMITTED': 'Отправлен',
+  'applications.status.UNCONFIRMED': 'Не подтверждён',
+  'applications.status.FAILED': 'Ошибка',
+  'applications.status.IN_PROGRESS': 'В процессе',
+  'applications.submittedAt': 'Отправлен',
+  'applications.updatedAt': 'Обновлён',
+  'applications.openScreenshot': 'Скриншот',
   'applications.empty.title': 'Откликов нет',
   'applications.empty.text':
     'Отправка появится в Phase 7 и только для простых проверенных форм. Неподтверждённая отправка никогда не считается успешной.',

@@ -52,6 +52,7 @@ export const IPC_CHANNELS = {
   applicationsCheck: 'applications:check',
   applicationsDryRun: 'applications:dryRun',
   applicationsSubmit: 'applications:submit',
+  applicationsList: 'applications:list',
   applicationsOpenScreenshot: 'applications:openScreenshot',
 
   availabilityStart: 'availability:start',

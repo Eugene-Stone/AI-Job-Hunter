@@ -19,6 +19,7 @@ import type {
   ApplicationDryRunResult,
   ApplicationReadiness,
   ApplicationScreenshotResult,
+  ApplicationListItem,
   ApplicationSubmitResult,
   AvailabilityStatus,
   Evaluation,
@@ -107,6 +108,7 @@ export interface DesktopApi {
     dryRun(jobId: string): Promise<IpcResult<ApplicationDryRunResult>>;
     submit(jobId: string): Promise<IpcResult<ApplicationSubmitResult>>;
     openScreenshot(jobId: string): Promise<IpcResult<ApplicationScreenshotResult>>;
+    list(): Promise<IpcResult<ApplicationListItem[]>>;
   };
   availability: {
     start(limit?: number): Promise<IpcResult<AvailabilityStatus>>;

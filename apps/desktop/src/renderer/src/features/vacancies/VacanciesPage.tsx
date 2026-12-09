@@ -497,6 +497,14 @@ export function VacanciesPage(): ReactElement {
     try {
       const result = await unwrap(window.api.applications.submit(selected.id));
       setSubmitReport(result);
+      if (result.status === 'SUBMITTED') {
+        setReadiness(null);
+        setReadinessCache((prev) => {
+          const next = { ...prev };
+          delete next[selected.id];
+          return next;
+        });
+      }
       const detail = await unwrap(window.api.vacancies.get(selected.id));
       setSelected(detail);
       await reload();

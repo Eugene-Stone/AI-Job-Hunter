@@ -14,7 +14,9 @@ import {
   getJob,
   getLatestEvaluation,
   getReviewItemByJob,
+  listApplications as listApplicationRecords,
   saveApplication,
+  setJobAppliedAt,
   setJobStatus,
 } from '@ai-job-hunter/database';
 import { DJINNI_FORM_ANALYSIS_VERSION } from '@ai-job-hunter/source-adapters';
@@ -408,6 +410,7 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
 
     if (confirmed) {
       await setJobStatus(db, jobId, 'APPLIED');
+      await setJobAppliedAt(db, jobId, new Date());
       await saveApplication(db, jobId, {
         status: 'SUBMITTED',
         submittedAt: new Date(),
@@ -481,4 +484,35 @@ export async function openApplicationScreenshot(
   }
   const error = await shell.openPath(path);
   return error ? { opened: false, message: error } : { opened: true };
+}
+
+export async function getApplicationHistory(): Promise<
+  Array<{
+    id: string;
+    jobId: string;
+    jobTitle: string;
+    jobCompany: string | null;
+    jobUrl: string;
+    jobStatus: string;
+    status: string;
+    submittedAt: string | null;
+    updatedAt: string;
+    screenshotPath: string | null;
+    errorMessage: string | null;
+  }>
+> {
+  const rows = await listApplicationRecords(getDatabase().db);
+  return rows.map((row) => ({
+    id: row.id,
+    jobId: row.jobId,
+    jobTitle: row.jobTitle,
+    jobCompany: row.jobCompany,
+    jobUrl: row.jobUrl,
+    jobStatus: row.jobStatus,
+    status: row.status,
+    submittedAt: row.submittedAt ? row.submittedAt.toISOString() : null,
+    updatedAt: row.updatedAt.toISOString(),
+    screenshotPath: row.confirmationScreenshotPath,
+    errorMessage: row.errorMessage,
+  }));
 }

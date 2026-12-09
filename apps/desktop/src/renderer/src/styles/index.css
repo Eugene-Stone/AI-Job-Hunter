@@ -1216,6 +1216,52 @@ select.input {
   color: var(--text-muted);
 }
 
+.application-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.application-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.application-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.application-row__title {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.application-row__meta {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.application-row__error {
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.application-row__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
 .vacancy-row__side {
   display: flex;
   align-items: center;
