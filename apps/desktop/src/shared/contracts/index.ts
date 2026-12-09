@@ -103,6 +103,7 @@ export interface DesktopApi {
     get(id: string): Promise<IpcResult<JobDetail>>;
     open(id: string): Promise<IpcResult<{ opened: boolean; message?: string }>>;
     clearHistory(): Promise<IpcResult<VacancyClearResult>>;
+    exclude(id: string): Promise<IpcResult<{ ok: boolean; message: string }>>;
   };
   applications: {
     check(jobId: string): Promise<IpcResult<ApplicationReadiness>>;

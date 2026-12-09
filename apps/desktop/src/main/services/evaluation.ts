@@ -614,15 +614,17 @@ export async function backfillRejectionKinds(): Promise<number> {
   for (const job of rejectedJobs) {
     if (job.rejectionKind) continue;
     const reason = job.rejectionReason ?? '';
-    const kind: RejectionKind = /Жёсткое исключение/i.test(reason)
-      ? 'HARD'
-      : /^Не подходит стек/i.test(reason)
-        ? 'STACK'
-        : /^(Профиль не соответствует требованиям сайта|Отклик недоступен|Форма отклика)/i.test(
-              reason,
-            )
-          ? 'UNAVAILABLE'
-          : 'AI';
+    const kind: RejectionKind = /^Отклонено пользователем/i.test(reason)
+      ? 'USER'
+      : /Жёсткое исключение/i.test(reason)
+        ? 'HARD'
+        : /^Не подходит стек/i.test(reason)
+          ? 'STACK'
+          : /^(Профиль не соответствует требованиям сайта|Отклик недоступен|Форма отклика)/i.test(
+                reason,
+              )
+            ? 'UNAVAILABLE'
+            : 'AI';
     await setJobRejectionKind(db, job.id, kind);
     updated += 1;
   }

@@ -63,13 +63,29 @@ function rowStatus(item: { status: string; applicationAvailable: boolean | null 
 function VacancyRow({
   item,
   onOpen,
+  onExclude,
 }: {
   item: JobListItem;
   onOpen: (id: string) => void;
+  onExclude: (id: string) => void;
 }): ReactElement {
   const badge = rowStatus(item);
+  const canExclude = ['DISCOVERED', 'MATCH', 'REVIEW'].includes(item.status);
+
   return (
-    <button type="button" className="vacancy-row" onClick={() => onOpen(item.id)}>
+    <div
+      className="vacancy-row"
+      role="button"
+      tabIndex={0}
+      onClick={() => onOpen(item.id)}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onOpen(item.id);
+        }
+      }}
+    >
       <span className="vacancy-row__main">
         <span className="vacancy-row__title">{item.title}</span>
         <span className="vacancy-row__meta">
@@ -90,8 +106,20 @@ function VacancyRow({
         <Badge tone={formBadge(item).tone}>{formBadge(item).label}</Badge>
         <Badge tone={badge.tone}>{badge.label}</Badge>
         <span className="muted-small">{formatDate(item.discoveredAt)}</span>
+        {canExclude ? (
+          <button
+            type="button"
+            className="button button--small button--danger vacancy-row__exclude"
+            onClick={(event) => {
+              event.stopPropagation();
+              onExclude(item.id);
+            }}
+          >
+            {t('vacancies.exclude')}
+          </button>
+        ) : null}
       </span>
-    </button>
+    </div>
   );
 }
 
@@ -318,6 +346,18 @@ export function VacanciesPage(): ReactElement {
       }
     } catch (caught) {
       setDetailError(errorMessage(caught));
+    }
+  };
+
+  const excludeItem = async (id: string): Promise<void> => {
+    if (!window.confirm(t('vacancies.excludeConfirm'))) return;
+    setError('');
+    try {
+      await unwrap(window.api.vacancies.exclude(id));
+      if (selected?.id === id) setSelected(null);
+      await reload();
+    } catch (caught) {
+      setError(errorMessage(caught));
     }
   };
 
@@ -993,7 +1033,12 @@ export function VacanciesPage(): ReactElement {
       ) : (
         <div className="vacancy-list">
           {items.map((item) => (
-            <VacancyRow key={item.id} item={item} onOpen={(id) => void openDetail(id)} />
+            <VacancyRow
+              key={item.id}
+              item={item}
+              onOpen={(id) => void openDetail(id)}
+              onExclude={(rowId) => void excludeItem(rowId)}
+            />
           ))}
         </div>
       )}
@@ -1009,7 +1054,12 @@ export function VacanciesPage(): ReactElement {
           {appliedItems.length > 0 ? (
             <div className="vacancy-list" style={{ marginTop: 8 }}>
               {appliedItems.map((item) => (
-                <VacancyRow key={item.id} item={item} onOpen={(id) => void openDetail(id)} />
+                <VacancyRow
+                  key={item.id}
+                  item={item}
+                  onOpen={(id) => void openDetail(id)}
+                  onExclude={(rowId) => void excludeItem(rowId)}
+                />
               ))}
             </div>
           ) : null}
@@ -1027,7 +1077,12 @@ export function VacanciesPage(): ReactElement {
           {unavailableItems.length > 0 ? (
             <div className="vacancy-list" style={{ marginTop: 8 }}>
               {unavailableItems.map((item) => (
-                <VacancyRow key={item.id} item={item} onOpen={(id) => void openDetail(id)} />
+                <VacancyRow
+                  key={item.id}
+                  item={item}
+                  onOpen={(id) => void openDetail(id)}
+                  onExclude={(rowId) => void excludeItem(rowId)}
+                />
               ))}
             </div>
           ) : null}
@@ -1043,7 +1098,12 @@ export function VacanciesPage(): ReactElement {
           {rejectedItems.length > 0 ? (
             <div className="vacancy-list" style={{ marginTop: 8 }}>
               {rejectedItems.map((item) => (
-                <VacancyRow key={item.id} item={item} onOpen={(id) => void openDetail(id)} />
+                <VacancyRow
+                  key={item.id}
+                  item={item}
+                  onOpen={(id) => void openDetail(id)}
+                  onExclude={(rowId) => void excludeItem(rowId)}
+                />
               ))}
             </div>
           ) : null}

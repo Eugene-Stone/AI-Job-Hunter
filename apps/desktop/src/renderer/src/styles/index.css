@@ -1220,6 +1220,15 @@ select.input {
   border-bottom: 0;
 }
 
+.vacancy-row:focus-visible {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: -2px;
+}
+
+.vacancy-row__exclude {
+  flex-shrink: 0;
+}
+
 .vacancy-row:hover {
   background: var(--surface-hover);
 }

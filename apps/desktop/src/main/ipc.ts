@@ -56,6 +56,7 @@ import {
   vacancyListInputSchema,
   vacancyListResultSchema,
   vacancyClearResultSchema,
+  vacancyExcludeResultSchema,
   vacancyOpenResultSchema,
   type IpcErrorCode,
   type IpcResult,
@@ -129,7 +130,13 @@ import {
   removeSource,
   testSourceUrl,
 } from './services/sources';
-import { clearVacancyHistory, getVacancy, listVacancies, openVacancy } from './services/vacancies';
+import {
+  clearVacancyHistory,
+  excludeVacancy,
+  getVacancy,
+  listVacancies,
+  openVacancy,
+} from './services/vacancies';
 
 function failure<T>(code: IpcErrorCode, message: string): IpcResult<T> {
   return { ok: false, error: { code, message } };
@@ -275,6 +282,12 @@ export function registerIpcHandlers(): void {
     openVacancy(input.id),
   );
   expose(IPC_CHANNELS.vacanciesClear, noInput, vacancyClearResultSchema, clearVacancyHistory);
+  expose(
+    IPC_CHANNELS.vacanciesExclude,
+    z.object({ id: z.string().min(1) }),
+    vacancyExcludeResultSchema,
+    (input) => excludeVacancy(input.id),
+  );
 
   expose(
     IPC_CHANNELS.settingsEvaluationGet,

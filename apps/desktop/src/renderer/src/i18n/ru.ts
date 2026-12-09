@@ -180,6 +180,9 @@ export const ru = {
     'Перечитать список из локальной базы. Скан и AI не запускаются, токены не тратятся.',
   'vacancies.clearHint':
     'Удалить вакансии, оценки и историю разбора. Источники, профиль и настройки сохранятся.',
+  'vacancies.exclude': 'Исключить',
+  'vacancies.excludeConfirm':
+    'Исключить вакансию? Она перейдёт в «Отклонённые» с пометкой «Отклонено пользователем».',
   'vacancies.formBadgeSimple': 'Форма: простая',
   'vacancies.formBadgeComplex': 'Форма: сложная',
   'vacancies.formBadgeUnsupported': 'Форма: недоступна',

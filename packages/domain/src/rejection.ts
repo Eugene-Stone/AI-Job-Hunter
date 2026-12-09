@@ -1,4 +1,4 @@
-export type RejectionKind = 'AI' | 'HARD' | 'STACK' | 'UNAVAILABLE';
+export type RejectionKind = 'AI' | 'HARD' | 'STACK' | 'UNAVAILABLE' | 'USER';
 
 export interface RejectionReasonInput {
   /** Жёсткие исключения, найденные детерминированно по заголовку/компании. */

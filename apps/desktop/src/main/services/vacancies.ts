@@ -11,6 +11,8 @@ import {
   listJobs,
   listLatestEvaluations,
   listReviewItemsForJobs,
+  setJobRejectionReason,
+  setJobStatus,
   type JobEvaluationRecord,
   type ReviewItemRecord,
 } from '@ai-job-hunter/database';
@@ -164,7 +166,8 @@ export async function listVacancies(input: VacancyListInput): Promise<VacancyLis
       rejectionReason: profile
         ? reasonFromRecord(row, evaluations.get(row.id), reviews.get(row.id), profile)
         : null,
-      rejectionKind: (row.rejectionKind as 'AI' | 'HARD' | 'STACK' | 'UNAVAILABLE' | null) ?? null,
+      rejectionKind:
+        (row.rejectionKind as 'AI' | 'HARD' | 'STACK' | 'UNAVAILABLE' | 'USER' | null) ?? null,
       appliedAt: iso(row.appliedAt),
       formClassification: parseFormAnalysis(row.formAnalysisJson)?.classification ?? null,
     })),
@@ -220,7 +223,8 @@ export async function getVacancy(id: string): Promise<JobDetail> {
       parseFormAnalysis(row.formAnalysisJson) ??
       (review ? parseFormAnalysis(review.detectedQuestionsJson) : null),
     rejectionReason: reason,
-    rejectionKind: (row.rejectionKind as 'AI' | 'HARD' | 'STACK' | 'UNAVAILABLE' | null) ?? null,
+    rejectionKind:
+      (row.rejectionKind as 'AI' | 'HARD' | 'STACK' | 'UNAVAILABLE' | 'USER' | null) ?? null,
     appliedAt: iso(row.appliedAt),
     formClassification: parseFormAnalysis(row.formAnalysisJson)?.classification ?? null,
   };
@@ -253,4 +257,18 @@ export async function clearVacancyHistory(): Promise<{
   resetAvailabilityStatus(true);
 
   return clearJobHistory(getDatabase().db);
+}
+
+/** Пользователь вручную исключает вакансию — она уходит в «Отклонённые». */
+export async function excludeVacancy(id: string): Promise<{ ok: boolean; message: string }> {
+  const db = getDatabase().db;
+  const job = await getJob(db, id);
+  if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
+  if (!['DISCOVERED', 'MATCH', 'REVIEW'].includes(job.status)) {
+    throw new HandlerError('UNAVAILABLE', 'Эту вакансию уже нельзя исключить');
+  }
+
+  await setJobStatus(db, id, 'REJECTED');
+  await setJobRejectionReason(db, id, 'Отклонено пользователем', 'USER');
+  return { ok: true, message: 'Вакансия перенесена в «Отклонённые»' };
 }

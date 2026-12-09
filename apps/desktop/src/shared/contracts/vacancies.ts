@@ -21,7 +21,7 @@ export const jobListItemSchema = z.object({
   externalId: z.string().nullable(),
   discoveredAt: z.string(),
   rejectionReason: z.string().nullable().default(null),
-  rejectionKind: z.enum(['AI', 'HARD', 'STACK', 'UNAVAILABLE']).nullable().default(null),
+  rejectionKind: z.enum(['AI', 'HARD', 'STACK', 'UNAVAILABLE', 'USER']).nullable().default(null),
   appliedAt: z.string().nullable().default(null),
   formClassification: z.enum(['SIMPLE', 'COMPLEX', 'UNSUPPORTED']).nullable().default(null),
 });
@@ -158,6 +158,11 @@ export const vacancyClearResultSchema = z.object({
 });
 
 export type VacancyClearResult = z.infer<typeof vacancyClearResultSchema>;
+
+export const vacancyExcludeResultSchema = z.object({
+  ok: z.boolean(),
+  message: z.string(),
+});
 
 export const applicationReadinessSchema = z.object({
   ready: z.boolean(),
