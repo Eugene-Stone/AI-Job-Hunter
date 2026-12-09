@@ -370,12 +370,6 @@ export function VacanciesPage(): ReactElement {
     setAnalysisMessage('');
     try {
       const analyzed = await unwrap(window.api.review.analyze(selected.id));
-      setReadiness(null);
-      setReadinessCache((prev) => {
-        const next = { ...prev };
-        delete next[selected.id];
-        return next;
-      });
       setAnalysisMessage(
         analyzed.detectedAnalysis?.classification === 'COMPLEX'
           ? t('vacancies.formComplex')
@@ -383,6 +377,17 @@ export function VacanciesPage(): ReactElement {
             ? t('vacancies.formUnsupported')
             : t('vacancies.formAdded'),
       );
+
+      // Анализ формы мог изменить доступность/статус. Пересчитываем готовность
+      // и оставляем чек-лист на экране, а не скрываем его.
+      try {
+        const result = await unwrap(window.api.applications.check(selected.id));
+        setReadiness(result);
+        setReadinessCache((prev) => ({ ...prev, [selected.id]: result }));
+      } catch {
+        // Если пересчёт не удался, показываем предыдущий результат.
+      }
+      await reload();
     } catch (caught) {
       setDetailError(errorMessage(caught));
     } finally {
