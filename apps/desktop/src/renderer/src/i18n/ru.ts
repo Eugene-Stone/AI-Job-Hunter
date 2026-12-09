@@ -24,6 +24,7 @@ export const ru = {
   'theme.dark': 'Тёмная',
 
   'common.loading': 'Загрузка…',
+  'common.hidePanel': 'Скрыть',
   'common.error': 'Ошибка',
   'common.save': 'Сохранить',
   'common.saving': 'Сохранение…',

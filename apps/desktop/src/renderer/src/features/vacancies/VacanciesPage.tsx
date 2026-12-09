@@ -220,6 +220,9 @@ export function VacanciesPage(): ReactElement {
   const previousEvalRunning = useRef(false);
   const [availability, setAvailability] = useState<AvailabilityStatus | null>(null);
   const [availabilityBusy, setAvailabilityBusy] = useState(false);
+  const [hideEvalPanel, setHideEvalPanel] = useState(false);
+  const [hideBatchPanel, setHideBatchPanel] = useState(false);
+  const [hideAvailabilityPanel, setHideAvailabilityPanel] = useState(false);
   const previousAvailabilityRunning = useRef(false);
   const selectedRef = useRef<JobDetail | null>(null);
 
@@ -379,6 +382,7 @@ export function VacanciesPage(): ReactElement {
         const result = await window.api.evaluation.getStatus();
         if (!active || !result.ok) return;
         setEvalRun(result.data);
+        if (result.data.running) setHideEvalPanel(false);
 
         if (previousEvalRunning.current && !result.data.running) {
           await reload();
@@ -425,6 +429,7 @@ export function VacanciesPage(): ReactElement {
         const result = await window.api.availability.getStatus();
         if (!active || !result.ok) return;
         setAvailability(result.data);
+        if (result.data.running) setHideAvailabilityPanel(false);
 
         if (previousAvailabilityRunning.current && !result.data.running) {
           await reload();
@@ -451,6 +456,7 @@ export function VacanciesPage(): ReactElement {
         const result = await window.api.applications.batchStatus();
         if (!active || !result.ok) return;
         setBatchStatus(result.data);
+        if (result.data.running) setHideBatchPanel(false);
 
         if (previousBatchRunning.current && !result.data.running) {
           await reload();
@@ -470,6 +476,7 @@ export function VacanciesPage(): ReactElement {
   }, [reload]);
 
   const startBatch = async (): Promise<void> => {
+    setHideBatchPanel(false);
     const count = maxPerRun > 0 ? maxPerRun : 1;
     if (!window.confirm(t('applications.batchConfirm').replace('{count}', String(count)))) return;
     setBatchBusy(true);
@@ -497,6 +504,7 @@ export function VacanciesPage(): ReactElement {
   };
 
   const startAvailability = async (): Promise<void> => {
+    setHideAvailabilityPanel(false);
     setAvailabilityBusy(true);
     setError('');
     try {
@@ -522,6 +530,7 @@ export function VacanciesPage(): ReactElement {
   };
 
   const startEvaluation = async (): Promise<void> => {
+    setHideEvalPanel(false);
     setEvalBusy(true);
     setError('');
     try {
@@ -735,6 +744,9 @@ export function VacanciesPage(): ReactElement {
       setEvalRun(null);
       setAvailability(null);
       setBatchStatus(null);
+      setHideEvalPanel(false);
+      setHideBatchPanel(false);
+      setHideAvailabilityPanel(false);
       setReadinessCache({});
       setMessage(`${t('vacancies.cleared')} (${result.jobsDeleted})`);
     } catch (caught) {
@@ -895,13 +907,14 @@ export function VacanciesPage(): ReactElement {
         <p className="muted-small" style={{ marginTop: 8 }}>
           {t('vacancies.actionsHint')}
         </p>
+        {!evalRun?.running && items.some((item) => item.status === 'DISCOVERED') ? (
+          <p className="muted-small" style={{ marginTop: 6 }}>
+            {t('vacancies.unevaluatedHint')}
+          </p>
+        ) : null}
       </section>
 
-      {!evalRun?.running && items.some((item) => item.status === 'DISCOVERED') ? (
-        <p className="muted-small">{t('vacancies.unevaluatedHint')}</p>
-      ) : null}
-
-      {evalRun && (evalRun.running || evalRun.total > 0) ? (
+      {evalRun && (evalRun.running || evalRun.total > 0) && !hideEvalPanel ? (
         <section className="panel" aria-label={t('evaluation.progress')}>
           <div className="toolbar">
             <h2 className="panel__title" style={{ marginBottom: 0 }}>
@@ -910,6 +923,17 @@ export function VacanciesPage(): ReactElement {
             <span className="muted-small">
               {t('evaluation.processed')}: {evalRun.processed} / {evalRun.total}
             </span>
+            {!evalRun.running ? (
+              <button
+                type="button"
+                className="icon-button"
+                onClick={() => setHideEvalPanel(true)}
+                title={t('common.hidePanel')}
+                aria-label={t('common.hidePanel')}
+              >
+                ×
+              </button>
+            ) : null}
           </div>
 
           {evalRun.currentJobTitle ? (
@@ -933,7 +957,7 @@ export function VacanciesPage(): ReactElement {
         </section>
       ) : null}
 
-      {batchStatus && (batchStatus.running || batchStatus.total > 0) ? (
+      {batchStatus && (batchStatus.running || batchStatus.total > 0) && !hideBatchPanel ? (
         <section className="panel" aria-label={t('applications.batchProgress')}>
           <div className="toolbar">
             <h2 className="panel__title" style={{ marginBottom: 0 }}>
@@ -942,6 +966,17 @@ export function VacanciesPage(): ReactElement {
             <span className="muted-small">
               {t('applications.batchProcessed')}: {batchStatus.processed} / {batchStatus.total}
             </span>
+            {!batchStatus.running ? (
+              <button
+                type="button"
+                className="icon-button"
+                onClick={() => setHideBatchPanel(true)}
+                title={t('common.hidePanel')}
+                aria-label={t('common.hidePanel')}
+              >
+                ×
+              </button>
+            ) : null}
           </div>
           {batchStatus.currentJobTitle ? (
             <p className="muted-small" style={{ marginTop: 6 }}>
@@ -966,7 +1001,9 @@ export function VacanciesPage(): ReactElement {
         </section>
       ) : null}
 
-      {availability && (availability.running || availability.total > 0) ? (
+      {availability &&
+      (availability.running || availability.total > 0) &&
+      !hideAvailabilityPanel ? (
         <section className="panel" aria-label={t('availability.progress')}>
           <div className="toolbar">
             <h2 className="panel__title" style={{ marginBottom: 0 }}>
@@ -976,15 +1013,26 @@ export function VacanciesPage(): ReactElement {
               {t('availability.processed')}: {availability.processed} / {availability.total}
             </span>
             {!availability.running ? (
-              <button
-                type="button"
-                className="button button--small"
-                onClick={() => void startAvailability()}
-                disabled={availabilityBusy}
-                title={t('availability.hint')}
-              >
-                {t('availability.recheck')}
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="button button--small"
+                  onClick={() => void startAvailability()}
+                  disabled={availabilityBusy}
+                  title={t('availability.hint')}
+                >
+                  {t('availability.recheck')}
+                </button>
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={() => setHideAvailabilityPanel(true)}
+                  title={t('common.hidePanel')}
+                  aria-label={t('common.hidePanel')}
+                >
+                  ×
+                </button>
+              </>
             ) : null}
           </div>
 
