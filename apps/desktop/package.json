@@ -5,10 +5,10 @@
   "description": "AI Job Hunter desktop application (Electron main, preload, React renderer)",
   "main": "./out/main/index.js",
   "scripts": {
-    "dev": "electron-vite dev",
+    "dev": "node ../../scripts/electron-vite.mjs dev",
     "build": "electron-vite build",
-    "preview": "electron-vite preview",
-    "start": "electron-vite preview",
+    "preview": "node ../../scripts/electron-vite.mjs preview",
+    "start": "node ../../scripts/electron-vite.mjs preview",
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "vitest run",
     "package": "pnpm build && electron-builder"
