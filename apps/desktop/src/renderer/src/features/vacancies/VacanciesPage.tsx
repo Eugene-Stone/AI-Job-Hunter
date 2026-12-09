@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import { JOB_STATUSES, type JobStatus } from '@ai-job-hunter/domain';
 import type {
@@ -831,7 +832,7 @@ export function VacanciesPage(): ReactElement {
               >
                 {t('evaluation.stop')}
               </button>
-            ) : (
+            ) : totalAll > 0 ? (
               <button
                 type="button"
                 className="button button--small button--primary"
@@ -841,7 +842,7 @@ export function VacanciesPage(): ReactElement {
               >
                 {evalBusy ? t('evaluation.starting') : t('evaluation.run')}
               </button>
-            )}
+            ) : null}
             {batchStatus?.running ? (
               <button
                 type="button"
@@ -851,7 +852,7 @@ export function VacanciesPage(): ReactElement {
               >
                 {t('applications.batchStop')}
               </button>
-            ) : (
+            ) : totalAll > 0 ? (
               <button
                 type="button"
                 className="button button--small button--primary"
@@ -871,7 +872,7 @@ export function VacanciesPage(): ReactElement {
               >
                 {`${t('applications.batchStart')} (${maxPerRun})`}
               </button>
-            )}
+            ) : null}
             <button
               type="button"
               className="button button--small"
@@ -1029,7 +1030,17 @@ export function VacanciesPage(): ReactElement {
       ) : items.length === 0 ? (
         <EmptyState
           title={hasFilters ? t('vacancies.emptyFiltered.title') : t('vacancies.empty.title')}
-          text={hasFilters ? t('vacancies.emptyFiltered.text') : t('vacancies.empty.text')}
+          text={
+            hasFilters ? (
+              t('vacancies.emptyFiltered.text')
+            ) : (
+              <>
+                {t('vacancies.empty.startAt')} <Link to="/">{t('nav.dashboard')}</Link>{' '}
+                {t('vacancies.empty.orIn')} <Link to="/sources">{t('nav.sources')}</Link>.{' '}
+                {t('vacancies.empty.djinni')}
+              </>
+            )
+          }
         />
       ) : (
         <div className="vacancy-list">
@@ -1044,72 +1055,82 @@ export function VacanciesPage(): ReactElement {
         </div>
       )}
 
-      <div className="hidden-lists">
-        <details className="panel">
-          <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
-            {t('vacancies.appliedTitle')} ({appliedItems.length})
-          </summary>
-          <p className="muted-small" style={{ marginTop: 6 }}>
-            {appliedItems.length > 0 ? t('vacancies.appliedHint') : t('vacancies.appliedEmpty')}
-          </p>
+      {appliedItems.length + unavailableItems.length + rejectedItems.length > 0 ? (
+        <div className="hidden-lists">
           {appliedItems.length > 0 ? (
-            <div className="vacancy-list" style={{ marginTop: 8 }}>
-              {appliedItems.map((item) => (
-                <VacancyRow
-                  key={item.id}
-                  item={item}
-                  onOpen={(id) => void openDetail(id)}
-                  onExclude={(rowId) => void excludeItem(rowId)}
-                />
-              ))}
-            </div>
+            <details className="panel">
+              <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
+                {t('vacancies.appliedTitle')} ({appliedItems.length})
+              </summary>
+              <p className="muted-small" style={{ marginTop: 6 }}>
+                {appliedItems.length > 0 ? t('vacancies.appliedHint') : t('vacancies.appliedEmpty')}
+              </p>
+              {appliedItems.length > 0 ? (
+                <div className="vacancy-list" style={{ marginTop: 8 }}>
+                  {appliedItems.map((item) => (
+                    <VacancyRow
+                      key={item.id}
+                      item={item}
+                      onOpen={(id) => void openDetail(id)}
+                      onExclude={(rowId) => void excludeItem(rowId)}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </details>
           ) : null}
-        </details>
 
-        <details className="panel">
-          <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
-            {t('vacancies.unavailableTitle')} ({unavailableItems.length})
-          </summary>
-          <p className="muted-small" style={{ marginTop: 6 }}>
-            {unavailableItems.length > 0
-              ? t('vacancies.unavailableHint')
-              : t('vacancies.unavailableEmpty')}
-          </p>
           {unavailableItems.length > 0 ? (
-            <div className="vacancy-list" style={{ marginTop: 8 }}>
-              {unavailableItems.map((item) => (
-                <VacancyRow
-                  key={item.id}
-                  item={item}
-                  onOpen={(id) => void openDetail(id)}
-                  onExclude={(rowId) => void excludeItem(rowId)}
-                />
-              ))}
-            </div>
+            <details className="panel">
+              <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
+                {t('vacancies.unavailableTitle')} ({unavailableItems.length})
+              </summary>
+              <p className="muted-small" style={{ marginTop: 6 }}>
+                {unavailableItems.length > 0
+                  ? t('vacancies.unavailableHint')
+                  : t('vacancies.unavailableEmpty')}
+              </p>
+              {unavailableItems.length > 0 ? (
+                <div className="vacancy-list" style={{ marginTop: 8 }}>
+                  {unavailableItems.map((item) => (
+                    <VacancyRow
+                      key={item.id}
+                      item={item}
+                      onOpen={(id) => void openDetail(id)}
+                      onExclude={(rowId) => void excludeItem(rowId)}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </details>
           ) : null}
-        </details>
 
-        <details className="panel">
-          <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
-            {t('vacancies.rejectedTitle')} ({rejectedItems.length})
-          </summary>
-          <p className="muted-small" style={{ marginTop: 6 }}>
-            {rejectedItems.length > 0 ? t('vacancies.rejectedHint') : t('vacancies.rejectedEmpty')}
-          </p>
           {rejectedItems.length > 0 ? (
-            <div className="vacancy-list" style={{ marginTop: 8 }}>
-              {rejectedItems.map((item) => (
-                <VacancyRow
-                  key={item.id}
-                  item={item}
-                  onOpen={(id) => void openDetail(id)}
-                  onExclude={(rowId) => void excludeItem(rowId)}
-                />
-              ))}
-            </div>
+            <details className="panel">
+              <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
+                {t('vacancies.rejectedTitle')} ({rejectedItems.length})
+              </summary>
+              <p className="muted-small" style={{ marginTop: 6 }}>
+                {rejectedItems.length > 0
+                  ? t('vacancies.rejectedHint')
+                  : t('vacancies.rejectedEmpty')}
+              </p>
+              {rejectedItems.length > 0 ? (
+                <div className="vacancy-list" style={{ marginTop: 8 }}>
+                  {rejectedItems.map((item) => (
+                    <VacancyRow
+                      key={item.id}
+                      item={item}
+                      onOpen={(id) => void openDetail(id)}
+                      onExclude={(rowId) => void excludeItem(rowId)}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </details>
           ) : null}
-        </details>
-      </div>
+        </div>
+      ) : null}
 
       {selected ? (
         <Modal

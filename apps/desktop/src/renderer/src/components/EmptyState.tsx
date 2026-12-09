@@ -1,8 +1,8 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 interface EmptyStateProps {
   title: string;
-  text: string;
+  text: ReactNode;
 }
 
 export function EmptyState({ title, text }: EmptyStateProps): ReactElement {

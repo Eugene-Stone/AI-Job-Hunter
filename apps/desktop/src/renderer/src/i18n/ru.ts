@@ -154,6 +154,9 @@ export const ru = {
   'vacancies.empty.title': 'Вакансий пока нет',
   'vacancies.empty.text':
     'Запустите сканирование на Обзоре или в разделе Источники. Сейчас сбор работает для Djinni.',
+  'vacancies.empty.startAt': 'Запустите сканирование на',
+  'vacancies.empty.orIn': 'или в разделе',
+  'vacancies.empty.djinni': 'Сейчас сбор работает для Djinni.',
   'vacancies.emptyFiltered.title': 'Ничего не найдено',
   'vacancies.emptyFiltered.text': 'Измените фильтры или обновите список.',
   'vacancies.detailTitle': 'Вакансия',
