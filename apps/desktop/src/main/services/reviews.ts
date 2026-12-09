@@ -14,6 +14,7 @@ import {
   getReviewItem,
   listReviewItems,
   markJobNotEligible,
+  restoreJobForRecheck,
   setJobAvailability,
   setJobFormAnalysis,
   setJobStatus,
@@ -227,11 +228,19 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
     if (analysis.classification === 'UNSUPPORTED') {
       if (usedBrowser) await setJobAvailability(db, jobId, false);
     } else {
+      const current = await getJob(db, jobId);
+      // Если форма нашлась при повторной проверке, снимаем прежнее
+      // автоматическое отклонение «форма не найдена» и возвращаем вакансию
+      // в ручной разбор. Пользовательские и AI-отклонения не трогаем.
+      if (current?.status === 'REJECTED' && current.rejectionKind === 'UNAVAILABLE') {
+        await restoreJobForRecheck(db, jobId, 'REVIEW');
+      }
       await setJobAvailability(db, jobId, true);
-    }
 
-    if (job.status === 'MATCH') {
-      await setJobStatus(db, jobId, 'REVIEW');
+      const after = await getJob(db, jobId);
+      if (after?.status === 'MATCH') {
+        await setJobStatus(db, jobId, 'REVIEW');
+      }
     }
   }
 

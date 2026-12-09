@@ -1,5 +1,5 @@
 import { robotaApplyUrl } from '@ai-job-hunter/source-adapters';
-import { backgroundHeadless, readBrowserPage } from './browser';
+import { backgroundHeadless, getBrowserAutomation, readBrowserPage } from './browser';
 
 function isRobota(url: string): boolean {
   try {
@@ -11,6 +11,14 @@ function isRobota(url: string): boolean {
 
 function isRobotaApplied(html: string): boolean {
   return /Ви відгукнулись|Відгукнутися повторно/i.test(html);
+}
+
+async function waitForMarker(selector: string, timeoutMs = 10_000): Promise<void> {
+  try {
+    await getBrowserAutomation().waitFor(selector, timeoutMs);
+  } catch {
+    // Если маркер не появился, вернём то, что успело отрендериться.
+  }
 }
 
 /**
@@ -27,10 +35,23 @@ export async function readApplicationAnalysisPage(
     return readBrowserPage(canonicalUrl, { headless });
   }
 
-  const vacancy = await readBrowserPage(canonicalUrl, { headless });
-  if (isRobotaApplied(vacancy.html) || !/Відгукнутись/i.test(vacancy.html)) {
-    return vacancy;
+  await readBrowserPage(canonicalUrl, { headless });
+  // Angular рендерит карточку после загрузки документа: без ожидания можно
+  // прочитать пустую оболочку и ошибочно решить, что кнопки/формы нет.
+  // Ждём именно кнопку отклика, а не заголовок: заголовок появляется раньше,
+  // и по нему нельзя понять, доступна ли форма.
+  await waitForMarker('button:has-text("Відгукнутись"), button:has-text("Відгукнутися повторно")');
+  const automation = getBrowserAutomation();
+  const vacancyHtml = await automation.content();
+  const vacancyUrl = await automation.url();
+
+  if (isRobotaApplied(vacancyHtml) || !/Відгукнутись|Відгукнутися/i.test(vacancyHtml)) {
+    return { html: vacancyHtml, url: vacancyUrl };
   }
 
-  return readBrowserPage(robotaApplyUrl(canonicalUrl), { headless });
+  await readBrowserPage(robotaApplyUrl(canonicalUrl), { headless });
+  await waitForMarker(
+    'santa-radio-button, p:has-text("Оберіть спосіб відгуку"), textarea[name="cover-letter"]',
+  );
+  return { html: await automation.content(), url: await automation.url() };
 }
