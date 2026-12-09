@@ -1194,6 +1194,10 @@ export function VacanciesPage(): ReactElement {
 
               {selected.formAnalysis ? <FormAnalysisCard analysis={selected.formAnalysis} /> : null}
 
+              {detailError ? (
+                <div className="status-line status-line--error">{detailError}</div>
+              ) : null}
+
               <div className="inline-actions">
                 {['DISCOVERED', 'MATCH', 'REVIEW', 'REJECTED'].includes(selected.status) ? (
                   <button

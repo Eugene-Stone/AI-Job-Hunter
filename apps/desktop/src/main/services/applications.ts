@@ -272,9 +272,6 @@ export async function dryRunApplication(jobId: string): Promise<ApplicationDryRu
   if (!['DISCOVERED', 'MATCH', 'REVIEW'].includes(job.status)) {
     throw new HandlerError('UNAVAILABLE', 'Пробный отклик доступен только для активных вакансий');
   }
-  if (!isRoleRelevant(job.title, job.description ?? '')) {
-    throw new HandlerError('UNAVAILABLE', 'Роль вакансии не относится к Frontend/Fullstack/React');
-  }
   if (job.applicationAvailable !== true) {
     throw new HandlerError('UNAVAILABLE', 'Отклик недоступен: форма не прошла проверку');
   }
@@ -367,9 +364,6 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
 
   if (!['DISCOVERED', 'MATCH', 'REVIEW'].includes(job.status)) {
     throw new HandlerError('UNAVAILABLE', 'Отправка доступна только для активных вакансий');
-  }
-  if (!isRoleRelevant(job.title, job.description ?? '')) {
-    throw new HandlerError('UNAVAILABLE', 'Роль вакансии не относится к Frontend/Fullstack/React');
   }
   if (job.applicationAvailable !== true) {
     throw new HandlerError('UNAVAILABLE', 'Отклик недоступен: форма не прошла проверку');
