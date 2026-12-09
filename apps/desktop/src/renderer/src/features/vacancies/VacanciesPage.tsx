@@ -1195,7 +1195,7 @@ export function VacanciesPage(): ReactElement {
               {selected.formAnalysis ? <FormAnalysisCard analysis={selected.formAnalysis} /> : null}
 
               <div className="inline-actions">
-                {selected.evaluation ? (
+                {['DISCOVERED', 'MATCH', 'REVIEW', 'REJECTED'].includes(selected.status) ? (
                   <button
                     type="button"
                     className="button button--small"
@@ -1214,7 +1214,7 @@ export function VacanciesPage(): ReactElement {
                   {readinessBusy ? t('common.loading') : t('application.check')}
                 </button>
                 {selected.formAnalysis?.classification === 'SIMPLE' &&
-                (selected.status === 'MATCH' || selected.status === 'REVIEW') ? (
+                ['DISCOVERED', 'MATCH', 'REVIEW'].includes(selected.status) ? (
                   <>
                     <button
                       type="button"
