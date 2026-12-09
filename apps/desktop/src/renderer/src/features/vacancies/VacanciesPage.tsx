@@ -1193,12 +1193,6 @@ export function VacanciesPage(): ReactElement {
 
               {selected.formAnalysis ? <FormAnalysisCard analysis={selected.formAnalysis} /> : null}
 
-              {selected.evaluation ? (
-                <EvaluationBlock evaluation={selected.evaluation} jobStatus={selected.status} />
-              ) : (
-                <div className="status-line status-line--info">{t('evaluation.none')}</div>
-              )}
-
               <div className="inline-actions">
                 {selected.evaluation ? (
                   <button
@@ -1376,6 +1370,12 @@ export function VacanciesPage(): ReactElement {
                   </ul>
                 </div>
               ) : null}
+
+              {selected.evaluation ? (
+                <EvaluationBlock evaluation={selected.evaluation} jobStatus={selected.status} />
+              ) : (
+                <div className="status-line status-line--info">{t('evaluation.none')}</div>
+              )}
             </div>
 
             <aside className="vacancy-detail__aside">
