@@ -104,3 +104,11 @@ export async function seedSources(db: AppDb, seeds: readonly SourceSeed[]): Prom
 
   return seeds.length;
 }
+
+/** Помечает источник как требующий внимания (CAPTCHA, 403, сбой отправки). */
+export async function markSourceAttention(db: AppDb, id: string, error: string): Promise<void> {
+  await db
+    .update(sources)
+    .set({ lastError: error, updatedAt: new Date() })
+    .where(eq(sources.id, id));
+}

@@ -138,6 +138,10 @@ async function runBatch(
         status.unconfirmed += 1;
         status.lastError = result.message;
         break;
+      } else if (result.status === 'BLOCKED') {
+        status.failed += 1;
+        status.lastError = result.message;
+        break;
       } else {
         status.failed += 1;
         status.lastError = result.message;

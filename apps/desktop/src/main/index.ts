@@ -11,6 +11,7 @@ import {
   cleanSalaryRejectionReasons,
   normalizeUnsupportedStackJobs,
 } from './services/evaluation';
+import { recoverInterruptedApplications } from './services/applications';
 import { importProfileFromPdfFile } from './services/cv-import';
 import { closeDatabase, getDatabase, initDatabase, setDatabaseError } from './services/database';
 import { getAvailabilityStatus, startAvailabilityCheck } from './services/availability';
@@ -91,6 +92,7 @@ if (!hasInstanceLock) {
       try {
         await initDatabase();
         await initDefaultSources();
+        await recoverInterruptedApplications();
         await normalizeRoleRejectedJobs();
         await normalizeDiscoveredJobs();
         await normalizeUnsupportedStackJobs();

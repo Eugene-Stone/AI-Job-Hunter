@@ -15,13 +15,17 @@ import {
   getLatestEvaluation,
   getReviewItemByJob,
   listApplications as listApplicationRecords,
+  listJobsByStatus,
+  markSourceAttention,
   saveApplication,
   setJobAppliedAt,
   setJobStatus,
 } from '@ai-job-hunter/database';
 import {
   analyzeDjinniApplicationForm,
+  detectAccessBlock,
   DJINNI_FORM_ANALYSIS_VERSION,
+  type AccessBlock,
 } from '@ai-job-hunter/source-adapters';
 import type {
   ApplicationDryRunResult,
@@ -141,123 +145,31 @@ export async function checkApplicationReadiness(jobId: string): Promise<Applicat
   });
 }
 
-function normalizeResumeName(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/\.[a-z0-9]+$/i, '')
-    .replace(/[^a-z0-9а-яіїєґ]+/gi, '');
-}
+import { fillApplicationFormWithAutomation } from './application-form';
 
-type JobForFill = NonNullable<Awaited<ReturnType<typeof getJob>>>;
-type CoverLetterForFill = Awaited<ReturnType<typeof getCoverLetter>>;
-type CvForFill = Awaited<ReturnType<typeof getCvStatus>>;
+class ApplicationBlockedError extends Error {
+  readonly block: AccessBlock;
 
-interface FillOutcome {
-  filled: string[];
-  skipped: string[];
+  constructor(block: AccessBlock) {
+    super(block.message);
+    this.name = 'ApplicationBlockedError';
+    this.block = block;
+  }
 }
 
 async function fillApplicationForm(
-  job: JobForFill,
-  coverLetter: CoverLetterForFill,
-  cv: CvForFill,
-): Promise<FillOutcome> {
-  await readBrowserPage(job.canonicalUrl, { headless: await backgroundHeadless() });
-  const automation = getBrowserAutomation();
+  job: NonNullable<Awaited<ReturnType<typeof getJob>>>,
+  coverLetter: Awaited<ReturnType<typeof getCoverLetter>>,
+  cv: Awaited<ReturnType<typeof getCvStatus>>,
+): Promise<{ filled: string[]; skipped: string[] }> {
+  const page = await readBrowserPage(job.canonicalUrl, {
+    headless: await backgroundHeadless(),
+  });
+  const block = detectAccessBlock(page.html, page.url);
+  if (block) throw new ApplicationBlockedError(block);
+
   const profile = await getProfile();
-
-  const filled: string[] = [];
-  const skipped: string[] = [];
-
-  const messageSelector = 'textarea[name="message"]';
-  if (!(await automation.isVisible(messageSelector))) {
-    await automation.click(
-      'a.js-inbox-toggle-reply-form, button.js-inbox-toggle-reply-form, a:has-text("Відгукнутися"), button:has-text("Відгукнутися"), a:has-text("Откликнуться")',
-    );
-  }
-  await automation.waitFor(messageSelector);
-  await automation.fill(messageSelector, coverLetter.text);
-  filled.push('Сопроводительное письмо');
-
-  // Дополнительные поля появляются после ввода сообщения. Они не обязательны,
-  // но имя и LinkedIn можно заполнить из профиля, если поля показаны.
-  const nameSelector = 'input[name="name"]';
-  if (profile.fullName.trim() && (await automation.isVisible(nameSelector))) {
-    await automation.fill(nameSelector, profile.fullName.trim());
-    filled.push('Имя');
-  }
-
-  const linkedinSelector = 'input[name="linkedin"], input[name="linkedin_url"]';
-  if (profile.linkedinUrl.trim() && (await automation.isVisible(linkedinSelector))) {
-    await automation.fill(linkedinSelector, profile.linkedinUrl.trim());
-    filled.push('LinkedIn');
-  }
-
-  const resumeSelector = 'select[name="cv_file_upload_id"]';
-  if (await automation.isVisible(resumeSelector)) {
-    const metadata = cv.metadata;
-    if (metadata) {
-      const options = await automation.getSelectOptions(resumeSelector);
-      const target = metadata.originalName;
-      const match =
-        options.find(
-          (option) => normalizeResumeName(option.label) === normalizeResumeName(target),
-        ) ??
-        options.find((option) =>
-          normalizeResumeName(option.label).includes(normalizeResumeName(target)),
-        );
-      if (match) {
-        await automation.selectOption(resumeSelector, match.value);
-        filled.push(`Резюме: ${match.label}`);
-      } else {
-        skipped.push('Резюме с именем файла не найдено среди вариантов');
-      }
-    } else {
-      skipped.push('Резюме (CV) не загружено');
-    }
-  } else {
-    skipped.push('Поле выбора резюме не найдено');
-  }
-
-  const salarySelector = 'input[name="salary_changed"]';
-  if (job.salaryMax !== null) {
-    const currencyMatches =
-      !profile.salaryCurrency ||
-      !job.salaryCurrency ||
-      profile.salaryCurrency === job.salaryCurrency;
-    const expectationsTooHigh = profile.minSalary !== null && profile.minSalary > job.salaryMax;
-    const shouldAdjust = expectationsTooHigh || profile.minSalary === null;
-
-    if (shouldAdjust && currencyMatches) {
-      // Djinni показывает ссылку «Змінити для цієї вакансії», пока не нажата —
-      // инпута зарплаты в DOM нет. Нажимаем и подставляем верхнюю границу вилки.
-      if (!(await automation.isVisible(salarySelector))) {
-        try {
-          await automation.click(
-            'a:has-text("Змінити для цієї вакансії"), button:has-text("Змінити для цієї вакансії"), a:has-text("Изменить для этой вакансии"), button:has-text("Изменить для этой вакансии")',
-          );
-        } catch {
-          skipped.push('Не удалось открыть поле изменения зарплаты');
-        }
-      }
-
-      if (await automation.isVisible(salarySelector)) {
-        await automation.fill(salarySelector, String(job.salaryMax));
-        await automation.press(salarySelector, 'Tab').catch(() => undefined);
-        filled.push(
-          `Зарплата: ${job.salaryMax} ${job.salaryCurrency ?? ''} (изменено для вакансии)`.trim(),
-        );
-      } else {
-        skipped.push('Поле зарплаты не найдено после нажатия «Изменить»');
-      }
-    } else if (!currencyMatches) {
-      skipped.push('Валюта зарплаты в профиле и вакансии отличается');
-    }
-  } else {
-    skipped.push('Верхняя граница зарплаты не указана');
-  }
-
-  return { filled, skipped };
+  return fillApplicationFormWithAutomation(getBrowserAutomation(), job, coverLetter, cv, profile);
 }
 
 /**
@@ -333,6 +245,24 @@ export async function dryRunApplication(jobId: string): Promise<ApplicationDryRu
     logger.info('application dry-run completed', { jobId, filled: filled.length });
     return report;
   } catch (error) {
+    if (error instanceof ApplicationBlockedError) {
+      await markSourceAttention(db, job.sourceId, error.block.message);
+      await saveApplication(db, jobId, {
+        status: 'FAILED',
+        errorCode: error.block.kind,
+        errorMessage: error.block.message,
+        confirmationScreenshotPath: screenshotPath,
+        browserEngine: 'camoufox',
+      });
+      return {
+        ok: false,
+        message: error.block.message,
+        filled,
+        skipped,
+        screenshotPath,
+      };
+    }
+
     const message = error instanceof Error ? error.message : String(error);
     await saveApplication(db, jobId, {
       status: 'FAILED',
@@ -444,11 +374,17 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
 
     // Djinni может показывать подтверждение с задержкой — проверяем несколько раз.
     let confirmed = false;
+    let blockedAfterClick: AccessBlock | null = null;
     for (let attempt = 0; attempt < 7 && !confirmed; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       try {
         const html = await automation.content();
         const pageUrl = await automation.url();
+        const block = detectAccessBlock(html, pageUrl);
+        if (block) {
+          blockedAfterClick = block;
+          break;
+        }
         confirmed =
           /(відгук (надіслано|відправлено)|дякуємо за відгук|you have (successfully )?applied|application (sent|submitted)|вже відгукнулись|вже маєте діалог|відкрити діалог)/i.test(
             html,
@@ -456,6 +392,23 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
       } catch {
         // Страница может перезагружаться.
       }
+    }
+
+    if (blockedAfterClick) {
+      await markSourceAttention(db, job.sourceId, blockedAfterClick.message);
+      await setJobStatus(db, jobId, 'SUBMISSION_UNCONFIRMED');
+      await saveApplication(db, jobId, {
+        status: 'UNCONFIRMED',
+        errorCode: blockedAfterClick.kind,
+        errorMessage: blockedAfterClick.message,
+      });
+      return {
+        status: 'BLOCKED',
+        message: blockedAfterClick.message,
+        filled,
+        skipped,
+        screenshotPath,
+      };
     }
 
     const screenshotsDir = join(app.getPath('userData'), 'files', 'screenshots');
@@ -505,6 +458,23 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
       screenshotPath,
     };
   } catch (error) {
+    if (error instanceof ApplicationBlockedError) {
+      await markSourceAttention(db, job.sourceId, error.block.message);
+      await saveApplication(db, jobId, {
+        status: 'MANUAL_REVIEW',
+        errorCode: error.block.kind,
+        errorMessage: error.block.message,
+        browserEngine: 'camoufox',
+      });
+      return {
+        status: 'BLOCKED',
+        message: error.block.message,
+        filled,
+        skipped,
+        screenshotPath,
+      };
+    }
+
     const message = error instanceof Error ? error.message : String(error);
 
     if (applying) {
@@ -645,4 +615,43 @@ export async function reconcileUnconfirmedApplication(
     status: 'APPLIED',
     message: 'Отклик подтверждён: Djinni показывает диалог с рекрутером.',
   };
+}
+
+/**
+ * Восстанавливает состояние после аварийного закрытия приложения.
+ * APPLYING мог успеть отправить форму — считаем UNCONFIRMED, повторно не отправляем.
+ * APPLICATION_PENDING ещё не отправлял — возвращаем в REVIEW.
+ */
+export async function recoverInterruptedApplications(): Promise<{
+  unconfirmed: number;
+  returned: number;
+}> {
+  const db = getDatabase().db;
+  let unconfirmed = 0;
+  let returned = 0;
+
+  for (const job of await listJobsByStatus(db, 'APPLYING')) {
+    await setJobStatus(db, job.id, 'SUBMISSION_UNCONFIRMED');
+    await saveApplication(db, job.id, {
+      status: 'UNCONFIRMED',
+      errorCode: 'INTERRUPTED',
+      errorMessage: 'Приложение было закрыто во время отправки. Проверьте вакансию вручную.',
+    });
+    unconfirmed += 1;
+  }
+
+  for (const job of await listJobsByStatus(db, 'APPLICATION_PENDING')) {
+    await setJobStatus(db, job.id, 'REVIEW');
+    await saveApplication(db, job.id, {
+      status: 'FAILED',
+      errorCode: 'INTERRUPTED_BEFORE_SEND',
+      errorMessage: 'Отправка не начиналась: приложение было закрыто.',
+    });
+    returned += 1;
+  }
+
+  if (unconfirmed > 0 || returned > 0) {
+    logger.info('interrupted applications recovered', { unconfirmed, returned });
+  }
+  return { unconfirmed, returned };
 }

@@ -188,7 +188,7 @@ export const applicationDryRunResultSchema = z.object({
 export type ApplicationDryRunResult = z.infer<typeof applicationDryRunResultSchema>;
 
 export const applicationSubmitResultSchema = z.object({
-  status: z.enum(['SUBMITTED', 'UNCONFIRMED', 'FAILED']),
+  status: z.enum(['SUBMITTED', 'UNCONFIRMED', 'FAILED', 'BLOCKED']),
   message: z.string(),
   filled: z.array(z.string()),
   skipped: z.array(z.string()),
