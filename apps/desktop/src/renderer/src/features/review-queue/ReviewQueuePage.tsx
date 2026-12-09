@@ -189,6 +189,7 @@ export function ReviewQueuePage(): ReactElement {
         <Modal
           title={selected.job.title}
           onClose={() => setSelected(null)}
+          size="wide"
           footer={
             <>
               <button type="button" className="button" onClick={() => setSelected(null)}>
@@ -207,171 +208,177 @@ export function ReviewQueuePage(): ReactElement {
             </>
           }
         >
-          <div className="section-stack">
-            <div className="inline-actions">
-              <Badge tone={statusTone(selected.status)}>{statusLabel(selected.status)}</Badge>
-              <Badge tone="neutral">{selected.job.status}</Badge>
-              <span className="muted-small">{formatDate(selected.updatedAt)}</span>
-            </div>
-
-            <div>
-              <span className="field__label">{t('review.reason')}</span>
-              <p className="muted">{selected.reasonText}</p>
-            </div>
-
-            {selected.detectedAnalysis ? (
-              <div>
-                <span className="field__label">{t('review.form')}</span>
-                <div className="inline-actions" style={{ marginTop: 4 }}>
-                  <Badge
-                    tone={
-                      selected.detectedAnalysis.classification === 'SIMPLE'
-                        ? 'success'
-                        : selected.detectedAnalysis.classification === 'COMPLEX'
-                          ? 'warning'
-                          : 'danger'
-                    }
-                  >
-                    {classificationLabel(selected.detectedAnalysis.classification)}
-                  </Badge>
-                  <span className="adapter-tag">
-                    {t('review.cvUpload')}:{' '}
-                    {selected.detectedAnalysis.supportsCvUpload ? t('review.yes') : t('review.no')}
-                  </span>
-                  <Badge
-                    tone={
-                      selected.detectedAnalysis.applicationState === 'ALREADY_APPLIED'
-                        ? 'danger'
-                        : selected.detectedAnalysis.applicationState === 'NOT_APPLIED'
-                          ? 'neutral'
-                          : 'warning'
-                    }
-                  >
-                    {selected.detectedAnalysis.applicationState === 'ALREADY_APPLIED'
-                      ? t('review.appliedAlready')
-                      : selected.detectedAnalysis.applicationState === 'NOT_ELIGIBLE'
-                        ? t('review.notEligible')
-                        : selected.detectedAnalysis.applicationState === 'NOT_APPLIED'
-                          ? t('review.notApplied')
-                          : t('review.unknownState')}
-                  </Badge>
-                </div>
-
-                {selected.detectedAnalysis.resumeOptions.length > 0 ? (
-                  <div style={{ marginTop: 8 }}>
-                    <span className="field__label">{t('review.resumeOptions')}</span>
-                    <ul className="eval-list">
-                      {selected.detectedAnalysis.resumeOptions.map((option) => (
-                        <li key={option}>{option}</li>
-                      ))}
-                    </ul>
-                    {selected.detectedAnalysis.ourCvName ? (
-                      <p className="muted-small">
-                        {t('review.ourCv')}: {selected.detectedAnalysis.ourCvName} ·{' '}
-                        {t('review.resumeMatch')}:{' '}
-                        {selected.detectedAnalysis.resumeMatch ? t('review.yes') : t('review.no')}
-                      </p>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                {selected.detectedAnalysis.eligibilityIssues.length > 0 ? (
-                  <div style={{ marginTop: 8 }}>
-                    <span className="field__label">{t('review.eligibilityIssues')}</span>
-                    <ul className="eval-list">
-                      {selected.detectedAnalysis.eligibilityIssues.map((issue) => (
-                        <li key={issue}>{issue}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-
-                {selected.detectedAnalysis.salaryHint ? (
-                  <div className="warning-box" style={{ marginTop: 8 }}>
-                    {t('review.salaryHint')}: {selected.detectedAnalysis.salaryHint}
-                  </div>
-                ) : null}
-
-                {selected.detectedAnalysis.fields.length > 0 ? (
-                  <div style={{ marginTop: 8 }}>
-                    <span className="field__label">{t('review.fields')}</span>
-                    <ul className="eval-list">
-                      {selected.detectedAnalysis.fields.map((field) => (
-                        <li key={field.name}>
-                          {field.label} ({field.name}, {field.type}
-                          {field.required ? `, ${t('review.required')}` : ''})
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-
-                {selected.detectedAnalysis.questions.length > 0 ? (
-                  <div style={{ marginTop: 8 }}>
-                    <span className="field__label">{t('review.questions')}</span>
-                    <ul className="eval-list">
-                      {selected.detectedAnalysis.questions.map((question) => (
-                        <li key={question}>{question}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
+          <div className="vacancy-detail">
+            <div className="section-stack">
+              <div className="inline-actions">
+                <Badge tone={statusTone(selected.status)}>{statusLabel(selected.status)}</Badge>
+                <Badge tone="neutral">{selected.job.status}</Badge>
+                <span className="muted-small">{formatDate(selected.updatedAt)}</span>
               </div>
-            ) : (
-              <div className="status-line status-line--info">{t('review.noFormData')}</div>
-            )}
 
-            <TextAreaField label={t('review.notes')} value={notes} onChange={setNotes} rows={4} />
+              <div>
+                <span className="field__label">{t('review.reason')}</span>
+                <p className="muted">{selected.reasonText}</p>
+              </div>
 
-            <div className="inline-actions">
-              <button
-                type="button"
-                className="button button--small"
-                onClick={() => void analyze()}
-                disabled={busy}
-              >
-                {selected.detectedAnalysis ? t('review.retryAnalysis') : t('review.analyze')}
-              </button>
-              <button
-                type="button"
-                className="button button--small"
-                onClick={() => void applyUpdate('note', notes)}
-                disabled={busy}
-              >
-                {t('review.saveNotes')}
-              </button>
-              <button
-                type="button"
-                className="button button--small"
-                onClick={() => void applyUpdate('ready')}
-                disabled={busy || selected.status !== 'NEEDS_REVIEW'}
-              >
-                {t('review.ready')}
-              </button>
-              <button
-                type="button"
-                className="button button--small button--primary"
-                onClick={() => void applyUpdate('applied_manually')}
-                disabled={busy || selected.status === 'COMPLETED_MANUALLY'}
-              >
-                {t('review.markApplied')}
-              </button>
-              <button
-                type="button"
-                className="button button--small button--danger"
-                onClick={() => void applyUpdate('rejected')}
-                disabled={busy || selected.status === 'USER_REJECTED'}
-              >
-                {t('review.markRejected')}
-              </button>
-              <button
-                type="button"
-                className="button button--small button--ghost"
-                onClick={() => void applyUpdate('return_pending')}
-                disabled={busy || selected.status === 'NEEDS_REVIEW'}
-              >
-                {t('review.returnPending')}
-              </button>
+              {selected.detectedAnalysis ? (
+                <div>
+                  <span className="field__label">{t('review.form')}</span>
+                  <div className="inline-actions" style={{ marginTop: 4 }}>
+                    <Badge
+                      tone={
+                        selected.detectedAnalysis.classification === 'SIMPLE'
+                          ? 'success'
+                          : selected.detectedAnalysis.classification === 'COMPLEX'
+                            ? 'warning'
+                            : 'danger'
+                      }
+                    >
+                      {classificationLabel(selected.detectedAnalysis.classification)}
+                    </Badge>
+                    <span className="adapter-tag">
+                      {t('review.cvUpload')}:{' '}
+                      {selected.detectedAnalysis.supportsCvUpload
+                        ? t('review.yes')
+                        : t('review.no')}
+                    </span>
+                    <Badge
+                      tone={
+                        selected.detectedAnalysis.applicationState === 'ALREADY_APPLIED'
+                          ? 'danger'
+                          : selected.detectedAnalysis.applicationState === 'NOT_APPLIED'
+                            ? 'neutral'
+                            : 'warning'
+                      }
+                    >
+                      {selected.detectedAnalysis.applicationState === 'ALREADY_APPLIED'
+                        ? t('review.appliedAlready')
+                        : selected.detectedAnalysis.applicationState === 'NOT_ELIGIBLE'
+                          ? t('review.notEligible')
+                          : selected.detectedAnalysis.applicationState === 'NOT_APPLIED'
+                            ? t('review.notApplied')
+                            : t('review.unknownState')}
+                    </Badge>
+                  </div>
+
+                  {selected.detectedAnalysis.resumeOptions.length > 0 ? (
+                    <div style={{ marginTop: 8 }}>
+                      <span className="field__label">{t('review.resumeOptions')}</span>
+                      <ul className="eval-list">
+                        {selected.detectedAnalysis.resumeOptions.map((option) => (
+                          <li key={option}>{option}</li>
+                        ))}
+                      </ul>
+                      {selected.detectedAnalysis.ourCvName ? (
+                        <p className="muted-small">
+                          {t('review.ourCv')}: {selected.detectedAnalysis.ourCvName} ·{' '}
+                          {t('review.resumeMatch')}:{' '}
+                          {selected.detectedAnalysis.resumeMatch ? t('review.yes') : t('review.no')}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {selected.detectedAnalysis.eligibilityIssues.length > 0 ? (
+                    <div style={{ marginTop: 8 }}>
+                      <span className="field__label">{t('review.eligibilityIssues')}</span>
+                      <ul className="eval-list">
+                        {selected.detectedAnalysis.eligibilityIssues.map((issue) => (
+                          <li key={issue}>{issue}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  {selected.detectedAnalysis.salaryHint ? (
+                    <div className="warning-box" style={{ marginTop: 8 }}>
+                      {t('review.salaryHint')}: {selected.detectedAnalysis.salaryHint}
+                    </div>
+                  ) : null}
+
+                  {selected.detectedAnalysis.fields.length > 0 ? (
+                    <div style={{ marginTop: 8 }}>
+                      <span className="field__label">{t('review.fields')}</span>
+                      <ul className="eval-list">
+                        {selected.detectedAnalysis.fields.map((field) => (
+                          <li key={field.name}>
+                            {field.label} ({field.name}, {field.type}
+                            {field.required ? `, ${t('review.required')}` : ''})
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  {selected.detectedAnalysis.questions.length > 0 ? (
+                    <div style={{ marginTop: 8 }}>
+                      <span className="field__label">{t('review.questions')}</span>
+                      <ul className="eval-list">
+                        {selected.detectedAnalysis.questions.map((question) => (
+                          <li key={question}>{question}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="status-line status-line--info">{t('review.noFormData')}</div>
+              )}
+            </div>
+
+            <div className="section-stack">
+              <TextAreaField label={t('review.notes')} value={notes} onChange={setNotes} rows={4} />
+
+              <div className="inline-actions">
+                <button
+                  type="button"
+                  className="button button--small"
+                  onClick={() => void analyze()}
+                  disabled={busy}
+                >
+                  {selected.detectedAnalysis ? t('review.retryAnalysis') : t('review.analyze')}
+                </button>
+                <button
+                  type="button"
+                  className="button button--small"
+                  onClick={() => void applyUpdate('note', notes)}
+                  disabled={busy}
+                >
+                  {t('review.saveNotes')}
+                </button>
+                <button
+                  type="button"
+                  className="button button--small"
+                  onClick={() => void applyUpdate('ready')}
+                  disabled={busy || selected.status !== 'NEEDS_REVIEW'}
+                >
+                  {t('review.ready')}
+                </button>
+                <button
+                  type="button"
+                  className="button button--small button--primary"
+                  onClick={() => void applyUpdate('applied_manually')}
+                  disabled={busy || selected.status === 'COMPLETED_MANUALLY'}
+                >
+                  {t('review.markApplied')}
+                </button>
+                <button
+                  type="button"
+                  className="button button--small button--danger"
+                  onClick={() => void applyUpdate('rejected')}
+                  disabled={busy || selected.status === 'USER_REJECTED'}
+                >
+                  {t('review.markRejected')}
+                </button>
+                <button
+                  type="button"
+                  className="button button--small button--ghost"
+                  onClick={() => void applyUpdate('return_pending')}
+                  disabled={busy || selected.status === 'NEEDS_REVIEW'}
+                >
+                  {t('review.returnPending')}
+                </button>
+              </div>
             </div>
           </div>
         </Modal>
