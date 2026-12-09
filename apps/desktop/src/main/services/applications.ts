@@ -84,7 +84,7 @@ export async function checkApplicationReadiness(jobId: string): Promise<Applicat
   let job = await getJob(db, jobId);
   if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
 
-  const analyzable = ['MATCH', 'REVIEW', 'REJECTED'].includes(job.status);
+  const analyzable = ['DISCOVERED', 'MATCH', 'REVIEW', 'REJECTED'].includes(job.status);
   let review = await getReviewItemByJob(db, jobId);
   let form =
     parseForm(job.formAnalysisJson ?? '') ??
@@ -269,8 +269,11 @@ export async function dryRunApplication(jobId: string): Promise<ApplicationDryRu
   const job = await getJob(db, jobId);
   if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
 
-  if (job.status !== 'MATCH' && job.status !== 'REVIEW') {
-    throw new HandlerError('UNAVAILABLE', 'Пробный отклик доступен только для MATCH/REVIEW');
+  if (!['DISCOVERED', 'MATCH', 'REVIEW'].includes(job.status)) {
+    throw new HandlerError('UNAVAILABLE', 'Пробный отклик доступен только для активных вакансий');
+  }
+  if (!isRoleRelevant(job.title, job.description ?? '')) {
+    throw new HandlerError('UNAVAILABLE', 'Роль вакансии не относится к Frontend/Fullstack/React');
   }
   if (job.applicationAvailable !== true) {
     throw new HandlerError('UNAVAILABLE', 'Отклик недоступен: форма не прошла проверку');

@@ -107,10 +107,10 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
   const job = await getJob(db, jobId);
   if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
 
-  if (!['MATCH', 'REVIEW', 'REJECTED'].includes(job.status)) {
+  if (!['DISCOVERED', 'MATCH', 'REVIEW', 'REJECTED'].includes(job.status)) {
     throw new HandlerError(
       'UNAVAILABLE',
-      'Анализ формы доступен только для оценённых вакансий (MATCH, REVIEW или REJECTED)',
+      'Анализ формы доступен только для активных вакансий (DISCOVERED, MATCH, REVIEW или REJECTED)',
     );
   }
 
