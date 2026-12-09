@@ -126,3 +126,33 @@ export async function fillApplicationFormWithAutomation(
 
   return { filled, skipped };
 }
+
+/** Заполнение простой формы DOU: сообщение и файл резюме. */
+export async function fillDouApplicationFormWithAutomation(
+  automation: BrowserAutomation,
+  coverLetter: FillCoverLetter,
+  cvPath: string | null,
+): Promise<FillOutcome> {
+  const filled: string[] = [];
+  const skipped: string[] = [];
+
+  if (!(await automation.isVisible('textarea[name="descr"]'))) {
+    await automation.click('#reply-btn-id, a:has-text("Відгукнутися на вакансію")');
+  }
+  await automation.waitFor('textarea[name="descr"]');
+  await automation.fill('textarea[name="descr"]', coverLetter.text);
+  filled.push('Сопроводительное письмо');
+
+  if (cvPath) {
+    try {
+      await automation.setInputFiles('input[name="user_cv"]', cvPath);
+      filled.push('Резюме (файл)');
+    } catch {
+      skipped.push('Не удалось прикрепить файл резюме');
+    }
+  } else {
+    skipped.push('Резюме (CV) не загружено');
+  }
+
+  return { filled, skipped };
+}

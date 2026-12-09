@@ -17,7 +17,7 @@ export const detectedAnalysisSchema = z.object({
   questions: z.array(z.string()),
   supportsCvUpload: z.boolean(),
   applicationState: z
-    .enum(['NOT_APPLIED', 'ALREADY_APPLIED', 'NOT_ELIGIBLE', 'UNKNOWN'])
+    .enum(['NOT_APPLIED', 'ALREADY_APPLIED', 'NOT_ELIGIBLE', 'EXTERNAL_REDIRECT', 'UNKNOWN'])
     .default('UNKNOWN'),
   eligibilityIssues: z.array(z.string()).default([]),
   resumeOptions: z.array(z.string()).default([]),

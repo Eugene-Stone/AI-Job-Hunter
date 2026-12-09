@@ -244,7 +244,8 @@ export function ReviewQueuePage(): ReactElement {
                     </span>
                     <Badge
                       tone={
-                        selected.detectedAnalysis.applicationState === 'ALREADY_APPLIED'
+                        selected.detectedAnalysis.applicationState === 'ALREADY_APPLIED' ||
+                        selected.detectedAnalysis.applicationState === 'EXTERNAL_REDIRECT'
                           ? 'danger'
                           : selected.detectedAnalysis.applicationState === 'NOT_APPLIED'
                             ? 'neutral'
@@ -255,9 +256,11 @@ export function ReviewQueuePage(): ReactElement {
                         ? t('review.appliedAlready')
                         : selected.detectedAnalysis.applicationState === 'NOT_ELIGIBLE'
                           ? t('review.notEligible')
-                          : selected.detectedAnalysis.applicationState === 'NOT_APPLIED'
-                            ? t('review.notApplied')
-                            : t('review.unknownState')}
+                          : selected.detectedAnalysis.applicationState === 'EXTERNAL_REDIRECT'
+                            ? t('review.externalRedirect')
+                            : selected.detectedAnalysis.applicationState === 'NOT_APPLIED'
+                              ? t('review.notApplied')
+                              : t('review.unknownState')}
                     </Badge>
                   </div>
 

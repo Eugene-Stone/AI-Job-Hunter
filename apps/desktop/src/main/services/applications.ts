@@ -22,7 +22,7 @@ import {
   setJobStatus,
 } from '@ai-job-hunter/database';
 import {
-  analyzeDjinniApplicationForm,
+  analyzeApplicationForm,
   detectAccessBlock,
   DJINNI_FORM_ANALYSIS_VERSION,
   type AccessBlock,
@@ -145,7 +145,10 @@ export async function checkApplicationReadiness(jobId: string): Promise<Applicat
   });
 }
 
-import { fillApplicationFormWithAutomation } from './application-form';
+import {
+  fillApplicationFormWithAutomation,
+  fillDouApplicationFormWithAutomation,
+} from './application-form';
 
 class ApplicationBlockedError extends Error {
   readonly block: AccessBlock;
@@ -168,8 +171,18 @@ async function fillApplicationForm(
   const block = detectAccessBlock(page.html, page.url);
   if (block) throw new ApplicationBlockedError(block);
 
+  const automation = getBrowserAutomation();
+  const host = new URL(job.canonicalUrl).hostname;
+
+  if (host === 'jobs.dou.ua') {
+    const cvPath = cv.metadata
+      ? join(app.getPath('userData'), 'files', 'cv', cv.metadata.storedName)
+      : null;
+    return fillDouApplicationFormWithAutomation(automation, coverLetter, cvPath);
+  }
+
   const profile = await getProfile();
-  return fillApplicationFormWithAutomation(getBrowserAutomation(), job, coverLetter, cv, profile);
+  return fillApplicationFormWithAutomation(automation, job, coverLetter, cv, profile);
 }
 
 /**
@@ -368,8 +381,11 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
       errorMessage: null,
     });
 
+    const isDou = new URL(job.canonicalUrl).hostname === 'jobs.dou.ua';
     await automation.click(
-      '#apply_form button[type="submit"], #apply_form button:has-text("Надіслати відгук"), #apply_form button:has-text("Отправить отклик")',
+      isDou
+        ? '.replied-btn.send'
+        : '#apply_form button[type="submit"], #apply_form button:has-text("Надіслати відгук"), #apply_form button:has-text("Отправить отклик")',
     );
 
     // Djinni может показывать подтверждение с задержкой — проверяем несколько раз.
@@ -386,7 +402,7 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
           break;
         }
         confirmed =
-          /(відгук (надіслано|відправлено)|дякуємо за відгук|you have (successfully )?applied|application (sent|submitted)|вже відгукнулись|вже маєте діалог|відкрити діалог)/i.test(
+          /(відгук (надіслано|відправлено)|дякуємо за відгук|you have (successfully )?applied|application (sent|submitted)|вже відгукнулись|вже маєте діалог|відкрити діалог|Ви відгукнулись на цю вакансію|class="replied sent)/i.test(
             html,
           ) || /inbox|messages|dialog/i.test(pageUrl);
       } catch {
@@ -591,7 +607,7 @@ export async function reconcileUnconfirmedApplication(
   const page = await readBrowserPage(job.canonicalUrl, {
     headless: await backgroundHeadless(),
   });
-  const analysis = analyzeDjinniApplicationForm(page.html);
+  const analysis = analyzeApplicationForm(page.html, page.url);
 
   if (analysis.applicationState !== 'ALREADY_APPLIED') {
     return {

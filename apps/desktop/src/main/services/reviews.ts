@@ -5,7 +5,7 @@ import {
   type ReviewStatus,
 } from '@ai-job-hunter/domain';
 import {
-  analyzeDjinniApplicationForm,
+  analyzeApplicationForm,
   DJINNI_FORM_ANALYSIS_VERSION,
 } from '@ai-job-hunter/source-adapters';
 import {
@@ -138,7 +138,7 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
     }
   }
 
-  const analysis = analyzeDjinniApplicationForm(html);
+  const analysis = analyzeApplicationForm(html, job.canonicalUrl);
   const reason = usedBrowser
     ? analysis.reason
     : `${analysis.reason} Анализ выполнен без авторизованной браузерной сессии.`;
@@ -210,9 +210,12 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
         await setJobStatus(db, jobId, 'APPLIED_MANUALLY');
       }
     }
-  } else if (analysis.applicationState === 'NOT_ELIGIBLE') {
+  } else if (
+    analysis.applicationState === 'NOT_ELIGIBLE' ||
+    analysis.applicationState === 'EXTERNAL_REDIRECT'
+  ) {
     await setJobAvailability(db, jobId, false);
-    await markJobNotEligible(db, jobId);
+    await markJobNotEligible(db, jobId, analysis.reason);
 
     if (item.status !== 'USER_REJECTED') {
       assertReviewTransition(item.status, 'USER_REJECTED');

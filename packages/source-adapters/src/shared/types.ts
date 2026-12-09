@@ -67,6 +67,27 @@ export interface ApplicationFormAnalysis {
   reason: string;
 }
 
+export type ApplicationFormState =
+  'NOT_APPLIED' | 'ALREADY_APPLIED' | 'NOT_ELIGIBLE' | 'EXTERNAL_REDIRECT' | 'UNKNOWN';
+
+export interface DetectedFormField {
+  name: string;
+  type: string;
+  label: string;
+  required: boolean;
+}
+
+/** Единый результат разбора формы для всех адаптеров. */
+export interface ApplicationFormInspection extends ApplicationFormAnalysis {
+  fieldsDetailed: DetectedFormField[];
+  applicationState: ApplicationFormState;
+  resumeOptions: string[];
+  salaryEditable: boolean;
+  salaryWarning: boolean;
+  salaryHint: string | null;
+  eligibilityIssues: string[];
+}
+
 export interface ApplicationResult {
   status: 'SUBMITTED' | 'UNCONFIRMED' | 'FAILED';
   message: string;

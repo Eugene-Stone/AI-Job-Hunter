@@ -344,6 +344,7 @@ export const ru = {
   'review.noFormData': 'Форма ещё не анализировалась.',
   'review.applicationState': 'Статус отклика',
   'review.notEligible': 'Профиль не соответствует требованиям',
+  'review.externalRedirect': 'Отклик на внешнем сайте',
   'review.eligibilityIssues': 'Причины недоступности',
   'review.appliedAlready': 'Вы уже откликнулись',
   'review.notApplied': 'Отклика ещё нет',

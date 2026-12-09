@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyCandidateProfile } from '@ai-job-hunter/domain';
 import type { BrowserAutomation, BrowserSelectOption } from '@ai-job-hunter/browser';
-import { fillApplicationFormWithAutomation } from './application-form';
+import {
+  fillApplicationFormWithAutomation,
+  fillDouApplicationFormWithAutomation,
+} from './application-form';
 
 class FakeAutomation implements BrowserAutomation {
   readonly calls: string[] = [];
@@ -28,10 +31,17 @@ class FakeAutomation implements BrowserAutomation {
       this.salaryOpened = true;
       this.visible.add('input[name="salary_changed"]');
     }
+    if (selector.includes('reply-btn-id')) {
+      this.visible.add('textarea[name="descr"]');
+    }
   }
 
   async fill(selector: string, value: string): Promise<void> {
     this.calls.push(`fill:${selector}=${value}`);
+  }
+
+  async setInputFiles(selector: string, paths: string | string[]): Promise<void> {
+    this.calls.push(`files:${selector}=${String(paths)}`);
   }
 
   async press(selector: string, key: string): Promise<void> {
@@ -145,5 +155,23 @@ describe('application form filling', () => {
 
     expect(result.skipped).toContain('Резюме с именем файла не найдено среди вариантов');
     expect(automation.calls.some((call) => call.startsWith('select:'))).toBe(false);
+  });
+});
+
+describe('DOU form filling', () => {
+  it('opens the reply form, fills the message and attaches the CV file', async () => {
+    const automation = new FakeAutomation();
+    automation.visible.delete('textarea[name="message"]');
+
+    const result = await fillDouApplicationFormWithAutomation(
+      automation,
+      { text: 'Hello DOU!' },
+      '/tmp/cv.pdf',
+    );
+
+    expect(result.filled).toContain('Сопроводительное письмо');
+    expect(result.filled).toContain('Резюме (файл)');
+    expect(automation.calls).toContain('fill:textarea[name="descr"]=Hello DOU!');
+    expect(automation.calls).toContain('files:input[name="user_cv"]=/tmp/cv.pdf');
   });
 });

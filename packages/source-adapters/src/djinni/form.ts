@@ -1,26 +1,16 @@
-import type { ApplicationFormAnalysis } from '../shared/types';
+import type {
+  ApplicationFormInspection,
+  ApplicationFormState,
+  DetectedFormField,
+} from '../shared/types';
 
-export interface DetectedField {
-  name: string;
-  type: string;
-  label: string;
-  required: boolean;
-}
-
-export type ApplicationState = 'NOT_APPLIED' | 'ALREADY_APPLIED' | 'NOT_ELIGIBLE' | 'UNKNOWN';
+export type DetectedField = DetectedFormField;
+export type ApplicationState = ApplicationFormState;
 
 /** Версия структуры detectedAnalysis. Меняется при изменении правил разбора формы. */
 export const DJINNI_FORM_ANALYSIS_VERSION = 2;
 
-export type DjinniFormAnalysis = ApplicationFormAnalysis & {
-  fieldsDetailed: DetectedField[];
-  applicationState: ApplicationState;
-  resumeOptions: string[];
-  salaryEditable: boolean;
-  salaryWarning: boolean;
-  salaryHint: string | null;
-  eligibilityIssues: string[];
-};
+export type DjinniFormAnalysis = ApplicationFormInspection;
 
 const SKIP_NAMES = new Set(['csrfmiddlewaretoken', 'anon_apply', 'job_apply', 'submit']);
 

@@ -7,7 +7,7 @@ import {
   setJobFormAnalysis,
 } from '@ai-job-hunter/database';
 import {
-  analyzeDjinniApplicationForm,
+  analyzeApplicationForm,
   DJINNI_FORM_ANALYSIS_VERSION,
 } from '@ai-job-hunter/source-adapters';
 import type { AvailabilityStatus } from '@shared/contracts';
@@ -55,7 +55,7 @@ export async function verifyJobAvailability(jobId: string): Promise<JobAvailabil
     const page = await readBrowserPage(job.canonicalUrl, {
       headless: await backgroundHeadless(),
     });
-    const analysis = analyzeDjinniApplicationForm(page.html);
+    const analysis = analyzeApplicationForm(page.html, page.url);
 
     // Сохраняем разбор формы на вакансии: будущие «Проверить готовность»
     // и открытие карточки не будут заново открывать браузер.
@@ -87,6 +87,11 @@ export async function verifyJobAvailability(jobId: string): Promise<JobAvailabil
           ? `Профиль не соответствует требованиям сайта: ${analysis.eligibilityIssues.join('; ')}`
           : analysis.reason;
       await markJobNotEligible(db, jobId, reason);
+      return 'unavailable';
+    }
+
+    if (analysis.applicationState === 'EXTERNAL_REDIRECT') {
+      await markJobNotEligible(db, jobId, analysis.reason);
       return 'unavailable';
     }
 

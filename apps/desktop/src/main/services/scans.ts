@@ -5,7 +5,7 @@ import {
   saveCollectedJobs,
 } from '@ai-job-hunter/database';
 import { findExclusionMatches, unsupportedStackReason } from '@ai-job-hunter/domain';
-import { DjinniAdapter, type JobDetails } from '@ai-job-hunter/source-adapters';
+import { DjinniAdapter, DouAdapter, type JobDetails } from '@ai-job-hunter/source-adapters';
 import type { ScanStatus, SourceDto } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
@@ -47,7 +47,8 @@ let controller: AbortController | null = null;
 async function scanSource(source: SourceDto, signal: AbortSignal): Promise<void> {
   const db = getDatabase().db;
   const runId = await createScanRun(db, source.id);
-  const adapter = new DjinniAdapter(fetchPage);
+  const adapter =
+    source.adapterKey === 'dou' ? new DouAdapter(fetchPage) : new DjinniAdapter(fetchPage);
 
   status.currentSourceId = source.id;
   status.currentSourceName = source.name;
@@ -186,11 +187,13 @@ export async function startScanAll(): Promise<ScanStatus> {
     throw new HandlerError('NOT_FOUND', 'Нет включённых источников');
   }
 
-  const supported = enabled.filter((source) => source.adapterKey === 'djinni');
+  const supported = enabled.filter(
+    (source) => source.adapterKey === 'djinni' || source.adapterKey === 'dou',
+  );
   if (supported.length === 0) {
     throw new HandlerError(
       'UNAVAILABLE',
-      'Нет включённых источников с реализованным адаптером (сейчас поддерживается Djinni)',
+      'Нет включённых источников с реализованным адаптером (сейчас поддерживаются Djinni и DOU)',
     );
   }
 
@@ -222,7 +225,7 @@ export async function startScanSource(sourceId: string): Promise<ScanStatus> {
   if (!source.enabled) {
     throw new HandlerError('UNAVAILABLE', 'Источник выключен');
   }
-  if (source.adapterKey !== 'djinni') {
+  if (source.adapterKey !== 'djinni' && source.adapterKey !== 'dou') {
     throw new HandlerError('UNAVAILABLE', 'Адаптер этого источника ещё не реализован (Phase 8)');
   }
 

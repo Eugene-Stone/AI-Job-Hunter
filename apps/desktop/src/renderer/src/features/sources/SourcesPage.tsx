@@ -26,7 +26,7 @@ const ADAPTER_LABELS: Record<AdapterKey, string> = Object.fromEntries(
 ) as Record<AdapterKey, string>;
 
 // Адаптеры, у которых реализован сбор вакансий (Phase 4). Остальные — Phase 8.
-const SUPPORTED_ADAPTERS = new Set<AdapterKey>(['djinni']);
+const SUPPORTED_ADAPTERS = new Set<AdapterKey>(['djinni', 'dou']);
 
 interface FormState {
   name: string;
