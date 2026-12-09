@@ -19,6 +19,7 @@ import type {
   ApplicationDryRunResult,
   ApplicationReadiness,
   ApplicationScreenshotResult,
+  ApplicationBatchStatus,
   ApplicationListItem,
   ApplicationSubmitResult,
   AvailabilityStatus,
@@ -109,6 +110,9 @@ export interface DesktopApi {
     submit(jobId: string): Promise<IpcResult<ApplicationSubmitResult>>;
     openScreenshot(jobId: string): Promise<IpcResult<ApplicationScreenshotResult>>;
     list(): Promise<IpcResult<ApplicationListItem[]>>;
+    batchStart(): Promise<IpcResult<ApplicationBatchStatus>>;
+    batchStop(): Promise<IpcResult<ApplicationBatchStatus>>;
+    batchStatus(): Promise<IpcResult<ApplicationBatchStatus>>;
   };
   availability: {
     start(limit?: number): Promise<IpcResult<AvailabilityStatus>>;

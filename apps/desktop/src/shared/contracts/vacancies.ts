@@ -209,6 +209,22 @@ export type ApplicationListItem = z.infer<typeof applicationListItemSchema>;
 
 export const applicationListSchema = z.array(applicationListItemSchema);
 
+export const applicationBatchStatusSchema = z.object({
+  running: z.boolean(),
+  total: z.number().int().nonnegative(),
+  processed: z.number().int().nonnegative(),
+  submitted: z.number().int().nonnegative(),
+  unconfirmed: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+  skipped: z.number().int().nonnegative(),
+  currentJobTitle: z.string().nullable(),
+  startedAt: z.string().nullable(),
+  finishedAt: z.string().nullable(),
+  lastError: z.string().nullable(),
+});
+
+export type ApplicationBatchStatus = z.infer<typeof applicationBatchStatusSchema>;
+
 export const applicationScreenshotResultSchema = z.object({
   opened: z.boolean(),
   message: z.string().optional(),

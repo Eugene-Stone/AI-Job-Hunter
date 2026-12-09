@@ -500,3 +500,15 @@ export async function setJobFormAnalysis(
     .set({ formAnalysisJson: analysisJson, formAnalysisVersion: version, updatedAt: new Date() })
     .where(eq(jobs.id, id));
 }
+
+export async function listJobsForApplicationBatch(
+  db: AppDb,
+  limit: number,
+): Promise<Array<typeof jobs.$inferSelect>> {
+  return db
+    .select()
+    .from(jobs)
+    .where(and(inArray(jobs.status, ['MATCH', 'REVIEW']), eq(jobs.applicationAvailable, true)))
+    .orderBy(asc(jobs.discoveredAt))
+    .limit(limit);
+}

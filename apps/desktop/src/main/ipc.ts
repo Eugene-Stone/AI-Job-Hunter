@@ -21,6 +21,7 @@ import {
   evaluationRetryInputSchema,
   applicationDryRunResultSchema,
   applicationReadinessSchema,
+  applicationBatchStatusSchema,
   applicationListSchema,
   applicationScreenshotResultSchema,
   applicationSubmitResultSchema,
@@ -72,6 +73,11 @@ import {
   startAvailabilityCheck,
   stopAvailabilityCheck,
 } from './services/availability';
+import {
+  getApplicationBatchStatus,
+  startApplicationBatch,
+  stopApplicationBatch,
+} from './services/application-batch';
 import {
   checkApplicationReadiness,
   dryRunApplication,
@@ -317,6 +323,24 @@ export function registerIpcHandlers(): void {
     (input) => openApplicationScreenshot(input.jobId),
   );
   expose(IPC_CHANNELS.applicationsList, noInput, applicationListSchema, getApplicationHistory);
+  expose(
+    IPC_CHANNELS.applicationsBatchStart,
+    noInput,
+    applicationBatchStatusSchema,
+    startApplicationBatch,
+  );
+  expose(
+    IPC_CHANNELS.applicationsBatchStop,
+    noInput,
+    applicationBatchStatusSchema,
+    stopApplicationBatch,
+  );
+  expose(
+    IPC_CHANNELS.applicationsBatchStatus,
+    noInput,
+    applicationBatchStatusSchema,
+    getApplicationBatchStatus,
+  );
 
   expose(IPC_CHANNELS.reviewList, noInput, reviewListSchema, getReviewQueue);
   expose(IPC_CHANNELS.reviewAnalyze, reviewAnalyzeInputSchema, reviewItemSchema, (input) =>

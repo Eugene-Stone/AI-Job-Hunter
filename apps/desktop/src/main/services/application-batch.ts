@@ -1,0 +1,163 @@
+import {
+  countSubmittedApplicationsSince,
+  listApplications,
+  listJobsForApplicationBatch,
+} from '@ai-job-hunter/database';
+import type { ApplicationBatchStatus } from '@shared/contracts';
+import { HandlerError } from '../errors';
+import { logger } from '../logger';
+import { getAvailabilityStatus } from './availability';
+import { getEvaluationRunStatus } from './evaluation';
+import { getDatabase } from './database';
+import { getLimitSettings } from './settings';
+import { parseForm, submitApplication } from './applications';
+
+function idleStatus(): ApplicationBatchStatus {
+  return {
+    running: false,
+    total: 0,
+    processed: 0,
+    submitted: 0,
+    unconfirmed: 0,
+    failed: 0,
+    skipped: 0,
+    currentJobTitle: null,
+    startedAt: null,
+    finishedAt: null,
+    lastError: null,
+  };
+}
+
+let status: ApplicationBatchStatus = idleStatus();
+let controller: AbortController | null = null;
+
+export async function getApplicationBatchStatus(): Promise<ApplicationBatchStatus> {
+  return { ...status };
+}
+
+export function resetApplicationBatchStatus(): void {
+  if (status.running) return;
+  status = idleStatus();
+}
+
+async function buildCandidates(): Promise<Array<{ id: string; title: string }>> {
+  const db = getDatabase().db;
+  const jobs = await listJobsForApplicationBatch(db, 500);
+  const applications = await listApplications(db);
+  const submitted = new Set(
+    applications.filter((item) => item.status === 'SUBMITTED').map((item) => item.jobId),
+  );
+
+  return jobs
+    .filter(
+      (job) =>
+        !submitted.has(job.id) &&
+        parseForm(job.formAnalysisJson ?? '')?.classification === 'SIMPLE',
+    )
+    .map((job) => ({ id: job.id, title: job.title }));
+}
+
+export async function startApplicationBatch(): Promise<ApplicationBatchStatus> {
+  if (status.running) {
+    throw new HandlerError('UNAVAILABLE', 'Пакетная отправка уже выполняется');
+  }
+
+  const limits = await getLimitSettings();
+  if (!limits.allowRealSubmission) {
+    throw new HandlerError(
+      'UNAVAILABLE',
+      'Реальная отправка отключена. Включите её в Настройках → Лимиты откликов.',
+    );
+  }
+
+  const [evaluation, availability] = await Promise.all([
+    getEvaluationRunStatus(),
+    getAvailabilityStatus(),
+  ]);
+  if (evaluation.running || availability.running) {
+    throw new HandlerError(
+      'UNAVAILABLE',
+      'Дождитесь завершения оценки AI или проверки доступности',
+    );
+  }
+
+  const candidates = await buildCandidates();
+  if (candidates.length === 0) {
+    throw new HandlerError('NOT_FOUND', 'Нет вакансий с простой формой для отправки');
+  }
+
+  const dayStart = new Date();
+  dayStart.setHours(0, 0, 0, 0);
+  const sentToday = await countSubmittedApplicationsSince(getDatabase().db, dayStart);
+  const dailyRemaining =
+    limits.maxApplicationsPerDay > 0 ? Math.max(0, limits.maxApplicationsPerDay - sentToday) : 0;
+
+  if (dailyRemaining === 0) {
+    throw new HandlerError(
+      'UNAVAILABLE',
+      `Дневной лимит откликов исчерпан (${limits.maxApplicationsPerDay})`,
+    );
+  }
+
+  const perRun = limits.maxApplicationsPerRun > 0 ? limits.maxApplicationsPerRun : 0;
+  const total = Math.min(perRun, dailyRemaining, candidates.length);
+  if (total === 0) {
+    throw new HandlerError('UNAVAILABLE', 'Лимит откликов за прогон равен 0');
+  }
+
+  controller = new AbortController();
+  status = {
+    ...idleStatus(),
+    running: true,
+    total,
+    startedAt: new Date().toISOString(),
+  };
+
+  void runBatch(candidates.slice(0, total), controller.signal, limits.minActionDelayMs);
+  return getApplicationBatchStatus();
+}
+
+async function runBatch(
+  jobs: Array<{ id: string; title: string }>,
+  signal: AbortSignal,
+  delayMs: number,
+): Promise<void> {
+  for (const job of jobs) {
+    if (signal.aborted) break;
+
+    status.currentJobTitle = job.title;
+    status.processed += 1;
+
+    try {
+      const result = await submitApplication(job.id);
+      if (result.status === 'SUBMITTED') {
+        status.submitted += 1;
+      } else if (result.status === 'UNCONFIRMED') {
+        status.unconfirmed += 1;
+        status.lastError = result.message;
+        break;
+      } else {
+        status.failed += 1;
+        status.lastError = result.message;
+        break;
+      }
+    } catch (error) {
+      // Вакансия могла измениться между выборкой и отправкой — пропускаем.
+      status.skipped += 1;
+      status.lastError = error instanceof Error ? error.message : String(error);
+      logger.warn('batch application skipped', { jobId: job.id, error: status.lastError });
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+
+  controller = null;
+  status.running = false;
+  status.currentJobTitle = null;
+  status.finishedAt = new Date().toISOString();
+}
+
+export async function stopApplicationBatch(): Promise<ApplicationBatchStatus> {
+  controller?.abort();
+  return getApplicationBatchStatus();
+}

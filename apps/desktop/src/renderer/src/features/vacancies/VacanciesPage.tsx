@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { JOB_STATUSES, type JobStatus } from '@ai-job-hunter/domain';
 import type {
+  ApplicationBatchStatus,
   ApplicationDryRunResult,
   ApplicationReadiness,
   ApplicationSubmitResult,
@@ -161,6 +162,10 @@ export function VacanciesPage(): ReactElement {
   const [submitBusy, setSubmitBusy] = useState(false);
   const [submitReport, setSubmitReport] = useState<ApplicationSubmitResult | null>(null);
   const [realSubmissionEnabled, setRealSubmissionEnabled] = useState(false);
+  const [maxPerRun, setMaxPerRun] = useState(0);
+  const [batchStatus, setBatchStatus] = useState<ApplicationBatchStatus | null>(null);
+  const [batchBusy, setBatchBusy] = useState(false);
+  const previousBatchRunning = useRef(false);
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
   const previousEvalRunning = useRef(false);
@@ -178,7 +183,10 @@ export function VacanciesPage(): ReactElement {
     const load = async (): Promise<void> => {
       try {
         const result = await window.api.limits.getSettings();
-        if (active && result.ok) setRealSubmissionEnabled(result.data.allowRealSubmission);
+        if (active && result.ok) {
+          setRealSubmissionEnabled(result.data.allowRealSubmission);
+          setMaxPerRun(result.data.maxApplicationsPerRun);
+        }
       } catch {
         // Настройка не должна ломать страницу.
       }
@@ -371,6 +379,59 @@ export function VacanciesPage(): ReactElement {
       clearInterval(timer);
     };
   }, [reload]);
+
+  useEffect(() => {
+    let active = true;
+
+    const tick = async (): Promise<void> => {
+      try {
+        const result = await window.api.applications.batchStatus();
+        if (!active || !result.ok) return;
+        setBatchStatus(result.data);
+
+        if (previousBatchRunning.current && !result.data.running) {
+          await reload();
+        }
+        previousBatchRunning.current = result.data.running;
+      } catch {
+        // Фоновый опрос не должен ломать страницу.
+      }
+    };
+
+    void tick();
+    const timer = setInterval(() => void tick(), 2000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [reload]);
+
+  const startBatch = async (): Promise<void> => {
+    const count = maxPerRun > 0 ? maxPerRun : 1;
+    if (!window.confirm(t('applications.batchConfirm').replace('{count}', String(count)))) return;
+    setBatchBusy(true);
+    setError('');
+    try {
+      const result = await unwrap(window.api.applications.batchStart());
+      setBatchStatus(result);
+      previousBatchRunning.current = true;
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
+  const stopBatch = async (): Promise<void> => {
+    setBatchBusy(true);
+    try {
+      setBatchStatus(await unwrap(window.api.applications.batchStop()));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setBatchBusy(false);
+    }
+  };
 
   const startAvailability = async (): Promise<void> => {
     setAvailabilityBusy(true);
@@ -571,6 +632,7 @@ export function VacanciesPage(): ReactElement {
       setReadiness(null);
       setEvalRun(null);
       setAvailability(null);
+      setBatchStatus(null);
       setReadinessCache({});
       setMessage(`${t('vacancies.cleared')} (${result.jobsDeleted})`);
     } catch (caught) {
@@ -679,6 +741,36 @@ export function VacanciesPage(): ReactElement {
                 {evalBusy ? t('evaluation.starting') : t('evaluation.run')}
               </button>
             )}
+            {batchStatus?.running ? (
+              <button
+                type="button"
+                className="button button--small button--danger"
+                onClick={() => void stopBatch()}
+                disabled={batchBusy}
+              >
+                {t('applications.batchStop')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="button button--small button--primary"
+                onClick={() => void startBatch()}
+                disabled={
+                  batchBusy ||
+                  !realSubmissionEnabled ||
+                  maxPerRun <= 0 ||
+                  evalRun?.running === true ||
+                  availability?.running === true
+                }
+                title={
+                  realSubmissionEnabled
+                    ? t('applications.batchHint')
+                    : t('applications.batchNeedSetting')
+                }
+              >
+                {`${t('applications.batchStart')} (${maxPerRun})`}
+              </button>
+            )}
             <button
               type="button"
               className="button button--small"
@@ -734,6 +826,39 @@ export function VacanciesPage(): ReactElement {
           {evalRun.lastError ? (
             <div className="status-line status-line--error" style={{ marginTop: 10 }}>
               {evalRun.lastError}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {batchStatus && (batchStatus.running || batchStatus.total > 0) ? (
+        <section className="panel" aria-label={t('applications.batchProgress')}>
+          <div className="toolbar">
+            <h2 className="panel__title" style={{ marginBottom: 0 }}>
+              {t('applications.batchProgress')}
+            </h2>
+            <span className="muted-small">
+              {t('applications.batchProcessed')}: {batchStatus.processed} / {batchStatus.total}
+            </span>
+          </div>
+          {batchStatus.currentJobTitle ? (
+            <p className="muted-small" style={{ marginTop: 6 }}>
+              {t('applications.batchCurrent')}: {batchStatus.currentJobTitle}
+            </p>
+          ) : null}
+          <div className="inline-actions" style={{ marginTop: 8 }}>
+            <Badge tone="success">
+              {`${t('applications.batchSubmitted')}: ${batchStatus.submitted}`}
+            </Badge>
+            <Badge tone="warning">
+              {`${t('applications.batchUnconfirmed')}: ${batchStatus.unconfirmed}`}
+            </Badge>
+            <Badge tone="danger">{`${t('applications.batchFailed')}: ${batchStatus.failed}`}</Badge>
+            <Badge tone="neutral">{`${t('applications.batchSkipped')}: ${batchStatus.skipped}`}</Badge>
+          </div>
+          {batchStatus.lastError ? (
+            <div className="status-line status-line--error" style={{ marginTop: 8 }}>
+              {batchStatus.lastError}
             </div>
           ) : null}
         </section>

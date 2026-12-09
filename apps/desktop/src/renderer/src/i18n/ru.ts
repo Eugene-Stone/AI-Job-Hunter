@@ -342,6 +342,20 @@ export const ru = {
 
   'applications.title': 'Отклики',
   'applications.subtitle': 'История отправленных откликов и их статусы',
+  'applications.batchStart': 'Отправить отклики',
+  'applications.batchStop': 'Остановить отправку',
+  'applications.batchHint':
+    'Реальная пакетная отправка. Останавливается при первом неподтверждённом результате.',
+  'applications.batchNeedSetting': 'Включите реальную отправку в Настройках → Лимиты откликов.',
+  'applications.batchConfirm':
+    'Отправить до {count} реальных откликов? При первом неподтверждённом результате отправка остановится.',
+  'applications.batchProgress': 'Пакетная отправка откликов',
+  'applications.batchProcessed': 'Обработано',
+  'applications.batchSubmitted': 'Отправлено',
+  'applications.batchUnconfirmed': 'Не подтверждено',
+  'applications.batchFailed': 'Ошибок',
+  'applications.batchSkipped': 'Пропущено',
+  'applications.batchCurrent': 'Текущая вакансия',
   'applications.status.SUBMITTED': 'Отправлен',
   'applications.status.UNCONFIRMED': 'Не подтверждён',
   'applications.status.FAILED': 'Ошибка',

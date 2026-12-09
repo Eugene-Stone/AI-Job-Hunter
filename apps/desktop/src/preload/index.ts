@@ -56,6 +56,9 @@ const api: DesktopApi = {
     dryRun: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsDryRun, { jobId }),
     submit: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsSubmit, { jobId }),
     list: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsList),
+    batchStart: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsBatchStart),
+    batchStop: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsBatchStop),
+    batchStatus: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsBatchStatus),
     openScreenshot: (jobId) =>
       ipcRenderer.invoke(IPC_CHANNELS.applicationsOpenScreenshot, { jobId }),
   },

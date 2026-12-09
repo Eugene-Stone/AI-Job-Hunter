@@ -45,7 +45,7 @@ function parseArray(value: string | null): unknown[] {
   }
 }
 
-function parseForm(
+export function parseForm(
   value: string,
 ): { classification: FormClassification; supportsCv: boolean; version: number } | null {
   try {
