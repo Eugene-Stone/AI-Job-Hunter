@@ -84,12 +84,25 @@ function parseRequirements(value: string | null): string[] {
 }
 
 export async function listVacancies(input: VacancyListInput): Promise<VacancyListResult> {
+  const hiddenStatuses =
+    input.hiddenGroup === 'applied'
+      ? ['APPLIED_MANUALLY']
+      : input.hiddenGroup
+        ? ['REJECTED']
+        : undefined;
+
   const { items, total, totalAll, available, unchecked } = await listJobs(getDatabase().db, {
     limit: input.limit,
     offset: input.offset,
     ...(input.search ? { search: input.search } : {}),
     ...(input.sourceId ? { sourceId: input.sourceId } : {}),
-    ...(input.status ? { statuses: [input.status] } : {}),
+    ...(hiddenStatuses
+      ? { statuses: hiddenStatuses }
+      : input.status
+        ? { statuses: [input.status] }
+        : {}),
+    ...(input.hiddenGroup === 'unavailable' ? { rejectionKind: 'UNAVAILABLE' as const } : {}),
+    ...(input.hiddenGroup === 'rejected' ? { excludeRejectionKind: 'UNAVAILABLE' as const } : {}),
   });
 
   const rejectedIds = items.filter((row) => row.status === 'REJECTED').map((row) => row.id);
@@ -128,6 +141,8 @@ export async function listVacancies(input: VacancyListInput): Promise<VacancyLis
       rejectionReason: profile
         ? reasonFromRecord(row, evaluations.get(row.id), reviews.get(row.id), profile)
         : null,
+      rejectionKind: (row.rejectionKind as 'AI' | 'HARD' | 'STACK' | 'UNAVAILABLE' | null) ?? null,
+      appliedAt: iso(row.appliedAt),
     })),
   };
 }
@@ -178,6 +193,8 @@ export async function getVacancy(id: string): Promise<JobDetail> {
     duplicateOfId: row.duplicateOfId,
     evaluation,
     rejectionReason: reason,
+    rejectionKind: (row.rejectionKind as 'AI' | 'HARD' | 'STACK' | 'UNAVAILABLE' | null) ?? null,
+    appliedAt: iso(row.appliedAt),
   };
 }
 

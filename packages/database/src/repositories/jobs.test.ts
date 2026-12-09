@@ -5,7 +5,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sourceCreateSchema } from '@ai-job-hunter/domain';
 import { createDatabase, type AppDatabase } from '../client';
 import { createSource } from './sources';
-import { getJob, listJobs, saveCollectedJobs, setJobAvailability, setJobStatus } from './jobs';
+import {
+  getJob,
+  listJobs,
+  overrideJobStatus,
+  saveCollectedJobs,
+  setJobAvailability,
+  setJobStatus,
+} from './jobs';
 import { getLatestEvaluation, resetAiFailureReviews, saveJobEvaluation } from './evaluations';
 import {
   createReviewItemIfNeeded,
@@ -148,6 +155,50 @@ describe('jobs repository', () => {
       sourceId,
     });
     expect(bySource.total).toBe(2);
+  });
+
+  it('separates unavailable and rejected vacancies by rejection kind', async () => {
+    const sourceId = await makeSource();
+    await saveCollectedJobs(database.db, sourceId, [
+      job(),
+      job({
+        externalId: '900002',
+        canonicalUrl: 'https://djinni.co/jobs/900002-fullstack-developer/',
+        title: 'Fullstack Developer',
+      }),
+    ]);
+    const list = await listJobs(database.db, { limit: 10, offset: 0 });
+    const unavailableId = list.items[0]?.id;
+    const rejectedId = list.items[1]?.id;
+    expect(unavailableId).toBeTruthy();
+    expect(rejectedId).toBeTruthy();
+
+    await overrideJobStatus(
+      database.db,
+      unavailableId!,
+      'REJECTED',
+      'Нет формы отклика',
+      'UNAVAILABLE',
+    );
+    await overrideJobStatus(database.db, rejectedId!, 'REJECTED', 'AI отклонил', 'AI');
+
+    const unavailable = await listJobs(database.db, {
+      limit: 10,
+      offset: 0,
+      statuses: ['REJECTED'],
+      rejectionKind: 'UNAVAILABLE',
+    });
+    expect(unavailable.total).toBe(1);
+    expect(unavailable.items[0]?.id).toBe(unavailableId);
+
+    const rejected = await listJobs(database.db, {
+      limit: 10,
+      offset: 0,
+      statuses: ['REJECTED'],
+      excludeRejectionKind: 'UNAVAILABLE',
+    });
+    expect(rejected.total).toBe(1);
+    expect(rejected.items[0]?.id).toBe(rejectedId);
   });
 
   it('returns full job details for the detail view', async () => {

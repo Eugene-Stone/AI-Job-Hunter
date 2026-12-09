@@ -20,6 +20,8 @@ export const jobListItemSchema = z.object({
   externalId: z.string().nullable(),
   discoveredAt: z.string(),
   rejectionReason: z.string().nullable().default(null),
+  rejectionKind: z.enum(['AI', 'HARD', 'STACK', 'UNAVAILABLE']).nullable().default(null),
+  appliedAt: z.string().nullable().default(null),
 });
 
 export type JobListItem = z.infer<typeof jobListItemSchema>;
@@ -56,6 +58,7 @@ export type JobDetail = z.infer<typeof jobDetailSchema>;
 export const vacancyListInputSchema = z.object({
   search: z.string().trim().max(200).optional(),
   status: z.enum(JOB_STATUSES).optional(),
+  hiddenGroup: z.enum(['rejected', 'unavailable', 'applied']).optional(),
   sourceId: z.string().min(1).optional(),
   limit: z.number().int().min(1).max(100).default(50),
   offset: z.number().int().min(0).default(0),

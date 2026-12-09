@@ -125,6 +125,7 @@ export function VacanciesPage(): ReactElement {
   const [sources, setSources] = useState<SourceDto[]>([]);
   const [items, setItems] = useState<JobListItem[]>([]);
   const [rejectedItems, setRejectedItems] = useState<JobListItem[]>([]);
+  const [unavailableItems, setUnavailableItems] = useState<JobListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [totalAll, setTotalAll] = useState(0);
   const [available, setAvailable] = useState(0);
@@ -167,12 +168,14 @@ export function VacanciesPage(): ReactElement {
       setError('');
 
       try {
-        const rejected = await unwrap(
-          window.api.vacancies.list({ status: 'REJECTED', limit: 100, offset: 0 }),
-        );
+        const [rejected, unavailable] = await Promise.all([
+          unwrap(window.api.vacancies.list({ hiddenGroup: 'rejected', limit: 100, offset: 0 })),
+          unwrap(window.api.vacancies.list({ hiddenGroup: 'unavailable', limit: 100, offset: 0 })),
+        ]);
         setRejectedItems(rejected.items);
+        setUnavailableItems(unavailable.items);
       } catch {
-        // Список отклонённых не должен ломать основной экран.
+        // Скрытые списки не должны ломать основной экран.
       }
     } catch (caught) {
       setError(errorMessage(caught));
@@ -384,6 +387,7 @@ export function VacanciesPage(): ReactElement {
       const result = await unwrap(window.api.vacancies.clearHistory());
       setItems([]);
       setRejectedItems([]);
+      setUnavailableItems([]);
       setTotal(0);
       setTotalAll(0);
       setAvailable(0);
@@ -623,6 +627,24 @@ export function VacanciesPage(): ReactElement {
           ))}
         </div>
       )}
+
+      <details className="panel" style={{ marginTop: 16 }}>
+        <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
+          {t('vacancies.unavailableTitle')} ({unavailableItems.length})
+        </summary>
+        <p className="muted-small" style={{ marginTop: 6 }}>
+          {unavailableItems.length > 0
+            ? t('vacancies.unavailableHint')
+            : t('vacancies.unavailableEmpty')}
+        </p>
+        {unavailableItems.length > 0 ? (
+          <div className="vacancy-list" style={{ marginTop: 8 }}>
+            {unavailableItems.map((item) => (
+              <VacancyRow key={item.id} item={item} onOpen={(id) => void openDetail(id)} />
+            ))}
+          </div>
+        ) : null}
+      </details>
 
       <details className="panel" style={{ marginTop: 16 }}>
         <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>

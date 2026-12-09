@@ -1,3 +1,5 @@
+export type RejectionKind = 'AI' | 'HARD' | 'STACK' | 'UNAVAILABLE';
+
 export interface RejectionReasonInput {
   /** Жёсткие исключения, найденные детерминированно по заголовку/компании. */
   hardExclusions: Array<{ label: string; terms: string[] }>;

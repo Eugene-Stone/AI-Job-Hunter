@@ -8,11 +8,12 @@ import {
   inArray,
   isNull,
   like,
+  ne,
   notInArray,
   or,
   type SQL,
 } from 'drizzle-orm';
-import { assertJobTransition, type JobStatus } from '@ai-job-hunter/domain';
+import { assertJobTransition, type JobStatus, type RejectionKind } from '@ai-job-hunter/domain';
 import type { JobDetails } from '@ai-job-hunter/source-adapters';
 import type { AppDb } from '../client';
 import { jobs, sources } from '../schema';
@@ -81,6 +82,7 @@ export async function saveCollectedJobs(
   options: {
     statusFor?: (job: JobDetails) => JobStatus;
     reasonFor?: (job: JobDetails) => string | null;
+    kindFor?: (job: JobDetails) => RejectionKind | null;
   } = {},
 ): Promise<SaveJobsResult> {
   let created = 0;
@@ -120,6 +122,7 @@ export async function saveCollectedJobs(
         sourceId,
         status: options.statusFor?.(job) ?? 'DISCOVERED',
         rejectionReason: options.reasonFor?.(job) ?? null,
+        rejectionKind: options.kindFor?.(job) ?? null,
         ...values,
       })
       .onConflictDoNothing()
@@ -139,6 +142,8 @@ export interface JobListFilters {
   search?: string;
   sourceId?: string;
   statuses?: string[];
+  rejectionKind?: RejectionKind;
+  excludeRejectionKind?: RejectionKind;
   limit: number;
   offset: number;
 }
@@ -156,6 +161,16 @@ function baseWhere(filters: JobListFilters): SQL[] {
     const pattern = `%${filters.search.replace(/[%_\\]/g, '\\$&')}%`;
     const search = or(like(jobs.title, pattern), like(jobs.company, pattern));
     if (search) clauses.push(search);
+  }
+  if (filters.rejectionKind) {
+    clauses.push(eq(jobs.rejectionKind, filters.rejectionKind));
+  }
+  if (filters.excludeRejectionKind) {
+    const exclude = or(
+      isNull(jobs.rejectionKind),
+      ne(jobs.rejectionKind, filters.excludeRejectionKind),
+    );
+    if (exclude) clauses.push(exclude);
   }
 
   return clauses;
@@ -202,6 +217,8 @@ const LIST_COLUMNS = {
   status: jobs.status,
   applicationAvailable: jobs.applicationAvailable,
   rejectionReason: jobs.rejectionReason,
+  rejectionKind: jobs.rejectionKind,
+  appliedAt: jobs.appliedAt,
   canonicalUrl: jobs.canonicalUrl,
   externalId: jobs.externalId,
   discoveredAt: jobs.discoveredAt,
@@ -223,6 +240,8 @@ export interface JobListRow {
   status: string;
   applicationAvailable: boolean | null;
   rejectionReason: string | null;
+  rejectionKind: string | null;
+  appliedAt: Date | null;
   canonicalUrl: string;
   externalId: string | null;
   discoveredAt: Date;
@@ -338,9 +357,15 @@ export async function setJobAvailability(
  * что вакансия могла быть найдена, но отклик отправлен на сайте раньше.
  */
 export async function markJobAppliedExternally(db: AppDb, id: string): Promise<void> {
+  const now = new Date();
   await db
     .update(jobs)
-    .set({ status: 'APPLIED_MANUALLY', applicationAvailable: false, updatedAt: new Date() })
+    .set({
+      status: 'APPLIED_MANUALLY',
+      applicationAvailable: false,
+      appliedAt: now,
+      updatedAt: now,
+    })
     .where(eq(jobs.id, id));
 }
 
@@ -371,6 +396,7 @@ export async function markJobNotEligible(db: AppDb, id: string, reason?: string)
       status: 'REJECTED',
       applicationAvailable: false,
       rejectionReason: reason ?? null,
+      rejectionKind: 'UNAVAILABLE',
       updatedAt: new Date(),
     })
     .where(eq(jobs.id, id));
@@ -389,22 +415,56 @@ export async function overrideJobStatus(
   id: string,
   status: JobStatus,
   reason?: string,
+  kind?: RejectionKind,
 ): Promise<void> {
   await db
     .update(jobs)
     .set({
       status,
-      ...(status === 'REJECTED' ? { rejectionReason: reason ?? null } : {}),
+      ...(status === 'REJECTED'
+        ? { rejectionReason: reason ?? null, rejectionKind: kind ?? null }
+        : {}),
       updatedAt: new Date(),
     })
     .where(eq(jobs.id, id));
 }
 
-export async function setJobRejectionReason(db: AppDb, id: string, reason: string): Promise<void> {
+export async function setJobRejectionReason(
+  db: AppDb,
+  id: string,
+  reason: string,
+  kind?: RejectionKind,
+): Promise<void> {
   await db
     .update(jobs)
-    .set({ rejectionReason: reason, updatedAt: new Date() })
+    .set({
+      rejectionReason: reason,
+      ...(kind ? { rejectionKind: kind } : {}),
+      updatedAt: new Date(),
+    })
     .where(eq(jobs.id, id));
+}
+
+export async function setJobRejectionKind(
+  db: AppDb,
+  id: string,
+  kind: RejectionKind,
+): Promise<void> {
+  await db.update(jobs).set({ rejectionKind: kind }).where(eq(jobs.id, id));
+}
+
+/** Для старых записей: дата обнаружения отклика = дата последнего изменения. */
+export async function backfillAppliedAt(db: AppDb): Promise<number> {
+  const rows = await db
+    .select({ id: jobs.id })
+    .from(jobs)
+    .where(and(eq(jobs.status, 'APPLIED_MANUALLY'), isNull(jobs.appliedAt)));
+
+  if (rows.length === 0) return 0;
+  for (const row of rows) {
+    await db.update(jobs).set({ appliedAt: jobs.updatedAt }).where(eq(jobs.id, row.id));
+  }
+  return rows.length;
 }
 
 /** Возвращает вакансию в проверку: сбрасывает причину и доступность. */
@@ -419,6 +479,7 @@ export async function restoreJobForRecheck(
       status,
       applicationAvailable: null,
       rejectionReason: null,
+      rejectionKind: null,
       updatedAt: new Date(),
     })
     .where(eq(jobs.id, id));

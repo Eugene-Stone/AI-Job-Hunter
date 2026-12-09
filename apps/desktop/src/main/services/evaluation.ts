@@ -5,6 +5,7 @@ import {
   unsupportedStackReason,
   type CandidateProfile,
   type ExclusionMatch,
+  type RejectionKind,
 } from '@ai-job-hunter/domain';
 import {
   AIError,
@@ -27,6 +28,7 @@ import {
   overrideJobStatus,
   restoreJobForRecheck,
   saveJobEvaluation,
+  setJobRejectionKind,
   setJobRejectionReason,
   setJobStatus,
   type JobEvaluationRecord,
@@ -100,9 +102,10 @@ async function saveAndApply(input: {
   concerns: string[];
   hardExclusions: string[];
   rawResponse: string | null;
+  rejectionKind?: RejectionKind;
 }): Promise<Evaluation> {
   const db = getDatabase().db;
-  const { roleRelevant, hardExclusion, ...evaluationInput } = input;
+  const { roleRelevant, hardExclusion, rejectionKind, ...evaluationInput } = input;
   const row = await saveJobEvaluation(db, evaluationInput);
   const workflowStatus = jobStatusForEvaluation(input.category, {
     roleRelevant,
@@ -115,7 +118,7 @@ async function saveAndApply(input: {
       input.hardExclusions.length > 0
         ? (input.reasons[0] ?? input.hardExclusions[0] ?? 'Жёсткое исключение')
         : (input.reasons[0] ?? 'AI отклонил вакансию');
-    await setJobRejectionReason(db, input.jobId, reason);
+    await setJobRejectionReason(db, input.jobId, reason, rejectionKind ?? 'AI');
   }
 
   if (workflowStatus === 'MATCH' || workflowStatus === 'REVIEW') {
@@ -190,6 +193,7 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
       model: 'hard-exclusions',
       promptVersion: 'exclusions-v1',
       category: 'REJECT',
+      rejectionKind: 'HARD',
       roleRelevant,
       hardExclusion: true,
       score: 0,
@@ -214,6 +218,7 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
       model: 'stack-filter',
       promptVersion: 'stack-v1',
       category: 'REJECT',
+      rejectionKind: 'STACK',
       roleRelevant,
       hardExclusion: false,
       score: 0,
@@ -323,6 +328,7 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
     category: finalized.category,
     roleRelevant,
     hardExclusion: false,
+    rejectionKind: 'AI',
     score: decision.score,
     confidence: decision.confidence,
     reasons,
@@ -528,7 +534,7 @@ export async function normalizeUnsupportedStackJobs(): Promise<number> {
     for (const job of rows) {
       const reason = unsupportedStackReason(job.title, job.description ?? '');
       if (!reason) continue;
-      await overrideJobStatus(db, job.id, 'REJECTED', reason);
+      await overrideJobStatus(db, job.id, 'REJECTED', reason, 'STACK');
       rejected += 1;
     }
   }
@@ -587,6 +593,33 @@ export async function cleanSalaryRejectionReasons(): Promise<number> {
   return cleaned;
 }
 
+export async function backfillRejectionKinds(): Promise<number> {
+  const db = getDatabase().db;
+  const rejectedJobs = await listJobsByStatus(db, 'REJECTED');
+  let updated = 0;
+
+  for (const job of rejectedJobs) {
+    if (job.rejectionKind) continue;
+    const reason = job.rejectionReason ?? '';
+    const kind: RejectionKind = /Жёсткое исключение/i.test(reason)
+      ? 'HARD'
+      : /^Не подходит стек/i.test(reason)
+        ? 'STACK'
+        : /^(Профиль не соответствует требованиям сайта|Отклик недоступен|Форма отклика)/i.test(
+              reason,
+            )
+          ? 'UNAVAILABLE'
+          : 'AI';
+    await setJobRejectionKind(db, job.id, kind);
+    updated += 1;
+  }
+
+  if (updated > 0) {
+    logger.info('rejection kinds backfilled', { count: updated });
+  }
+  return updated;
+}
+
 export async function backfillRejectionReasons(): Promise<number> {
   const db = getDatabase().db;
   const profile = await getProfile();
@@ -635,7 +668,7 @@ export async function normalizeDiscoveredJobs(): Promise<number> {
         }`
       : 'Отклик недоступен: нет формы/кнопки или не выполнены требования сайта (страна, язык, зарплата).';
 
-    await overrideJobStatus(db, job.id, 'REJECTED', reason);
+    await overrideJobStatus(db, job.id, 'REJECTED', reason, hard ? 'HARD' : 'UNAVAILABLE');
     rejected += 1;
   }
 

@@ -1,8 +1,10 @@
 import { app, BrowserWindow, dialog, session } from 'electron';
+import { backfillAppliedAt } from '@ai-job-hunter/database';
 import { registerIpcHandlers } from './ipc';
 import { logger } from './logger';
 import { closeBrowser, closeBrowserOnQuit, openBrowser } from './services/browser';
 import {
+  backfillRejectionKinds,
   backfillRejectionReasons,
   normalizeDiscoveredJobs,
   normalizeRoleRejectedJobs,
@@ -10,7 +12,7 @@ import {
   normalizeUnsupportedStackJobs,
 } from './services/evaluation';
 import { importProfileFromPdfFile } from './services/cv-import';
-import { closeDatabase, initDatabase, setDatabaseError } from './services/database';
+import { closeDatabase, getDatabase, initDatabase, setDatabaseError } from './services/database';
 import { getAvailabilityStatus, startAvailabilityCheck } from './services/availability';
 import { getScanStatus, startScanAll } from './services/scans';
 import { initDefaultSources } from './services/sources';
@@ -92,7 +94,9 @@ if (!hasInstanceLock) {
         await normalizeDiscoveredJobs();
         await normalizeUnsupportedStackJobs();
         await cleanSalaryRejectionReasons();
+        await backfillRejectionKinds();
         await backfillRejectionReasons();
+        await backfillAppliedAt(getDatabase().db);
 
         const importPath = process.env['AJH_IMPORT_CV_PATH'];
         if (importPath) {
