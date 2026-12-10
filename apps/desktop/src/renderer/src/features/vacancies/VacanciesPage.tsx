@@ -95,9 +95,9 @@ function VacancyRow({
       <span className="vacancy-row__main">
         <span className="vacancy-row__title">{item.title}</span>
         <span className="vacancy-row__meta">
-          {item.company ?? t('vacancies.companyMissing')}
-          {item.sourceName ? ` · ${item.sourceName}` : ''}
-          {item.location ? ` · ${item.location}` : ''}
+          {[item.sourceName, item.company ?? t('vacancies.companyMissing'), item.location]
+            .filter(Boolean)
+            .join(' · ')}
         </span>
         {item.appliedAt ? (
           <span className="vacancy-row__reason vacancy-row__reason--applied">
@@ -1387,8 +1387,9 @@ export function VacanciesPage(): ReactElement {
               <div>
                 <h3 className="modal__title">{selected.title}</h3>
                 <p className="muted">
-                  {selected.company ?? t('vacancies.companyMissing')}
-                  {selected.sourceName ? ` · ${selected.sourceName}` : ''}
+                  {[selected.sourceName, selected.company ?? t('vacancies.companyMissing')]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </p>
               </div>
 

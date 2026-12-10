@@ -158,8 +158,9 @@ export function ReviewQueuePage(): ReactElement {
               <span className="vacancy-row__main">
                 <span className="vacancy-row__title">{item.job.title}</span>
                 <span className="vacancy-row__meta">
-                  {item.job.company ?? t('vacancies.companyMissing')}
-                  {item.job.sourceName ? ` · ${item.job.sourceName}` : ''}
+                  {[item.job.sourceName, item.job.company ?? t('vacancies.companyMissing')]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
                 <span className="vacancy-row__meta">{item.reasonText}</span>
               </span>
