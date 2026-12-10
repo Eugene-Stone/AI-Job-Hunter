@@ -169,54 +169,53 @@ export function DashboardPage(): ReactElement {
         </div>
 
         {scan ? (
-          <dl className="details-list" style={{ marginTop: 12 }}>
-            {scan.running && scan.currentSourceName ? (
-              <div className="details-list__row">
-                <dt>{t('dashboard.scan.current')}</dt>
-                <dd>{scan.currentSourceName}</dd>
-              </div>
-            ) : null}
-            <div className="details-list__row">
-              <dt>{t('dashboard.scan.pages')}</dt>
-              <dd>{scan.pagesScanned}</dd>
-            </div>
-            <div className="details-list__row">
-              <dt>{t('dashboard.scan.found')}</dt>
-              <dd>{scan.jobsFound}</dd>
-            </div>
-            <div className="details-list__row">
-              <dt>{t('dashboard.scan.created')}</dt>
-              <dd>{scan.jobsCreated}</dd>
-            </div>
-            <div className="details-list__row">
-              <dt>{t('dashboard.scan.updated')}</dt>
-              <dd>{scan.jobsUpdated}</dd>
-            </div>
+          <div className="scan-summary">
+            <span className="scan-summary__item">
+              <span className="scan-summary__value">{scan.pagesScanned}</span>
+              {t('dashboard.scan.pagesShort')}
+            </span>
+            <span className="scan-summary__item">
+              <span className="scan-summary__value">{scan.jobsFound}</span>
+              {t('dashboard.scan.foundShort')}
+            </span>
+            <span className="scan-summary__item">
+              <span className="scan-summary__value">{scan.jobsCreated}</span>
+              {t('dashboard.scan.created')}
+            </span>
+            <span className="scan-summary__item">
+              <span className="scan-summary__value">{scan.jobsUpdated}</span>
+              {t('dashboard.scan.updated')}
+            </span>
             {scan.skippedSources > 0 ? (
-              <div className="details-list__row">
-                <dt>{t('dashboard.scan.skipped')}</dt>
-                <dd>{scan.skippedSources}</dd>
-              </div>
+              <span className="scan-summary__item">
+                <span className="scan-summary__value">{scan.skippedSources}</span>
+                {t('dashboard.scan.skipped')}
+              </span>
             ) : null}
             {scan.finishedAt ? (
-              <div className="details-list__row">
-                <dt>{t('dashboard.scan.finished')}</dt>
-                <dd>{formatTime(scan.finishedAt)}</dd>
-              </div>
+              <span className="scan-summary__item muted-small">
+                {t('dashboard.scan.finished')}: {formatTime(scan.finishedAt)}
+              </span>
             ) : null}
-            {scan.lastError ? (
-              <div className="details-list__row details-list__row--wide">
-                <dt>{t('dashboard.scan.error')}</dt>
-                <dd className="error-text">{scan.lastError}</dd>
-              </div>
-            ) : null}
-          </dl>
+          </div>
+        ) : null}
+
+        {scan?.running && scan.currentSourceName ? (
+          <p className="muted-small" style={{ marginTop: 6 }}>
+            {t('dashboard.scan.current')}: {scan.currentSourceName}
+          </p>
         ) : null}
 
         {scan ? (
           <p className="muted-small" style={{ marginTop: 8 }}>
             {t('dashboard.scan.countHint')}
           </p>
+        ) : null}
+
+        {scan?.lastError ? (
+          <div className="status-line status-line--error" style={{ marginTop: 8 }}>
+            {scan.lastError}
+          </div>
         ) : null}
 
         {scanError ? (

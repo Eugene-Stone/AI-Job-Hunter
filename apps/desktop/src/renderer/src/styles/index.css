@@ -419,6 +419,30 @@ button {
   margin-bottom: 2px;
 }
 
+.scan-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 20px;
+  margin-top: 10px;
+}
+
+.scan-summary__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.scan-summary__value {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .details-list {
   display: flex;
   flex-direction: column;
