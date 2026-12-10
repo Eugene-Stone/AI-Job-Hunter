@@ -1,18 +1,14 @@
 name: CI
 
+# Автоматические запуски отключены, чтобы не расходовать лимит GitHub Actions.
+# При необходимости проверку можно запустить вручную из вкладки Actions.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   verify:
-    name: Verify (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
+    name: Verify
+    runs-on: ubuntu-latest
     env:
       # Бинарник Electron нужен только для запуска приложения, не для проверок.
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
