@@ -403,6 +403,9 @@ export function VacanciesPage(): ReactElement {
   const selectedCanExclude = selected
     ? ['DISCOVERED', 'MATCH', 'REVIEW'].includes(selected.status)
     : false;
+  const batchAdapterLabel = batchStatus?.currentJobAdapterKey
+    ? t(`sources.adapter.${batchStatus.currentJobAdapterKey}` as MessageKey)
+    : (batchStatus?.currentJobSourceName ?? null);
 
   useEffect(() => {
     let active = true;
@@ -1075,12 +1078,10 @@ export function VacanciesPage(): ReactElement {
           </div>
           {batchStatus.currentJobTitle ? (
             <p className="muted-small" style={{ marginTop: 6 }}>
-              {t('applications.batchCurrent')}: {batchStatus.currentJobTitle}
-              {batchStatus.currentJobSourceName
-                ? ` · ${batchStatus.currentJobSourceName}`
-                : batchStatus.currentJobAdapterKey
-                  ? ` · ${t(`sources.adapter.${batchStatus.currentJobAdapterKey}` as MessageKey)}`
-                  : ''}
+              {t('applications.batchCurrent')}:{' '}
+              {batchAdapterLabel
+                ? `${batchAdapterLabel} — ${batchStatus.currentJobTitle}`
+                : batchStatus.currentJobTitle}
             </p>
           ) : null}
           {batchStatus.running ? (
