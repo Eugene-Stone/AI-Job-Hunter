@@ -380,11 +380,17 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
-  // Навигация по текущему списку вакансий без закрытия модалки.
-  const selectedIndex = selected ? items.findIndex((item) => item.id === selected.id) : -1;
+  // Навигация по тому списку, из которого открыта вакансия: основной список
+  // или один из скрытых аккордеонов. Модалка при этом не закрывается.
+  const navigationList = selected
+    ? ([items, appliedItems, unavailableItems, rejectedItems].find((list) =>
+        list.some((item) => item.id === selected.id),
+      ) ?? [])
+    : [];
+  const selectedIndex = selected ? navigationList.findIndex((item) => item.id === selected.id) : -1;
   const navigateSelected = (offset: number): void => {
     if (selectedIndex < 0) return;
-    const target = items[selectedIndex + offset];
+    const target = navigationList[selectedIndex + offset];
     if (target) void openDetail(target.id);
   };
 
@@ -1247,13 +1253,13 @@ export function VacanciesPage(): ReactElement {
                   ←
                 </button>
                 <span className="modal__nav-position">
-                  {selectedIndex + 1} / {items.length}
+                  {selectedIndex + 1} / {navigationList.length}
                 </span>
                 <button
                   type="button"
                   className="icon-button modal__nav"
                   onClick={() => navigateSelected(1)}
-                  disabled={selectedIndex >= items.length - 1}
+                  disabled={selectedIndex >= navigationList.length - 1}
                   title={t('vacancies.next')}
                   aria-label={t('vacancies.next')}
                 >
