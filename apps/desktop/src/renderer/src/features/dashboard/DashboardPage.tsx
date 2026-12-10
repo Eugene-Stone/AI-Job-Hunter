@@ -13,6 +13,18 @@ const loadInfo = () => window.api.app.getInfo();
 const loadDbHealth = () => window.api.db.getHealth();
 const loadSummary = () => window.api.dashboard.getSummary();
 
+const ADAPTER_LABELS: Record<string, string> = {
+  djinni: t('sources.adapter.djinni'),
+  dou: t('sources.adapter.dou'),
+  robota: t('sources.adapter.robota'),
+  workua: t('sources.adapter.workua'),
+  generic: t('sources.adapter.generic'),
+};
+
+function adapterLabel(key: string): string {
+  return ADAPTER_LABELS[key] ?? key;
+}
+
 function platformLabel(platform: string): string {
   switch (platform) {
     case 'darwin':
@@ -217,6 +229,42 @@ export function DashboardPage(): ReactElement {
           )}
         </section>
       </div>
+
+      <section className="panel" aria-labelledby="adapters-panel-title">
+        <h2 className="panel__title" id="adapters-panel-title">
+          {t('dashboard.adapters.title')}
+        </h2>
+        <p className="muted-small">{t('dashboard.adapters.hint')}</p>
+        {summary.status === 'loading' ? (
+          <p className="muted">{t('dashboard.loading')}</p>
+        ) : summary.status === 'error' ? (
+          <p className="error-text">
+            {t('dashboard.error')}: {summary.message}
+          </p>
+        ) : summary.data.jobsByAdapter.length === 0 ? (
+          <p className="muted">{t('dashboard.adapters.empty')}</p>
+        ) : (
+          <div className="adapter-stats" style={{ marginTop: 10 }}>
+            {summary.data.jobsByAdapter.map((row) => (
+              <div className="adapter-stats__row" key={row.adapterKey}>
+                <span className="adapter-stats__label">{adapterLabel(row.adapterKey)}</span>
+                <div className="adapter-stats__bar" aria-hidden="true">
+                  <span
+                    style={{
+                      width: `${
+                        summary.data.jobsTotal > 0
+                          ? Math.round((row.count / summary.data.jobsTotal) * 100)
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+                <strong className="adapter-stats__count">{row.count}</strong>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section className="panel">
         <div className="toolbar">

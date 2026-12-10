@@ -78,6 +78,10 @@ export const ru = {
   'dashboard.scan.found': 'Обработано на страницах',
   'dashboard.scan.created': 'Новых',
   'dashboard.scan.updated': 'Обновлено',
+  'dashboard.adapters.title': 'Вакансии по адаптерам',
+  'dashboard.adapters.hint':
+    'Сколько уникальных вакансий в базе пришло от каждого источника сбора.',
+  'dashboard.adapters.empty': 'В базе пока нет вакансий.',
   'dashboard.scan.countHint':
     'Повторно найденные вакансии обновляются, поэтому «обработано на страницах» может быть больше, чем уникальных вакансий в базе. В базе каждая вакансия хранится один раз.',
   'dashboard.scan.skipped': 'Источников пропущено',

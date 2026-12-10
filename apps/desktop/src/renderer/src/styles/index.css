@@ -1103,6 +1103,45 @@ select.input {
   justify-content: flex-end;
 }
 
+.adapter-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adapter-stats__row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.adapter-stats__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adapter-stats__bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+
+.adapter-stats__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.adapter-stats__count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .adapter-tag {
   padding: 1px 7px;
   border: 1px solid var(--border);

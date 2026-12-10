@@ -30,6 +30,10 @@ const summary: DashboardSummary = {
   applicationsSubmitted: 1,
   sourcesTotal: 12,
   sourcesEnabled: 12,
+  jobsByAdapter: [
+    { adapterKey: 'djinni', count: 4 },
+    { adapterKey: 'workua', count: 3 },
+  ],
 };
 
 const idleEvaluation = {

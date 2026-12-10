@@ -31,6 +31,12 @@ export const dashboardSummarySchema = z.object({
   applicationsSubmitted: z.number().int().nonnegative(),
   sourcesTotal: z.number().int().nonnegative(),
   sourcesEnabled: z.number().int().nonnegative(),
+  jobsByAdapter: z.array(
+    z.object({
+      adapterKey: z.string(),
+      count: z.number().int().nonnegative(),
+    }),
+  ),
 });
 
 export type DashboardSummary = z.infer<typeof dashboardSummarySchema>;
