@@ -39,7 +39,8 @@ export const limitSettingsSchema = z.object({
   maxApplicationsPerDay: z.number().int().min(0).max(200).default(5),
   /** Явное разрешение реальной отправки. По умолчанию выключено. */
   allowRealSubmission: z.boolean().default(false),
-  minActionDelayMs: z.number().int().min(500).max(60_000).default(3000),
+  minActionDelayMs: z.number().int().min(500).max(600_000).default(3000),
+  maxActionDelayMs: z.number().int().min(500).max(600_000).default(3000),
   sourceCooldownMinutes: z.number().int().min(1).max(1440).default(30),
   maxPagesPerSource: z.number().int().min(1).max(100).default(20),
 });

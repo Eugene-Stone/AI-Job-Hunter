@@ -140,6 +140,7 @@ function installApi(): void {
             maxApplicationsPerDay: 5,
             allowRealSubmission: false,
             minActionDelayMs: 3000,
+            maxActionDelayMs: 3000,
             sourceCooldownMinutes: 30,
             maxPagesPerSource: 20,
           }),

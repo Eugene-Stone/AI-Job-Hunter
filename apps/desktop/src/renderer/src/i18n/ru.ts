@@ -569,7 +569,10 @@ export const ru = {
   'settings.limits.allowRealSubmissionHint':
     'По умолчанию выключено. Включайте только для контролируемой проверки: кнопка «Отправить отклик» реально отправит форму.',
   'settings.limits.perDay': 'Максимум откликов в день',
-  'settings.limits.delay': 'Пауза между действиями, мс',
+  'settings.limits.delayMin': 'Пауза между откликами, от (сек)',
+  'settings.limits.delayMax': 'Пауза между откликами, до (сек)',
+  'settings.limits.delayHint':
+    'Случайная пауза после каждого отклика перед следующим. Например, 90 и 150 — от 1,5 до 2,5 минут.',
   'settings.limits.cooldown': 'Cooldown источника после ошибки, минут',
   'settings.limits.pages': 'Максимум страниц выдачи на источник',
   'settings.limits.saved': 'Лимиты сохранены',

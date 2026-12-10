@@ -124,14 +124,26 @@ export async function startApplicationBatch(): Promise<ApplicationBatchStatus> {
     startedAt: new Date().toISOString(),
   };
 
-  void runBatch(candidates.slice(0, total), controller.signal, limits.minActionDelayMs);
+  void runBatch(
+    candidates.slice(0, total),
+    controller.signal,
+    limits.minActionDelayMs,
+    limits.maxActionDelayMs,
+  );
   return getApplicationBatchStatus();
+}
+
+function randomDelayMs(minDelayMs: number, maxDelayMs: number): number {
+  const min = Math.min(minDelayMs, maxDelayMs);
+  const max = Math.max(minDelayMs, maxDelayMs);
+  return min + Math.floor(Math.random() * (max - min + 1));
 }
 
 async function runBatch(
   jobs: Array<{ id: string; title: string; sourceName: string | null; adapterKey: string | null }>,
   signal: AbortSignal,
-  delayMs: number,
+  minDelayMs: number,
+  maxDelayMs: number,
 ): Promise<void> {
   for (const job of jobs) {
     if (signal.aborted) break;
@@ -165,7 +177,7 @@ async function runBatch(
       logger.warn('batch application skipped', { jobId: job.id, error: status.lastError });
     }
 
-    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    await new Promise((resolve) => setTimeout(resolve, randomDelayMs(minDelayMs, maxDelayMs)));
   }
 
   controller = null;

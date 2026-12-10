@@ -44,7 +44,8 @@ interface LimitForm {
   maxApplicationsPerRun: string;
   maxApplicationsPerDay: string;
   allowRealSubmission: boolean;
-  minActionDelayMs: string;
+  minActionDelaySec: string;
+  maxActionDelaySec: string;
   sourceCooldownMinutes: string;
   maxPagesPerSource: string;
 }
@@ -54,7 +55,10 @@ function toLimitForm(limits: LimitSettings): LimitForm {
     maxApplicationsPerRun: String(limits.maxApplicationsPerRun),
     maxApplicationsPerDay: String(limits.maxApplicationsPerDay),
     allowRealSubmission: limits.allowRealSubmission,
-    minActionDelayMs: String(limits.minActionDelayMs),
+    minActionDelaySec: String(Math.max(1, Math.round(limits.minActionDelayMs / 1000))),
+    maxActionDelaySec: String(
+      Math.max(1, Math.round(Math.max(limits.maxActionDelayMs, limits.minActionDelayMs) / 1000)),
+    ),
     sourceCooldownMinutes: String(limits.sourceCooldownMinutes),
     maxPagesPerSource: String(limits.maxPagesPerSource),
   };
@@ -291,7 +295,8 @@ export function SettingsPage(): ReactElement {
         maxApplicationsPerRun: Number(limits.maxApplicationsPerRun),
         maxApplicationsPerDay: Number(limits.maxApplicationsPerDay),
         allowRealSubmission: limits.allowRealSubmission,
-        minActionDelayMs: Number(limits.minActionDelayMs),
+        minActionDelayMs: Math.round(Number(limits.minActionDelaySec) * 1000),
+        maxActionDelayMs: Math.round(Number(limits.maxActionDelaySec) * 1000),
         sourceCooldownMinutes: Number(limits.sourceCooldownMinutes),
         maxPagesPerSource: Number(limits.maxPagesPerSource),
       };
@@ -631,13 +636,23 @@ export function SettingsPage(): ReactElement {
               onChange={(value) => setLimits({ ...limits, maxApplicationsPerDay: value })}
             />
             <TextField
-              label={t('settings.limits.delay')}
+              label={t('settings.limits.delayMin')}
               type="number"
-              min={500}
-              max={60_000}
-              step={100}
-              value={limits.minActionDelayMs}
-              onChange={(value) => setLimits({ ...limits, minActionDelayMs: value })}
+              min={1}
+              max={600}
+              step={1}
+              value={limits.minActionDelaySec}
+              onChange={(value) => setLimits({ ...limits, minActionDelaySec: value })}
+            />
+            <TextField
+              label={t('settings.limits.delayMax')}
+              type="number"
+              min={1}
+              max={600}
+              step={1}
+              value={limits.maxActionDelaySec}
+              onChange={(value) => setLimits({ ...limits, maxActionDelaySec: value })}
+              hint={t('settings.limits.delayHint')}
             />
             <TextField
               label={t('settings.limits.cooldown')}

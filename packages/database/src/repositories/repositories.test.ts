@@ -140,6 +140,7 @@ describe('settings repository', () => {
       maxApplicationsPerDay: 9,
       allowRealSubmission: false,
       minActionDelayMs: 900,
+      maxActionDelayMs: 900,
       sourceCooldownMinutes: 9,
       maxPagesPerSource: 20,
     });
@@ -176,6 +177,7 @@ describe('profile repository', () => {
       maxApplicationsPerDay: 7,
       allowRealSubmission: false,
       minActionDelayMs: 2500,
+      maxActionDelayMs: 2500,
       sourceCooldownMinutes: 45,
       maxPagesPerSource: 20,
     });
