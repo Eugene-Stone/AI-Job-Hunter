@@ -151,7 +151,7 @@ export const ru = {
   'vacancies.sourceFilter': 'Источник',
   'vacancies.allStatuses': 'Все статусы',
   'vacancies.allSources': 'Все источники',
-  'vacancies.refresh': 'Обновить',
+  'vacancies.refresh': 'Обновить список',
   'vacancies.openOriginal': 'Открыть оригинал',
   'vacancies.description': 'Описание',
   'vacancies.discovered': 'Найдена',
