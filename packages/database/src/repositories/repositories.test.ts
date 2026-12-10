@@ -50,7 +50,13 @@ beforeEach(async () => {
 
 afterEach(() => {
   database.close();
-  rmSync(directory, { recursive: true, force: true });
+  rmSync(directory, {
+    recursive: true,
+    force: true,
+    // Windows не всегда освобождает файл SQLite сразу после close().
+    maxRetries: 10,
+    retryDelay: 100,
+  });
 });
 
 describe('sources repository', () => {
