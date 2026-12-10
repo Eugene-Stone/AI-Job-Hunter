@@ -457,6 +457,10 @@ export const ru = {
   'profile.exclusions.disabledWarning':
     'Правило выключено. Это разрешит отклики на вакансии этой категории — включайте осознанно.',
   'profile.exclusions.reset': 'Вернуть встроенный список',
+  'profile.exclusions.label': 'Название исключения',
+  'profile.exclusions.add': 'Добавить исключение',
+  'profile.exclusions.remove': 'Удалить исключение',
+  'profile.exclusions.newLabel': 'Новое исключение',
   'profile.stackFilter.title': 'Фильтр технологического стека',
   'profile.stackFilter.hint':
     'Если в вакансии есть нежелательная технология, она проходит только при наличии хотя бы одной обязательной. Без триггерных технологий правило не применяется.',

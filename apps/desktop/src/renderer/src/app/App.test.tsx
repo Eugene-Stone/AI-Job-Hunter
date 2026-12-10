@@ -259,7 +259,7 @@ describe('application shell', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Профиль и документы' }));
 
     expect(
-      await screen.findByText(/Военная тематика и оборонная промышленность/),
+      await screen.findByDisplayValue(/Военная тематика и оборонная промышленность/),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Профиль и документы' })).toBeInTheDocument();
   });

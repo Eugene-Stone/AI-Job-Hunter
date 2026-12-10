@@ -73,6 +73,9 @@ const MILITARY_TERMS = [
   'тероборон*',
   'безпілотник*',
   'беспилотник*',
+  'Мадяра',
+  'птахи Мадяра',
+  'птахимадяра',
 ];
 
 export const DEFAULT_EXCLUSION_RULES: readonly ExclusionRule[] = [
