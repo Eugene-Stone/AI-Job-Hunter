@@ -224,6 +224,7 @@ export function VacanciesPage(): ReactElement {
   const [hideBatchPanel, setHideBatchPanel] = useState(false);
   const [hideAvailabilityPanel, setHideAvailabilityPanel] = useState(false);
   const previousAvailabilityRunning = useRef(false);
+  const availabilitySignature = useRef('');
   const selectedRef = useRef<JobDetail | null>(null);
 
   useEffect(() => {
@@ -423,6 +424,7 @@ export function VacanciesPage(): ReactElement {
 
   useEffect(() => {
     let active = true;
+    let reloadInFlight = false;
 
     const tick = async (): Promise<void> => {
       try {
@@ -431,9 +433,30 @@ export function VacanciesPage(): ReactElement {
         setAvailability(result.data);
         if (result.data.running) setHideAvailabilityPanel(false);
 
-        if (previousAvailabilityRunning.current && !result.data.running) {
-          await reload();
+        // Обновляем список по мере проверки, а не только в конце: иначе
+        // пользователь видит «Форма: не проверена / Не проверено» у всех
+        // вакансий, пока фоновая проверка уже прошла половину списка.
+        const signature = [
+          result.data.processed,
+          result.data.available,
+          result.data.unavailable,
+          result.data.alreadyApplied,
+          result.data.failed,
+        ].join(':');
+        const finished = previousAvailabilityRunning.current && !result.data.running;
+
+        if ((result.data.running && signature !== availabilitySignature.current) || finished) {
+          availabilitySignature.current = result.data.running ? signature : '';
+          if (!reloadInFlight) {
+            reloadInFlight = true;
+            try {
+              await reload();
+            } finally {
+              reloadInFlight = false;
+            }
+          }
         }
+
         previousAvailabilityRunning.current = result.data.running;
       } catch {
         // Фоновый опрос статуса не должен ломать страницу.
