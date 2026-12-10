@@ -360,13 +360,18 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
-  const excludeItem = async (id: string): Promise<void> => {
+  const excludeItem = async (id: string, nextId?: string): Promise<void> => {
     if (!window.confirm(t('vacancies.excludeConfirm'))) return;
     setError('');
     try {
       await unwrap(window.api.vacancies.exclude(id));
-      if (selected?.id === id) setSelected(null);
       await reload();
+      if (nextId) {
+        // Не закрываем модалку: сразу открываем следующую вакансию из того же списка.
+        await openDetail(nextId);
+      } else if (selected?.id === id) {
+        setSelected(null);
+      }
     } catch (caught) {
       setError(errorMessage(caught));
     }
@@ -393,6 +398,9 @@ export function VacanciesPage(): ReactElement {
     const target = navigationList[selectedIndex + offset];
     if (target) void openDetail(target.id);
   };
+  const selectedCanExclude = selected
+    ? ['DISCOVERED', 'MATCH', 'REVIEW'].includes(selected.status)
+    : false;
 
   useEffect(() => {
     let active = true;
@@ -1270,13 +1278,20 @@ export function VacanciesPage(): ReactElement {
           }
           footer={
             <>
-              <button
-                type="button"
-                className="button button--danger modal__footer-exclude"
-                onClick={() => void excludeItem(selected.id)}
-              >
-                {t('vacancies.exclude')}
-              </button>
+              {selectedCanExclude ? (
+                <button
+                  type="button"
+                  className="button button--danger modal__footer-exclude"
+                  onClick={() =>
+                    void excludeItem(
+                      selected.id,
+                      selectedIndex >= 0 ? navigationList[selectedIndex + 1]?.id : undefined,
+                    )
+                  }
+                >
+                  {t('vacancies.exclude')}
+                </button>
+              ) : null}
               <button type="button" className="button" onClick={() => setSelected(null)}>
                 {t('common.close')}
               </button>
