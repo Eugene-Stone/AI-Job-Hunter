@@ -23,13 +23,6 @@ export const DEFAULT_SOURCES: readonly SourceSeed[] = [
     notes: '',
   },
   {
-    name: 'Freelancehunt — Frontend',
-    searchUrl: 'https://freelancehunt.com/jobs/category/frontend',
-    adapterKey: 'freelancehunt',
-    scanIntervalMinutes: 180,
-    notes: '',
-  },
-  {
     name: 'Robota.ua — рекомендации',
     searchUrl: 'https://robota.ua/my/recommendations',
     adapterKey: 'robota',

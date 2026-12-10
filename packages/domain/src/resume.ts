@@ -108,7 +108,7 @@ export function extractResumeData(text: string): Partial<CandidateProfile> {
   const urls = [...normalized.matchAll(/https?:\/\/[^\s)>"']+/gi)].map((m) => m[0]);
   const portfolio = urls.find(
     (url) =>
-      !/github\.com|linkedin\.com|djinni\.co|work\.ua|robota\.ua|freelancehunt\.com|t\.me|telegram|wa\.me|whatsapp/i.test(
+      !/github\.com|linkedin\.com|djinni\.co|work\.ua|robota\.ua|t\.me|telegram|wa\.me|whatsapp/i.test(
         url,
       ),
   );

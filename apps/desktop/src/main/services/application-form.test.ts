@@ -5,6 +5,7 @@ import {
   fillApplicationFormWithAutomation,
   fillDouApplicationFormWithAutomation,
   fillRobotaApplicationFormWithAutomation,
+  fillWorkUaApplicationFormWithAutomation,
 } from './application-form';
 
 class FakeAutomation implements BrowserAutomation {
@@ -42,7 +43,7 @@ class FakeAutomation implements BrowserAutomation {
     if (selector.includes('reply-btn-id')) {
       this.visible.add('textarea[name="descr"]');
     }
-    if (selector === 'santa-checkbox label') {
+    if (selector === 'santa-checkbox label' || selector.startsWith('label[for^="sendFamiliar"]')) {
       this.checkboxChecked = false;
     }
   }
@@ -221,5 +222,27 @@ describe('Robota.ua form filling', () => {
     expect(automation.calls).toContain('click:label[for="radio-button--B1"]');
     expect(automation.checkboxChecked).toBe(false);
     expect(automation.calls.some((call) => call.includes('files:#inputFile'))).toBe(false);
+  });
+});
+
+describe('Work.ua form filling', () => {
+  it('uploads the CV, enables the cover letter and disables similar jobs email', async () => {
+    const automation = new FakeAutomation();
+    automation.visible.add('[role="dialog"]');
+    automation.visible.add('textarea#description');
+
+    const result = await fillWorkUaApplicationFormWithAutomation(
+      automation,
+      { text: 'Hello Work.ua!' },
+      { name: '_CV_Yevhen-Kameniev.pdf', mimeType: 'application/pdf', buffer: Buffer.from('pdf') },
+    );
+
+    expect(result.filled).toContain('Резюме (файл)');
+    expect(result.filled).toContain('Сопроводительный текст');
+    expect(automation.calls).toContain('fill:textarea#description=Hello Work.ua!');
+    expect(
+      automation.calls.some((call) => call.includes('files:input[type="file"][accept*=".pdf"]')),
+    ).toBe(true);
+    expect(automation.checkboxChecked).toBe(false);
   });
 });

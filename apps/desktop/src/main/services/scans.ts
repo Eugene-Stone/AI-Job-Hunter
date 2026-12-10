@@ -12,6 +12,7 @@ import { logger } from '../logger';
 import { resetAvailabilityStatus, startAvailabilityCheck } from './availability';
 import { collectDouListings } from './dou';
 import { collectRobotaListings } from './robota';
+import { collectWorkUaListings } from './workua';
 import { getDatabase } from './database';
 import { resetEvaluationStatus } from './evaluation';
 import { fetchPage } from './http';
@@ -86,12 +87,19 @@ async function scanSource(source: SourceDto, signal: AbortSignal): Promise<void>
               signal,
               onPage,
             })
-          : await adapter.collectListings(source.searchUrl, {
-              maxPages: limits.maxPagesPerSource,
-              requestDelayMs: REQUEST_DELAY_MS,
-              signal,
-              onPage,
-            });
+          : source.adapterKey === 'workua'
+            ? await collectWorkUaListings(source.searchUrl, {
+                maxPages: limits.maxPagesPerSource,
+                requestDelayMs: REQUEST_DELAY_MS,
+                signal,
+                onPage,
+              })
+            : await adapter.collectListings(source.searchUrl, {
+                maxPages: limits.maxPagesPerSource,
+                requestDelayMs: REQUEST_DELAY_MS,
+                signal,
+                onPage,
+              });
 
     // Жёсткие исключения и фильтр стека применяются детерминированно ещё при
     // сборе: военные вакансии и неподходящий стек не должны попадать в работу.
@@ -212,12 +220,13 @@ export async function startScanAll(): Promise<ScanStatus> {
     (source) =>
       source.adapterKey === 'djinni' ||
       source.adapterKey === 'dou' ||
-      source.adapterKey === 'robota',
+      source.adapterKey === 'robota' ||
+      source.adapterKey === 'workua',
   );
   if (supported.length === 0) {
     throw new HandlerError(
       'UNAVAILABLE',
-      'Нет включённых источников с реализованным адаптером (сейчас поддерживаются Djinni, DOU и Robota.ua)',
+      'Нет включённых источников с реализованным адаптером (сейчас поддерживаются Djinni, DOU, Robota.ua и Work.ua)',
     );
   }
 
@@ -252,7 +261,8 @@ export async function startScanSource(sourceId: string): Promise<ScanStatus> {
   if (
     source.adapterKey !== 'djinni' &&
     source.adapterKey !== 'dou' &&
-    source.adapterKey !== 'robota'
+    source.adapterKey !== 'robota' &&
+    source.adapterKey !== 'workua'
   ) {
     throw new HandlerError('UNAVAILABLE', 'Адаптер этого источника ещё не реализован (Phase 8)');
   }

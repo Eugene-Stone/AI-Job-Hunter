@@ -150,6 +150,7 @@ import {
   fillApplicationFormWithAutomation,
   fillDouApplicationFormWithAutomation,
   fillRobotaApplicationFormWithAutomation,
+  fillWorkUaApplicationFormWithAutomation,
 } from './application-form';
 
 class ApplicationBlockedError extends Error {
@@ -169,6 +170,7 @@ async function fillApplicationForm(
 ): Promise<{ filled: string[]; skipped: string[] }> {
   const host = new URL(job.canonicalUrl).hostname;
   const isRobota = host === 'robota.ua';
+  const isWorkUa = host === 'www.work.ua' || host === 'work.ua';
   const page = await readBrowserPage(
     isRobota ? robotaApplyUrl(job.canonicalUrl) : job.canonicalUrl,
     {
@@ -180,7 +182,7 @@ async function fillApplicationForm(
 
   const automation = getBrowserAutomation();
 
-  if (host === 'jobs.dou.ua' || isRobota) {
+  if (host === 'jobs.dou.ua' || isRobota || isWorkUa) {
     const cvFile = cv.metadata
       ? {
           name: cv.metadata.originalName,
@@ -190,9 +192,13 @@ async function fillApplicationForm(
           ),
         }
       : null;
-    return isRobota
-      ? fillRobotaApplicationFormWithAutomation(automation, coverLetter, cvFile)
-      : fillDouApplicationFormWithAutomation(automation, coverLetter, cvFile);
+    if (isRobota) {
+      return fillRobotaApplicationFormWithAutomation(automation, coverLetter, cvFile);
+    }
+    if (isWorkUa) {
+      return fillWorkUaApplicationFormWithAutomation(automation, coverLetter, cvFile);
+    }
+    return fillDouApplicationFormWithAutomation(automation, coverLetter, cvFile);
   }
 
   const profile = await getProfile();
@@ -398,12 +404,15 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
     const host = new URL(job.canonicalUrl).hostname;
     const isDou = host === 'jobs.dou.ua';
     const isRobota = host === 'robota.ua';
+    const isWorkUa = host === 'www.work.ua' || host === 'work.ua';
     await automation.click(
       isDou
         ? '.replied-btn.send'
         : isRobota
           ? '.fixed-btn-wrapper button, button:has-text("Продовжити")'
-          : '#apply_form button[type="submit"], #apply_form button:has-text("Надіслати відгук"), #apply_form button:has-text("Отправить отклик")',
+          : isWorkUa
+            ? '[role="dialog"] button[type="submit"]'
+            : '#apply_form button[type="submit"], #apply_form button:has-text("Надіслати відгук"), #apply_form button:has-text("Отправить отклик")',
     );
 
     // Djinni может показывать подтверждение с задержкой — проверяем несколько раз.
@@ -420,7 +429,7 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
           break;
         }
         confirmed =
-          /(відгук (надіслано|відправлено)|дякуємо за відгук|you have (successfully )?applied|application (sent|submitted)|вже відгукнулись|Ви відгукнулись|Відгукнутися повторно|вже маєте діалог|відкрити діалог|class="replied sent)/i.test(
+          /(відгук (надіслано|відправлено)|дякуємо за відгук|you have (successfully )?applied|application (sent|submitted)|вже відгукнулись|Ви відгукнулись|Ви вже відгукалися|Відгукнутися повторно|вже маєте діалог|відкрити діалог|class="replied sent|id="already-sent-top)/i.test(
             html,
           ) || /inbox|messages|dialog/i.test(pageUrl);
       } catch {
@@ -430,12 +439,14 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
 
     // Robota.ua после успешной отправки может вернуть на карточку вакансии.
     // Перечитываем её и проверяем отметку «Ви відгукнулись».
-    if (!confirmed && isRobota) {
+    if (!confirmed && (isRobota || isWorkUa)) {
       try {
         const vacancyPage = await readBrowserPage(job.canonicalUrl, {
           headless: await backgroundHeadless(),
         });
-        confirmed = /Ви відгукнулись|Відгукнутися повторно/i.test(vacancyPage.html);
+        confirmed = isWorkUa
+          ? /already-sent-top|Ви вже відгукалися на цю вакансію/i.test(vacancyPage.html)
+          : /Ви відгукнулись|Відгукнутися повторно/i.test(vacancyPage.html);
       } catch {
         // Проверка не удалась — отклик останется неподтверждённым.
       }

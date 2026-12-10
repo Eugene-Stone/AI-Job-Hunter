@@ -9,6 +9,15 @@ function isRobota(url: string): boolean {
   }
 }
 
+function isWorkUa(url: string): boolean {
+  try {
+    const host = new URL(url).hostname;
+    return host === 'work.ua' || host.endsWith('.work.ua');
+  } catch {
+    return false;
+  }
+}
+
 function isRobotaApplied(html: string): boolean {
   return /Ви відгукнулись|Відгукнутися повторно/i.test(html);
 }
@@ -30,6 +39,13 @@ export async function readApplicationAnalysisPage(
   canonicalUrl: string,
 ): Promise<{ html: string; url: string }> {
   const headless = await backgroundHeadless();
+
+  if (isWorkUa(canonicalUrl)) {
+    await readBrowserPage(canonicalUrl, { headless });
+    await waitForMarker('#h1-name');
+    const automation = getBrowserAutomation();
+    return { html: await automation.content(), url: await automation.url() };
+  }
 
   if (!isRobota(canonicalUrl)) {
     return readBrowserPage(canonicalUrl, { headless });

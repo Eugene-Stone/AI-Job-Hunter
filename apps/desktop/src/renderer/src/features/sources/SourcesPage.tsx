@@ -17,7 +17,6 @@ const ADAPTERS: Array<{ value: AdapterKey; label: string }> = [
   { value: 'dou', label: t('sources.adapter.dou') },
   { value: 'workua', label: t('sources.adapter.workua') },
   { value: 'robota', label: t('sources.adapter.robota') },
-  { value: 'freelancehunt', label: t('sources.adapter.freelancehunt') },
   { value: 'generic', label: t('sources.adapter.generic') },
 ];
 
@@ -26,7 +25,7 @@ const ADAPTER_LABELS: Record<AdapterKey, string> = Object.fromEntries(
 ) as Record<AdapterKey, string>;
 
 // Адаптеры, у которых реализован сбор вакансий (Phase 4). Остальные — Phase 8.
-const SUPPORTED_ADAPTERS = new Set<AdapterKey>(['djinni', 'dou', 'robota']);
+const SUPPORTED_ADAPTERS = new Set<AdapterKey>(['djinni', 'dou', 'robota', 'workua']);
 
 interface FormState {
   name: string;

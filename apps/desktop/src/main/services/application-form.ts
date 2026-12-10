@@ -198,6 +198,67 @@ export async function fillRobotaApplicationFormWithAutomation(
   return { filled, skipped };
 }
 
+/**
+ * Заполнение формы Work.ua.
+ * Открывает модалку, переключается на «Завантажити резюме», прикрепляет файл,
+ * включает сопроводительный текст и снимает подписку на похожие вакансии.
+ */
+export async function fillWorkUaApplicationFormWithAutomation(
+  automation: BrowserAutomation,
+  coverLetter: FillCoverLetter,
+  cvFile: BrowserFilePayload | null,
+): Promise<FillOutcome> {
+  const filled: string[] = [];
+  const skipped: string[] = [];
+
+  if (!(await automation.isVisible('[role="dialog"]'))) {
+    await automation.click('#js-info [data-open-react-send-resume-modal="true"]');
+  }
+  await automation.waitFor('[role="dialog"]');
+
+  await automation.click('[role="tab"]:has-text("Завантажити резюме")');
+
+  if (await automation.isVisible('button:has-text("Вибрати інший файл")')) {
+    await automation.click('button:has-text("Вибрати інший файл")');
+  }
+
+  if (cvFile) {
+    let attached = false;
+    for (let attempt = 0; attempt < 10 && !attached; attempt += 1) {
+      try {
+        await automation.setInputFiles('input[type="file"][accept*=".pdf"]', cvFile);
+        attached = true;
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      }
+    }
+    if (attached) {
+      filled.push('Резюме (файл)');
+    } else {
+      skipped.push('Не удалось прикрепить файл резюме');
+    }
+  } else {
+    skipped.push('Резюме (CV) не загружено');
+  }
+
+  if (!(await automation.isVisible('textarea#description'))) {
+    await automation.click('label[for^="addDescription"]');
+  }
+  await automation.waitFor('textarea#description');
+  await automation.fill('textarea#description', coverLetter.text);
+  filled.push('Сопроводительный текст');
+
+  try {
+    if (await automation.isChecked('input[name="sendFamiliar"]')) {
+      await automation.click('label[for^="sendFamiliar"]');
+    }
+  } catch {
+    skipped.push('Не удалось изменить подписку на похожие вакансии');
+  }
+
+  return { filled, skipped };
+}
+
 /** Заполнение простой формы DOU: сообщение и файл резюме. */
 export async function fillDouApplicationFormWithAutomation(
   automation: BrowserAutomation,

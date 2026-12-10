@@ -1,6 +1,7 @@
 import { analyzeDjinniApplicationForm } from '../djinni/form';
 import { analyzeDouApplicationForm } from '../dou/form';
 import { analyzeRobotaApplicationForm } from '../robota/form';
+import { analyzeWorkUaApplicationForm } from '../workua/form';
 import type { ApplicationFormInspection } from './types';
 
 /** Выбирает анализатор формы по домену вакансии. */
@@ -12,6 +13,9 @@ export function analyzeApplicationForm(html: string, url: string): ApplicationFo
     }
     if (host === 'robota.ua' || host.endsWith('.robota.ua')) {
       return analyzeRobotaApplicationForm(html);
+    }
+    if (host === 'work.ua' || host.endsWith('.work.ua')) {
+      return analyzeWorkUaApplicationForm(html);
     }
   } catch {
     // Некорректный URL — используем Djinni-анализатор как fallback.

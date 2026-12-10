@@ -97,9 +97,6 @@ has a stable public API or permits automation.
   3         Djinni ---        `https://djinni.co/jobs/?search_type=basic-search&primary_keyword=Fullstack&page=1`
             Fullstack         
 
-  4         Freelancehunt --- `https://freelancehunt.com/jobs/category/frontend`
-            Frontend          
-
   5         Robota.ua ---     `https://robota.ua/my/recommendations`
             recommendations   
 
@@ -407,7 +404,7 @@ adapter's selectors or assumptions leak into another.
 
 Implement and test in this order: 1. Djinni 2. DOU (both supplied URLs;
 share adapter where appropriate) 3. Work.ua (all supplied URLs; share
-adapter) 4. Robota.ua 5. Freelancehunt
+adapter) 4. Robota.ua. Freelancehunt исключён: там практически нет вакансий.
 
 This order is a development priority, not a claim that all sites support
 automated applications.
@@ -573,8 +570,7 @@ ai-job-hunter/
 │       ├── djinni/
 │       ├── dou/
 │       ├── workua/
-│       ├── robota/
-│       └── freelancehunt/
+│       └── robota/
 ├── resources/
 ├── scripts/
 ├── docs/
@@ -1053,10 +1049,10 @@ occurs after restart.
 
 ### Phase 8 --- Additional adapters
 
-Implement DOU, Work.ua, Robota.ua, and Freelancehunt one at a time,
-subject to compatibility and site rules. A source can be collection-only
-or manual-review-only if automated submission is not supported or
-permitted.
+Implement DOU, Work.ua, and Robota.ua one at a time, subject to
+compatibility and site rules. A source can be collection-only or
+manual-review-only if automated submission is not supported or permitted.
+Freelancehunt исключён: там практически нет вакансий.
 
 **Acceptance:** each adapter has documented capabilities and tests. Do
 not claim full application support for a site unless it has been

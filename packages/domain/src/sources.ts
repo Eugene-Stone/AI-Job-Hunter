@@ -1,14 +1,7 @@
 import { z } from 'zod';
 import { baseDomainFromUrl, httpUrlSchema } from './validation';
 
-export const ADAPTER_KEYS = [
-  'djinni',
-  'dou',
-  'workua',
-  'robota',
-  'freelancehunt',
-  'generic',
-] as const;
+export const ADAPTER_KEYS = ['djinni', 'dou', 'workua', 'robota', 'generic'] as const;
 
 export type AdapterKey = (typeof ADAPTER_KEYS)[number];
 
