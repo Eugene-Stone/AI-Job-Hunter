@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { StackFilterSettings } from './stacks';
 import { httpUrlSchema } from './validation';
 
 /** OpenAI-совместимый провайдер: беседа с любым вендором через base URL + ключ + модель. */
@@ -47,9 +48,59 @@ export function defaultLimitSettings(): LimitSettings {
   return limitSettingsSchema.parse({});
 }
 
+export const DEFAULT_STACK_SKILLS = [
+  'React',
+  'Next.js',
+  'TypeScript',
+  'JavaScript',
+  'HTML',
+  'CSS',
+  'Redux',
+  'Tailwind CSS',
+  'Node.js',
+];
+
+export const DEFAULT_REQUIRED_TECHNOLOGIES = ['React', 'Next.js'];
+
+/** Повторяет прежний захардкоженный список нежелательных стеков. */
+export const DEFAULT_UNDESIRABLE_TECHNOLOGIES = [
+  'Angular',
+  'Vue.js',
+  'Svelte',
+  'iOS',
+  'Laravel',
+  'Shopify',
+  'Java',
+  'Go',
+  'Python',
+  '.NET',
+  'PHP',
+];
+
+export function defaultStackFilterSettings(): StackFilterSettings {
+  return {
+    enabled: true,
+    skills: [...DEFAULT_STACK_SKILLS],
+    requiredTechnologies: [...DEFAULT_REQUIRED_TECHNOLOGIES],
+    undesirableTechnologies: [...DEFAULT_UNDESIRABLE_TECHNOLOGIES],
+  };
+}
+
+const technologyNameSchema = z.string().trim().min(1).max(60);
+
+export const stackFilterSettingsSchema = z.object({
+  enabled: z.boolean().default(true),
+  skills: z.array(technologyNameSchema).default(DEFAULT_STACK_SKILLS),
+  requiredTechnologies: z.array(technologyNameSchema).default(DEFAULT_REQUIRED_TECHNOLOGIES),
+  undesirableTechnologies: z.array(technologyNameSchema).default(DEFAULT_UNDESIRABLE_TECHNOLOGIES),
+});
+
+export type StackFilterSettingsInput = z.infer<typeof stackFilterSettingsSchema>;
+
 export const evaluationSettingsSchema = z.object({
   minMatchScore: z.number().int().min(0).max(100).default(65),
   minConfidence: z.number().min(0).max(1).default(0.7),
+  stackFilter: stackFilterSettingsSchema.default(defaultStackFilterSettings()),
 });
 
 export type EvaluationSettings = z.infer<typeof evaluationSettingsSchema>;

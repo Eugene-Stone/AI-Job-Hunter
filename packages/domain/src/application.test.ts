@@ -55,16 +55,16 @@ describe('application readiness', () => {
     expect(isRoleRelevant('Sales Manager', 'Work with clients')).toBe(false);
   });
 
-  it('rejects Angular, Vue, Svelte and iOS roles without React', () => {
-    expect(isRoleRelevant('Angular Developer', 'Frontend on Angular')).toBe(false);
-    expect(isRoleRelevant('Frontend Developer', 'Vue.js and Nuxt')).toBe(false);
-    expect(isRoleRelevant('Frontend Developer', 'SvelteKit application')).toBe(false);
-    expect(isRoleRelevant('iOS Developer', 'Swift and UIKit')).toBe(false);
-  });
-
-  it('keeps roles where React is present alongside another framework', () => {
+  it('does not reject a frontend role just because another stack is used', () => {
+    expect(isRoleRelevant('Angular Developer', 'Frontend on Angular')).toBe(true);
+    expect(isRoleRelevant('Frontend Developer', 'Vue.js and Nuxt')).toBe(true);
+    expect(isRoleRelevant('Frontend Developer', 'SvelteKit application')).toBe(true);
     expect(isRoleRelevant('Frontend Developer', 'React and legacy Angular')).toBe(true);
     expect(isRoleRelevant('React Native Developer', 'iOS and Android')).toBe(true);
+  });
+
+  it('still rejects roles unrelated to frontend/fullstack', () => {
+    expect(isRoleRelevant('iOS Developer', 'Swift and UIKit')).toBe(false);
   });
 
   it('requires site eligibility', () => {

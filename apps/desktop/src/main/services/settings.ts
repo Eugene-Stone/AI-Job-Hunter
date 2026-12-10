@@ -188,12 +188,20 @@ export async function getEvaluationSettings(): Promise<EvaluationSettings> {
 export async function saveEvaluationSettings(
   input: EvaluationSettings,
 ): Promise<EvaluationSettings> {
-  return setSetting(
-    getDatabase().db,
-    EVALUATION_KEY,
-    evaluationSettingsSchema,
-    evaluationSettingsSchema.parse(input),
-  );
+  const parsed = evaluationSettingsSchema.parse(input);
+  // Обязательные технологии выбираются только из навыков кандидата.
+  const skills = new Set(parsed.stackFilter.skills.map((item) => item.toLowerCase()));
+  const stackFilter = {
+    ...parsed.stackFilter,
+    requiredTechnologies: parsed.stackFilter.requiredTechnologies.filter((item) =>
+      skills.has(item.toLowerCase()),
+    ),
+  };
+
+  return setSetting(getDatabase().db, EVALUATION_KEY, evaluationSettingsSchema, {
+    ...parsed,
+    stackFilter,
+  });
 }
 
 export interface AiRuntimeConfig {

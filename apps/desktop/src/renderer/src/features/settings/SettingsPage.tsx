@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import type { BrowserSettings, LimitSettings } from '@ai-job-hunter/domain';
+import type { BrowserSettings, LimitSettings, StackFilterSettings } from '@ai-job-hunter/domain';
 import type { AiSettingsView, BrowserStatus } from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
 import { Badge } from '@/components/Badge';
@@ -75,6 +75,7 @@ export function SettingsPage(): ReactElement {
   const [evalSettings, setEvalSettings] = useState<{
     minMatchScore: string;
     minConfidence: string;
+    stackFilter: StackFilterSettings;
   } | null>(null);
   const [dataPath, setDataPath] = useState('');
 
@@ -114,6 +115,7 @@ export function SettingsPage(): ReactElement {
       setEvalSettings({
         minMatchScore: String(loadedEvaluation.minMatchScore),
         minConfidence: String(loadedEvaluation.minConfidence),
+        stackFilter: loadedEvaluation.stackFilter,
       });
       setDataPath(appInfo.userDataPath);
       setGlobalError('');
@@ -261,11 +263,13 @@ export function SettingsPage(): ReactElement {
         window.api.evaluation.saveSettings({
           minMatchScore: Number(evalSettings.minMatchScore),
           minConfidence: Number(evalSettings.minConfidence),
+          stackFilter: evalSettings.stackFilter,
         }),
       );
       setEvalSettings({
         minMatchScore: String(saved.minMatchScore),
         minConfidence: String(saved.minConfidence),
+        stackFilter: saved.stackFilter,
       });
       setEvalMessage(t('settings.evaluation.saved'));
     } catch (caught) {

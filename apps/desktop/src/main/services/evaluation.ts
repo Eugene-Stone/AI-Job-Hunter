@@ -1,8 +1,8 @@
 import {
+  evaluateStackFilter,
   findExclusionMatches,
   isRoleRelevant,
   jobStatusForEvaluation,
-  unsupportedStackReason,
   type CandidateProfile,
   type ExclusionMatch,
   type RejectionKind,
@@ -221,7 +221,11 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
     return { evaluation, usage: null };
   }
 
-  const stackReason = unsupportedStackReason(job.title, job.description ?? '');
+  const stackReason = evaluateStackFilter(
+    job.title,
+    job.description ?? '',
+    thresholds.stackFilter,
+  ).reason;
   if (stackReason) {
     await prepareEvaluationStatus(id, job.status);
     logger.info('vacancy rejected by unsupported stack', { jobId: id, reason: stackReason });
@@ -516,6 +520,10 @@ export async function normalizeRoleRejectedJobs(): Promise<number> {
   let restored = 0;
 
   for (const job of rejected) {
+    // Восстанавливаем только те отклонения, которые поставил AI. Жёсткие
+    // исключения, фильтр стека, недоступность и ручные решения не трогаем.
+    if (job.rejectionKind && job.rejectionKind !== 'AI') continue;
+    if (!job.rejectionKind && /^Не подходит стек/i.test(job.rejectionReason ?? '')) continue;
     if (!isRoleRelevant(job.title, job.description ?? '')) continue;
 
     const evaluation = await getLatestEvaluation(db, job.id);
@@ -537,15 +545,20 @@ export async function normalizeRoleRejectedJobs(): Promise<number> {
  * жёсткие исключения (например, военная тематика) и недоступная форма отклика
  * дают REJECTED без ожидания оценки AI.
  */
-/** Отклоняет вакансии с Angular/Vue/Svelte/iOS без React (детерминированно). */
+/** Применяет настраиваемый фильтр стека к активным вакансиям. */
 export async function normalizeUnsupportedStackJobs(): Promise<number> {
   const db = getDatabase().db;
+  const settings = await getEvaluationSettings();
   let rejected = 0;
 
   for (const status of ['DISCOVERED', 'MATCH', 'REVIEW'] as const) {
     const rows = await listJobsByStatus(db, status);
     for (const job of rows) {
-      const reason = unsupportedStackReason(job.title, job.description ?? '');
+      const reason = evaluateStackFilter(
+        job.title,
+        job.description ?? '',
+        settings.stackFilter,
+      ).reason;
       if (!reason) continue;
       await overrideJobStatus(db, job.id, 'REJECTED', reason, 'STACK');
       rejected += 1;

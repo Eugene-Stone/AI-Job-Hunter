@@ -449,6 +449,23 @@ export const ru = {
   'profile.exclusions.disabledWarning':
     'Правило выключено. Это разрешит отклики на вакансии этой категории — включайте осознанно.',
   'profile.exclusions.reset': 'Вернуть встроенный список',
+  'profile.stackFilter.title': 'Фильтр технологического стека',
+  'profile.stackFilter.hint':
+    'Если в вакансии есть нежелательная технология, она проходит только при наличии хотя бы одной обязательной. Без триггерных технологий правило не применяется.',
+  'profile.stackFilter.enabled': 'Включить фильтр технологического стека',
+  'profile.stackFilter.skills': 'Мои навыки',
+  'profile.stackFilter.skillsHint': 'Справочник технологий и навыков кандидата.',
+  'profile.stackFilter.required': 'Обязательные технологии',
+  'profile.stackFilter.requiredHint':
+    'Хотя бы одна из них должна быть в вакансии, если найдена нежелательная технология.',
+  'profile.stackFilter.undesirable': 'Нежелательные технологии',
+  'profile.stackFilter.undesirableHint':
+    'Запускают дополнительную проверку. Список не зависит от навыков.',
+  'profile.stackFilter.add': 'Добавить',
+  'profile.stackFilter.addPlaceholder': 'Название технологии',
+  'profile.stackFilter.remove': 'Удалить',
+  'profile.stackFilter.emptySkills': 'Добавьте навыки, чтобы выбрать обязательные технологии.',
+  'profile.stackFilter.saved': 'Настройки фильтра сохранены',
   'profile.documents.title': 'Документы',
   'profile.documents.cv': 'Резюме (PDF)',
   'profile.documents.fileName': 'Файл',

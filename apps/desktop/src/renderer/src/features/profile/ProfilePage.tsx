@@ -4,7 +4,9 @@ import {
   DEFAULT_EXCLUSION_RULES,
   type CandidateProfile,
   type CoverLetter,
+  type EvaluationSettings,
   type ExclusionRule,
+  type StackFilterSettings,
   type WorkFormat,
   type EmploymentType,
   type SalaryPeriod,
@@ -21,6 +23,7 @@ import {
 import { Switch } from '@/components/Switch';
 import { t } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
+import { StackFilterPanel } from './StackFilterPanel';
 
 const WORK_FORMAT_OPTIONS: Array<{ value: WorkFormat; label: string }> = [
   { value: 'remote', label: t('profile.remote') },
@@ -102,23 +105,36 @@ export function ProfilePage(): ReactElement {
   const [cv, setCv] = useState<CvStatus | null>(null);
   const [letter, setLetter] = useState<CoverLetter | null>(null);
   const [letterText, setLetterText] = useState('');
+  const [evaluation, setEvaluation] = useState<EvaluationSettings | null>(null);
+  const [stackSettings, setStackSettings] = useState<StackFilterSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [stackBusy, setStackBusy] = useState(false);
+  const [stackMessage, setStackMessage] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   const load = useCallback(async (): Promise<void> => {
     try {
-      const [loadedProfile, loadedCv, loadedLetter] = await Promise.all([
+      const [loadedProfile, loadedCv, loadedLetter, loadedEvaluation] = await Promise.all([
         unwrap(window.api.profile.get()),
         unwrap(window.api.documents.getCv()),
         unwrap(window.api.documents.getCoverLetter()),
+        unwrap(window.api.evaluation.getSettings()),
       ]);
       setProfile(loadedProfile);
       setListTexts(listTextsFrom(loadedProfile));
       setCv(loadedCv);
       setLetter(loadedLetter);
       setLetterText(loadedLetter.text);
+      setEvaluation(loadedEvaluation);
+      const skillNames = new Set(loadedEvaluation.stackFilter.skills);
+      setStackSettings({
+        ...loadedEvaluation.stackFilter,
+        requiredTechnologies: loadedEvaluation.stackFilter.requiredTechnologies.filter((item) =>
+          skillNames.has(item),
+        ),
+      });
       setError('');
     } catch (caught) {
       setError(errorMessage(caught));
@@ -173,6 +189,34 @@ export function ProfilePage(): ReactElement {
       setError(errorMessage(caught));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const saveStackFilter = async (): Promise<void> => {
+    if (!evaluation || !stackSettings) return;
+    setStackBusy(true);
+    setStackMessage('');
+    setError('');
+    try {
+      const saved = await unwrap(
+        window.api.evaluation.saveSettings({
+          ...evaluation,
+          stackFilter: stackSettings,
+        }),
+      );
+      setEvaluation(saved);
+      const skillNames = new Set(saved.stackFilter.skills);
+      setStackSettings({
+        ...saved.stackFilter,
+        requiredTechnologies: saved.stackFilter.requiredTechnologies.filter((item) =>
+          skillNames.has(item),
+        ),
+      });
+      setStackMessage(t('profile.stackFilter.saved'));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setStackBusy(false);
     }
   };
 
@@ -232,7 +276,7 @@ export function ProfilePage(): ReactElement {
     }
   };
 
-  if (loading || !profile) {
+  if (loading || !profile || !evaluation || !stackSettings) {
     return (
       <div className="page-stack">
         <PageHeader title={t('profile.title')} subtitle={t('profile.subtitle')} />
@@ -510,6 +554,15 @@ export function ProfilePage(): ReactElement {
           ))}
         </div>
       </section>
+
+      <StackFilterPanel
+        settings={stackSettings}
+        onChange={setStackSettings}
+        onSave={() => void saveStackFilter()}
+        busy={stackBusy}
+      />
+
+      {stackMessage ? <div className="status-line status-line--success">{stackMessage}</div> : null}
 
       <section className="panel">
         <h2 className="panel__title">{t('profile.documents.title')}</h2>

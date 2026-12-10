@@ -1288,6 +1288,63 @@ select.input {
   background: var(--surface-muted);
 }
 
+.stack-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .stack-filter-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stack-filter-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.stack-filter-column__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stack-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stack-filter-row .input {
+  min-width: 0;
+}
+
+.stack-filter-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.stack-filter-add .input {
+  min-width: 0;
+}
+
+.stack-filter-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
 /* ---------- Vacancies ---------- */
 
 .vacancy-list {

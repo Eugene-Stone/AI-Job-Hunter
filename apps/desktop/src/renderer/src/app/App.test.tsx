@@ -187,7 +187,18 @@ function installApi(): void {
         start: vi.fn(),
         stop: vi.fn(),
         getStatus: vi.fn(() => ok(idleEvaluation)),
-        getSettings: vi.fn(() => ok({ minMatchScore: 65, minConfidence: 0.7 })),
+        getSettings: vi.fn(() =>
+          ok({
+            minMatchScore: 65,
+            minConfidence: 0.7,
+            stackFilter: {
+              enabled: true,
+              skills: ['React', 'Next.js', 'HTML', 'CSS'],
+              requiredTechnologies: ['React', 'Next.js'],
+              undesirableTechnologies: ['Shopify', 'Angular', 'Vue.js'],
+            },
+          }),
+        ),
         saveSettings: vi.fn(),
       },
     },

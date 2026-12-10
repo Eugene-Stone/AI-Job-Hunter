@@ -4,7 +4,7 @@ import {
   markSourceScan,
   saveCollectedJobs,
 } from '@ai-job-hunter/database';
-import { findExclusionMatches, unsupportedStackReason } from '@ai-job-hunter/domain';
+import { evaluateStackFilter, findExclusionMatches } from '@ai-job-hunter/domain';
 import { DjinniAdapter, DouAdapter, type JobDetails } from '@ai-job-hunter/source-adapters';
 import type { ScanStatus, SourceDto } from '@shared/contracts';
 import { HandlerError } from '../errors';
@@ -16,7 +16,7 @@ import { getDatabase } from './database';
 import { resetEvaluationStatus } from './evaluation';
 import { fetchPage } from './http';
 import { getProfile } from './profile';
-import { getLimitSettings } from './settings';
+import { getEvaluationSettings, getLimitSettings } from './settings';
 import { getSources } from './sources';
 
 const REQUEST_DELAY_MS = 1200;
@@ -93,26 +93,27 @@ async function scanSource(source: SourceDto, signal: AbortSignal): Promise<void>
               onPage,
             });
 
-    // Жёсткие исключения применяются детерминированно ещё при сборе:
-    // военные вакансии не должны попадать в рабочий список даже до оценки AI.
+    // Жёсткие исключения и фильтр стека применяются детерминированно ещё при
+    // сборе: военные вакансии и неподходящий стек не должны попадать в работу.
     const profile = await getProfile();
+    const { stackFilter } = await getEvaluationSettings();
     const hardMatch = (job: JobDetails) =>
       findExclusionMatches(
         `${job.title}\n${job.company ?? ''}\n${job.description ?? ''}`,
         profile.exclusions,
       ).find((match) => match.hard);
+    const stackMatch = (job: JobDetails) =>
+      evaluateStackFilter(job.title, job.description ?? '', stackFilter);
     const saved = await saveCollectedJobs(db, source.id, result.jobs, {
       statusFor: (job: JobDetails) =>
-        hardMatch(job) || unsupportedStackReason(job.title, job.description ?? '')
-          ? 'REJECTED'
-          : 'DISCOVERED',
+        hardMatch(job) || stackMatch(job).rejected ? 'REJECTED' : 'DISCOVERED',
       reasonFor: (job: JobDetails) => {
         const match = hardMatch(job);
         if (match) {
           const terms = match.matchedTerms.length > 0 ? `: ${match.matchedTerms.join(', ')}` : '';
           return `Жёсткое исключение «${match.label}»${terms}`;
         }
-        return unsupportedStackReason(job.title, job.description ?? '');
+        return stackMatch(job).reason;
       },
     });
     status.jobsCreated += saved.created;

@@ -1,33 +1,63 @@
 import { describe, expect, it } from 'vitest';
-import { findUnsupportedStacks, hasReactStack, unsupportedStackReason } from './stacks';
+import type { StackFilterSettings } from './stacks';
+import { evaluateStackFilter, matchTechnologies } from './stacks';
 
-describe('unsupported stacks', () => {
-  it('detects Angular, Vue, Svelte and iOS without React', () => {
-    expect(findUnsupportedStacks('Angular Developer', '')).toEqual(['Angular']);
-    expect(findUnsupportedStacks('Frontend', 'Vue 3 / Nuxt 3')).toEqual(['Vue.js']);
-    expect(findUnsupportedStacks('Frontend', 'SvelteKit')).toEqual(['Svelte']);
-    expect(findUnsupportedStacks('Mobile', 'iOS, SwiftUI')).toEqual(['iOS']);
+const settings: StackFilterSettings = {
+  enabled: true,
+  skills: ['React', 'Next.js', 'HTML', 'CSS'],
+  requiredTechnologies: ['React', 'Next.js'],
+  undesirableTechnologies: ['Shopify', 'Angular', 'Vue.js'],
+};
+
+function evaluate(title: string, description: string, update: Partial<StackFilterSettings> = {}) {
+  return evaluateStackFilter(title, description, { ...settings, ...update });
+}
+
+describe('stack filter', () => {
+  it('rejects Shopify without React/Next.js', () => {
+    const result = evaluate('Shopify Developer', 'Liquid themes');
+    expect(result.rejected).toBe(true);
+    expect(result.matchedUndesirable).toEqual(['Shopify']);
+    expect(result.reason).toContain('Shopify');
   });
 
-  it('detects Laravel, Shopify, Java, Go, Python, .NET and PHP without React', () => {
-    expect(findUnsupportedStacks('Developer', 'Laravel + PHP')).toEqual(
-      ['Laravel', 'Python', 'PHP'].filter((item) => item !== 'Python'),
-    );
-    expect(findUnsupportedStacks('Java Developer', 'Spring')).toEqual(['Java']);
-    expect(findUnsupportedStacks('Backend', 'Golang services')).toEqual(['Go']);
-    expect(findUnsupportedStacks('Backend', 'Python and Django')).toEqual(['Python']);
-    expect(findUnsupportedStacks('.NET Developer', 'ASP.NET Core')).toEqual(['.NET']);
-    expect(findUnsupportedStacks('Shopify Developer', 'Liquid themes')).toEqual(['Shopify']);
-    expect(findUnsupportedStacks('Backend', 'PHP 8')).toEqual(['PHP']);
+  it('passes Shopify with React', () => {
+    expect(evaluate('Shopify Developer', 'React storefront').rejected).toBe(false);
   });
 
-  it('does not flag a stack when React is present', () => {
-    expect(findUnsupportedStacks('Frontend', 'React + Angular migration')).toEqual([]);
-    expect(hasReactStack('React Native', 'iOS and Android')).toBe(true);
+  it('rejects Angular without React/Next.js', () => {
+    const result = evaluate('Angular Developer', 'TypeScript and RxJS');
+    expect(result.rejected).toBe(true);
+    expect(result.matchedUndesirable).toEqual(['Angular']);
   });
 
-  it('builds a human-readable reason', () => {
-    expect(unsupportedStackReason('Vue Developer', '')).toContain('Vue.js');
-    expect(unsupportedStackReason('React Developer', 'Angular legacy')).toBeNull();
+  it('passes Angular with Next.js', () => {
+    expect(evaluate('Frontend Developer', 'Angular legacy + Next.js').rejected).toBe(false);
+  });
+
+  it('passes HTML/CSS without React/Next.js', () => {
+    expect(evaluate('Верстальник', 'HTML, CSS, responsive layouts').rejected).toBe(false);
+  });
+
+  it('passes React without Shopify/Angular/Vue.js', () => {
+    expect(evaluate('Senior React Developer', 'React, TypeScript, Redux').rejected).toBe(false);
+  });
+
+  it('does not apply the rule when the filter is disabled', () => {
+    expect(evaluate('Shopify Developer', 'Liquid themes', { enabled: false }).rejected).toBe(false);
+  });
+
+  it('rejects when there are no required technologies configured', () => {
+    const result = evaluate('Shopify Developer', 'Liquid themes', {
+      requiredTechnologies: [],
+    });
+    expect(result.rejected).toBe(true);
+    expect(result.reason).toContain('обязательных технологий');
+  });
+
+  it('matches technologies case-insensitively and through aliases', () => {
+    expect(matchTechnologies(['Next.js'], 'Stack: NEXTJS')).toEqual(['Next.js']);
+    expect(matchTechnologies(['Vue.js'], 'Vue 3 project')).toEqual(['Vue.js']);
+    expect(matchTechnologies(['React'], 'React Native app')).toEqual(['React']);
   });
 });
