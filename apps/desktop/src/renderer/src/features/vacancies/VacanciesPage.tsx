@@ -301,10 +301,10 @@ export function VacanciesPage(): ReactElement {
 
       try {
         const [rejected, unavailable, applied, complex] = await Promise.all([
-          unwrap(window.api.vacancies.list({ hiddenGroup: 'rejected', limit: 100, offset: 0 })),
-          unwrap(window.api.vacancies.list({ hiddenGroup: 'unavailable', limit: 100, offset: 0 })),
-          unwrap(window.api.vacancies.list({ hiddenGroup: 'applied', limit: 100, offset: 0 })),
-          unwrap(window.api.vacancies.list({ hiddenGroup: 'complex', limit: 100, offset: 0 })),
+          unwrap(window.api.vacancies.list({ hiddenGroup: 'rejected', limit: 5000, offset: 0 })),
+          unwrap(window.api.vacancies.list({ hiddenGroup: 'unavailable', limit: 5000, offset: 0 })),
+          unwrap(window.api.vacancies.list({ hiddenGroup: 'applied', limit: 5000, offset: 0 })),
+          unwrap(window.api.vacancies.list({ hiddenGroup: 'complex', limit: 5000, offset: 0 })),
         ]);
         setRejectedItems(rejected.items);
         setUnavailableItems(unavailable.items);
