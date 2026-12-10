@@ -46,6 +46,10 @@ function statusLabel(status: string): string {
   return status;
 }
 
+function adapterLabelForKey(key: string | null | undefined): string | null {
+  return key ? t(`sources.adapter.${key}` as MessageKey) : null;
+}
+
 function rowStatus(item: { status: string; applicationAvailable: boolean | null }): {
   label: string;
   tone: 'neutral' | 'success' | 'warning' | 'danger';
@@ -392,11 +396,18 @@ export function VacanciesPage(): ReactElement {
 
   // Навигация по тому списку, из которого открыта вакансия: основной список
   // или один из скрытых аккордеонов. Модалка при этом не закрывается.
-  const navigationList = selected
-    ? ([items, appliedItems, unavailableItems, rejectedItems].find((list) =>
-        list.some((item) => item.id === selected.id),
-      ) ?? [])
-    : [];
+  const navigationGroups = [
+    { label: t('vacancies.mainList'), list: items },
+    { label: t('vacancies.complexTitle'), list: complexItems },
+    { label: t('vacancies.appliedTitle'), list: appliedItems },
+    { label: t('vacancies.unavailableTitle'), list: unavailableItems },
+    { label: t('vacancies.rejectedTitle'), list: rejectedItems },
+  ];
+  const navigationGroup = selected
+    ? navigationGroups.find((group) => group.list.some((item) => item.id === selected.id))
+    : undefined;
+  const navigationList = navigationGroup?.list ?? [];
+  const selectedListLabel = navigationGroup?.label ?? null;
   const selectedIndex = selected ? navigationList.findIndex((item) => item.id === selected.id) : -1;
   const navigateSelected = (offset: number): void => {
     if (selectedIndex < 0) return;
@@ -406,9 +417,16 @@ export function VacanciesPage(): ReactElement {
   const selectedCanExclude = selected
     ? ['DISCOVERED', 'MATCH', 'REVIEW'].includes(selected.status)
     : false;
-  const batchAdapterLabel = batchStatus?.currentJobAdapterKey
-    ? t(`sources.adapter.${batchStatus.currentJobAdapterKey}` as MessageKey)
-    : (batchStatus?.currentJobSourceName ?? null);
+  const batchAdapterLabel =
+    adapterLabelForKey(batchStatus?.currentJobAdapterKey) ??
+    batchStatus?.currentJobSourceName ??
+    null;
+  const evalAdapterLabel =
+    adapterLabelForKey(evalRun?.currentJobAdapterKey) ?? evalRun?.currentJobSourceName ?? null;
+  const availabilityAdapterLabel =
+    adapterLabelForKey(availability?.currentJobAdapterKey) ??
+    availability?.currentJobSourceName ??
+    null;
 
   useEffect(() => {
     let active = true;
@@ -1003,6 +1021,9 @@ export function VacanciesPage(): ReactElement {
         <section className="panel panel--closable" aria-label={t('evaluation.progress')}>
           <div className="toolbar">
             <div className="panel-heading">
+              {evalRun.running ? (
+                <span className="spinner spinner--small" aria-hidden="true" />
+              ) : null}
               <h2 className="panel__title" style={{ marginBottom: 0 }}>
                 {t('evaluation.progress')}
               </h2>
@@ -1025,8 +1046,26 @@ export function VacanciesPage(): ReactElement {
 
           {evalRun.currentJobTitle ? (
             <p className="muted-small" style={{ marginTop: 6 }}>
-              {t('evaluation.current')}: {evalRun.currentJobTitle}
+              {t('evaluation.current')}:{' '}
+              {evalAdapterLabel
+                ? `${evalAdapterLabel} — ${evalRun.currentJobTitle}`
+                : evalRun.currentJobTitle}
             </p>
+          ) : null}
+          {evalRun.running ? (
+            <div
+              className="scan-progress__bar scan-progress__bar--running"
+              style={{ marginTop: 8 }}
+              aria-hidden="true"
+            >
+              <span
+                style={{
+                  width: `${
+                    evalRun.total > 0 ? Math.round((evalRun.processed / evalRun.total) * 100) : 0
+                  }%`,
+                }}
+              />
+            </div>
           ) : null}
 
           <div className="inline-actions" style={{ marginTop: 8 }}>
@@ -1128,6 +1167,9 @@ export function VacanciesPage(): ReactElement {
         <section className="panel panel--closable" aria-label={t('availability.progress')}>
           <div className="toolbar">
             <div className="panel-heading">
+              {availability.running ? (
+                <span className="spinner spinner--small" aria-hidden="true" />
+              ) : null}
               <h2 className="panel__title" style={{ marginBottom: 0 }}>
                 {t('availability.progress')}
               </h2>
@@ -1161,8 +1203,28 @@ export function VacanciesPage(): ReactElement {
 
           {availability.currentJobTitle ? (
             <p className="muted-small" style={{ marginTop: 6 }}>
-              {t('evaluation.current')}: {availability.currentJobTitle}
+              {t('evaluation.current')}:{' '}
+              {availabilityAdapterLabel
+                ? `${availabilityAdapterLabel} — ${availability.currentJobTitle}`
+                : availability.currentJobTitle}
             </p>
+          ) : null}
+          {availability.running ? (
+            <div
+              className="scan-progress__bar scan-progress__bar--running"
+              style={{ marginTop: 8 }}
+              aria-hidden="true"
+            >
+              <span
+                style={{
+                  width: `${
+                    availability.total > 0
+                      ? Math.round((availability.processed / availability.total) * 100)
+                      : 0
+                  }%`,
+                }}
+              />
+            </div>
           ) : null}
 
           {!availability.running && availability.finishedAt ? (
@@ -1346,6 +1408,7 @@ export function VacanciesPage(): ReactElement {
           title={t('vacancies.detailTitle')}
           onClose={() => setSelected(null)}
           size="wide"
+          headerMeta={selectedListLabel}
           headerActions={
             selectedIndex >= 0 ? (
               <>

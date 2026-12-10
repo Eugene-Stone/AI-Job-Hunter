@@ -393,6 +393,8 @@ function idleRunStatus(): EvaluationRunStatus {
     totalTokens: 0,
     currentJobId: null,
     currentJobTitle: null,
+    currentJobSourceName: null,
+    currentJobAdapterKey: null,
     startedAt: null,
     finishedAt: null,
     lastError: null,
@@ -449,14 +451,24 @@ export async function startEvaluationRun(limit?: number): Promise<EvaluationRunS
     startedAt: new Date().toISOString(),
   };
 
-  const jobs = pending.map((job) => ({ id: job.id, title: job.title }));
+  const jobs = pending.map((job) => ({
+    id: job.id,
+    title: job.title,
+    sourceName: job.sourceName,
+    adapterKey: job.adapterKey,
+  }));
   void runEvaluationQueue(jobs, evaluationController.signal, requestDelayMs);
 
   return getEvaluationRunStatus();
 }
 
 async function runEvaluationQueue(
-  jobs: Array<{ id: string; title: string }>,
+  jobs: Array<{
+    id: string;
+    title: string;
+    sourceName: string | null;
+    adapterKey: string | null;
+  }>,
   signal: AbortSignal,
   requestDelayMs: number,
 ): Promise<void> {
@@ -465,6 +477,8 @@ async function runEvaluationQueue(
 
     evaluationStatus.currentJobId = job.id;
     evaluationStatus.currentJobTitle = job.title;
+    evaluationStatus.currentJobSourceName = job.sourceName;
+    evaluationStatus.currentJobAdapterKey = job.adapterKey;
     evaluationStatus.processed += 1;
 
     try {
@@ -497,6 +511,8 @@ async function runEvaluationQueue(
   evaluationStatus.running = false;
   evaluationStatus.currentJobId = null;
   evaluationStatus.currentJobTitle = null;
+  evaluationStatus.currentJobSourceName = null;
+  evaluationStatus.currentJobAdapterKey = null;
   evaluationStatus.finishedAt = new Date().toISOString();
 }
 

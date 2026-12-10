@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import type { AppDb } from '../client';
-import { jobEvaluations, jobs } from '../schema';
+import { jobEvaluations, jobs, sources } from '../schema';
 
 export type JobEvaluationRecord = typeof jobEvaluations.$inferSelect;
-type PendingJobRecord = typeof jobs.$inferSelect;
+type PendingJobRecord = typeof jobs.$inferSelect & {
+  sourceName: string | null;
+  adapterKey: string | null;
+};
 
 export interface SaveEvaluationInput {
   jobId: string;
@@ -70,12 +73,19 @@ export async function listJobsForEvaluation(
   statuses: string[],
   limit: number,
 ): Promise<PendingJobRecord[]> {
-  return db
-    .select()
+  const rows = await db
+    .select({ job: jobs, sourceName: sources.name, adapterKey: sources.adapterKey })
     .from(jobs)
+    .leftJoin(sources, eq(jobs.sourceId, sources.id))
     .where(inArray(jobs.status, statuses))
     .orderBy(asc(jobs.discoveredAt))
     .limit(limit);
+
+  return rows.map((row) => ({
+    ...row.job,
+    sourceName: row.sourceName,
+    adapterKey: row.adapterKey,
+  }));
 }
 
 /**

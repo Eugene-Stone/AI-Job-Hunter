@@ -28,6 +28,8 @@ function idleStatus(): AvailabilityStatus {
     alreadyApplied: 0,
     failed: 0,
     currentJobTitle: null,
+    currentJobSourceName: null,
+    currentJobAdapterKey: null,
     startedAt: null,
     finishedAt: null,
     lastError: null,
@@ -154,7 +156,13 @@ export async function startAvailabilityCheck(
   };
 
   void runChecks(
-    jobs.map((job) => ({ id: job.id, title: job.title, url: job.canonicalUrl })),
+    jobs.map((job) => ({
+      id: job.id,
+      title: job.title,
+      url: job.canonicalUrl,
+      sourceName: job.sourceName,
+      adapterKey: job.adapterKey,
+    })),
     controller.signal,
     wasRunning,
   );
@@ -163,7 +171,13 @@ export async function startAvailabilityCheck(
 }
 
 async function runChecks(
-  jobs: Array<{ id: string; title: string; url: string }>,
+  jobs: Array<{
+    id: string;
+    title: string;
+    url: string;
+    sourceName: string | null;
+    adapterKey: string | null;
+  }>,
   signal: AbortSignal,
   wasRunning: boolean,
 ): Promise<void> {
@@ -171,6 +185,8 @@ async function runChecks(
     if (signal.aborted) break;
 
     status.currentJobTitle = job.title;
+    status.currentJobSourceName = job.sourceName;
+    status.currentJobAdapterKey = job.adapterKey;
     status.processed += 1;
 
     try {
@@ -201,6 +217,8 @@ async function runChecks(
   controller = null;
   status.running = false;
   status.currentJobTitle = null;
+  status.currentJobSourceName = null;
+  status.currentJobAdapterKey = null;
   status.finishedAt = new Date().toISOString();
 
   // Если браузер запускали только для проверки (headless) — закрываем его,

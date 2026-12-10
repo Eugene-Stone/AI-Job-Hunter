@@ -212,6 +212,7 @@ export const ru = {
   'vacancies.formBadgeUnsupported': 'Форма: недоступна',
   'vacancies.formBadgeUnknown': 'Форма: не проверена',
   'vacancies.appliedTitle': 'Уже откликались',
+  'vacancies.mainList': 'Основной список',
   'vacancies.complexTitle': 'Сложные формы',
   'vacancies.complexHint':
     'Эти вакансии требуют ручного заполнения формы. Автоматическая отправка для них недоступна.',

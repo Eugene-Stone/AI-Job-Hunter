@@ -388,23 +388,35 @@ export async function markJobAppliedExternally(db: AppDb, id: string): Promise<v
     .where(eq(jobs.id, id));
 }
 
+export type AvailabilityCheckJob = JobRecord & {
+  sourceName: string | null;
+  adapterKey: string | null;
+};
+
 export async function listJobsForAvailabilityCheck(
   db: AppDb,
   limit: number,
   options: { includeChecked?: boolean } = {},
-): Promise<Array<typeof jobs.$inferSelect>> {
+): Promise<AvailabilityCheckJob[]> {
   const conditions = [inArray(jobs.status, ['DISCOVERED', 'MATCH', 'REVIEW'])];
 
   if (!options.includeChecked) {
     conditions.push(isNull(jobs.applicationAvailable));
   }
 
-  return db
-    .select()
+  const rows = await db
+    .select({ job: jobs, sourceName: sources.name, adapterKey: sources.adapterKey })
     .from(jobs)
+    .leftJoin(sources, eq(jobs.sourceId, sources.id))
     .where(and(...conditions))
     .orderBy(asc(jobs.discoveredAt))
     .limit(limit);
+
+  return rows.map((row) => ({
+    ...row.job,
+    sourceName: row.sourceName,
+    adapterKey: row.adapterKey,
+  }));
 }
 
 /** Внешняя проверка показала, что вакансия недоступна (регион, язык, зарплата). */

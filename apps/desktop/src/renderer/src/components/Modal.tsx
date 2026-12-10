@@ -8,6 +8,7 @@ interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   headerActions?: ReactNode;
+  headerMeta?: ReactNode;
   size?: 'default' | 'wide';
 }
 
@@ -17,6 +18,7 @@ export function Modal({
   children,
   footer,
   headerActions,
+  headerMeta,
   size = 'default',
 }: ModalProps): ReactElement {
   const [closing, setClosing] = useState(false);
@@ -59,7 +61,10 @@ export function Modal({
         onMouseDown={(event) => event.stopPropagation()}
       >
         <header className="modal__header">
-          <h2 className="modal__title">{title}</h2>
+          <div className="modal__heading">
+            <h2 className="modal__title">{title}</h2>
+            {headerMeta ? <span className="modal__header-context">{headerMeta}</span> : null}
+          </div>
           <div className="modal__header-actions">
             {headerActions}
             <button
