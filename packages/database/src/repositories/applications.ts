@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, count, desc, eq, gte } from 'drizzle-orm';
 import type { AppDb } from '../client';
-import { applications, jobs } from '../schema';
+import { applications, jobs, sources } from '../schema';
 
 export type ApplicationRecord = typeof applications.$inferSelect;
 
@@ -78,6 +78,7 @@ export async function saveApplication(
 export interface ApplicationListItem extends ApplicationRecord {
   jobTitle: string;
   jobCompany: string | null;
+  jobSourceName: string | null;
   jobUrl: string;
   jobStatus: string;
 }
@@ -101,11 +102,13 @@ export async function listApplications(db: AppDb): Promise<ApplicationListItem[]
       updatedAt: applications.updatedAt,
       jobTitle: jobs.title,
       jobCompany: jobs.company,
+      jobSourceName: sources.name,
       jobUrl: jobs.canonicalUrl,
       jobStatus: jobs.status,
     })
     .from(applications)
     .innerJoin(jobs, eq(applications.jobId, jobs.id))
+    .leftJoin(sources, eq(jobs.sourceId, sources.id))
     .orderBy(desc(applications.updatedAt));
 }
 

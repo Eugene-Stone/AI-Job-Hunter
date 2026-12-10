@@ -92,7 +92,9 @@ export function ApplicationsPage(): ReactElement {
               <div className="application-row__main">
                 <span className="application-row__title">{item.jobTitle}</span>
                 <span className="application-row__meta">
-                  {item.jobCompany ?? t('vacancies.companyMissing')}
+                  {[item.jobSourceName, item.jobCompany ?? t('vacancies.companyMissing')]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
                 {item.errorMessage ? (
                   <span className="application-row__error">{item.errorMessage}</span>

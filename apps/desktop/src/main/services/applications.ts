@@ -579,6 +579,7 @@ export async function getApplicationHistory(): Promise<
     jobId: string;
     jobTitle: string;
     jobCompany: string | null;
+    jobSourceName: string | null;
     jobUrl: string;
     jobStatus: string;
     status: string;
@@ -594,6 +595,7 @@ export async function getApplicationHistory(): Promise<
     jobId: row.jobId,
     jobTitle: row.jobTitle,
     jobCompany: row.jobCompany,
+    jobSourceName: row.jobSourceName,
     jobUrl: row.jobUrl,
     jobStatus: row.jobStatus,
     status: row.status,

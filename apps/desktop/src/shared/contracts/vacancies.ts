@@ -202,6 +202,7 @@ export const applicationListItemSchema = z.object({
   jobId: z.string(),
   jobTitle: z.string(),
   jobCompany: z.string().nullable(),
+  jobSourceName: z.string().nullable(),
   jobUrl: z.string(),
   jobStatus: z.string(),
   status: z.string(),
