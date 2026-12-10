@@ -1042,7 +1042,16 @@ export function VacanciesPage(): ReactElement {
                 {t('applications.batchProcessed')}: {batchStatus.processed} / {batchStatus.total}
               </span>
             </div>
-            {!batchStatus.running ? (
+            {batchStatus.running ? (
+              <button
+                type="button"
+                className="button button--small button--danger"
+                onClick={() => void stopBatch()}
+                disabled={batchBusy}
+              >
+                {batchBusy ? t('applications.batchStopping') : t('applications.batchStop')}
+              </button>
+            ) : (
               <button
                 type="button"
                 className="icon-button panel__close"
@@ -1052,7 +1061,7 @@ export function VacanciesPage(): ReactElement {
               >
                 ×
               </button>
-            ) : null}
+            )}
           </div>
           {batchStatus.currentJobTitle ? (
             <p className="muted-small" style={{ marginTop: 6 }}>

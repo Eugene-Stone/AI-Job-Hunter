@@ -373,6 +373,7 @@ export const ru = {
   'applications.subtitle': 'История отправленных откликов и их статусы',
   'applications.batchStart': 'Отправить отклики',
   'applications.batchStop': 'Остановить отправку',
+  'applications.batchStopping': 'Остановка…',
   'applications.batchHint':
     'Реальная пакетная отправка. Останавливается при первом неподтверждённом результате.',
   'applications.batchNeedSetting': 'Включите реальную отправку в Настройках → Лимиты откликов.',
