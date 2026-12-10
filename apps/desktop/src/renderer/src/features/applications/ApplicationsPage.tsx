@@ -69,6 +69,7 @@ export function ApplicationsPage(): ReactElement {
       <PageHeader title={t('applications.title')} subtitle={t('applications.subtitle')} />
 
       <div className="inline-actions">
+        <Badge tone="neutral">{`${t('applications.total')}: ${items.length}`}</Badge>
         <button
           type="button"
           className="button button--small"

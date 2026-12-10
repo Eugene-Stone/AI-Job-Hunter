@@ -152,6 +152,7 @@ export const ru = {
   'vacancies.allStatuses': 'Все статусы',
   'vacancies.allSources': 'Все источники',
   'vacancies.refresh': 'Обновить список',
+  'applications.total': 'Всего откликов',
   'vacancies.openOriginal': 'Открыть оригинал',
   'vacancies.description': 'Описание',
   'vacancies.discovered': 'Найдена',
