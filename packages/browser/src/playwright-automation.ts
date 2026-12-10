@@ -20,6 +20,9 @@ export function createPlaywrightAutomation(requirePage: () => Page): BrowserAuto
     isChecked: async (selector: string): Promise<boolean> => {
       return page().isChecked(selector);
     },
+    exists: async (selector: string): Promise<boolean> => {
+      return Boolean(await page().$(selector));
+    },
     click: async (selector: string): Promise<void> => {
       await page().click(selector);
     },
@@ -34,6 +37,16 @@ export function createPlaywrightAutomation(requirePage: () => Page): BrowserAuto
       files: string | string[] | BrowserFilePayload | BrowserFilePayload[],
     ): Promise<void> => {
       await page().setInputFiles(selector, files);
+    },
+    chooseFile: async (
+      triggerSelector: string,
+      files: string | string[] | BrowserFilePayload | BrowserFilePayload[],
+    ): Promise<void> => {
+      const [chooser] = await Promise.all([
+        page().waitForEvent('filechooser'),
+        page().click(triggerSelector),
+      ]);
+      await chooser.setFiles(files);
     },
     getSelectOptions: async (selector: string): Promise<BrowserSelectOption[]> => {
       return page().$$eval(`${selector} option`, (options) =>

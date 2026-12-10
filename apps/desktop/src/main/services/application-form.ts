@@ -218,20 +218,40 @@ export async function fillWorkUaApplicationFormWithAutomation(
 
   await automation.click('[role="tab"]:has-text("Завантажити резюме")');
 
-  if (await automation.isVisible('button:has-text("Вибрати інший файл")')) {
-    await automation.click('button:has-text("Вибрати інший файл")');
-  }
-
   if (cvFile) {
     let attached = false;
-    for (let attempt = 0; attempt < 10 && !attached; attempt += 1) {
+
+    // Если input уже есть в DOM — прикрепляем напрямую, без системного окна.
+    const fileSelector = 'input[type="file"][accept*=".pdf"]';
+    if (await automation.exists(fileSelector)) {
       try {
-        await automation.setInputFiles('input[type="file"][accept*=".pdf"]', cvFile);
+        await automation.setInputFiles(fileSelector, cvFile);
         attached = true;
       } catch {
-        await new Promise((resolve) => setTimeout(resolve, 200));
+        // Ниже попробуем кнопку выбора файла.
       }
     }
+
+    // Work.ua создаёт input только после кнопки «Вибрати інший файл».
+    // Кликаем через chooseFile, иначе остаётся висеть нативное окно выбора.
+    if (!attached) {
+      const triggers = [
+        'button:has-text("Вибрати інший файл")',
+        'button:has-text("Вибрати файл")',
+        'button:has-text("Завантажити файл")',
+      ];
+      for (const trigger of triggers) {
+        if (!(await automation.isVisible(trigger))) continue;
+        try {
+          await automation.chooseFile(trigger, cvFile);
+          attached = true;
+        } catch {
+          // Пробуем следующую кнопку.
+        }
+        if (attached) break;
+      }
+    }
+
     if (attached) {
       filled.push('Резюме (файл)');
     } else {

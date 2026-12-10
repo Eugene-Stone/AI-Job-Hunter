@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyCandidateProfile } from '@ai-job-hunter/domain';
-import type { BrowserAutomation, BrowserSelectOption } from '@ai-job-hunter/browser';
+import type {
+  BrowserAutomation,
+  BrowserFilePayload,
+  BrowserSelectOption,
+} from '@ai-job-hunter/browser';
 import {
   fillApplicationFormWithAutomation,
   fillDouApplicationFormWithAutomation,
@@ -34,6 +38,11 @@ class FakeAutomation implements BrowserAutomation {
     return this.checkboxChecked;
   }
 
+  async exists(selector: string): Promise<boolean> {
+    if (selector.startsWith('input[type="file"]')) return true;
+    return this.visible.has(selector);
+  }
+
   async click(selector: string): Promise<void> {
     this.calls.push(`click:${selector}`);
     if (selector.includes('Змінити для цієї вакансії')) {
@@ -54,6 +63,13 @@ class FakeAutomation implements BrowserAutomation {
 
   async setInputFiles(selector: string, paths: string | string[]): Promise<void> {
     this.calls.push(`files:${selector}=${String(paths)}`);
+  }
+
+  async chooseFile(
+    selector: string,
+    files: string | string[] | BrowserFilePayload | BrowserFilePayload[],
+  ): Promise<void> {
+    this.calls.push(`choose:${selector}=${String(files)}`);
   }
 
   async press(selector: string, key: string): Promise<void> {

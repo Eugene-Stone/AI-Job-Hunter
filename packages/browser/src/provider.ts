@@ -38,10 +38,21 @@ export interface BrowserAutomation {
   waitFor(selector: string, timeoutMs?: number): Promise<void>;
   isVisible(selector: string): Promise<boolean>;
   isChecked(selector: string): Promise<boolean>;
+  /** Проверяет наличие элемента в DOM без ожидания и без требования видимости. */
+  exists(selector: string): Promise<boolean>;
   click(selector: string): Promise<void>;
   fill(selector: string, value: string): Promise<void>;
   setInputFiles(
     selector: string,
+    files: string | string[] | BrowserFilePayload | BrowserFilePayload[],
+  ): Promise<void>;
+  /**
+   * Клик по кнопке, которая открывает системный выбор файла, с перехватом
+   * file chooser. Нужно для сайтов, где скрытый input создаётся только после
+   * нажатия кнопки, а обычный клик оставляет нативное окно висеть.
+   */
+  chooseFile(
+    triggerSelector: string,
     files: string | string[] | BrowserFilePayload | BrowserFilePayload[],
   ): Promise<void>;
   press(selector: string, key: string): Promise<void>;
