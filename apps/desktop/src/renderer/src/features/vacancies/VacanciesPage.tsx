@@ -1042,6 +1042,9 @@ export function VacanciesPage(): ReactElement {
         <section className="panel panel--closable" aria-label={t('applications.batchProgress')}>
           <div className="toolbar">
             <div className="panel-heading">
+              {batchStatus.running ? (
+                <span className="spinner spinner--small" aria-hidden="true" />
+              ) : null}
               <h2 className="panel__title" style={{ marginBottom: 0 }}>
                 {t('applications.batchProgress')}
               </h2>
@@ -1074,6 +1077,23 @@ export function VacanciesPage(): ReactElement {
             <p className="muted-small" style={{ marginTop: 6 }}>
               {t('applications.batchCurrent')}: {batchStatus.currentJobTitle}
             </p>
+          ) : null}
+          {batchStatus.running ? (
+            <div
+              className="scan-progress__bar scan-progress__bar--running"
+              style={{ marginTop: 8 }}
+              aria-hidden="true"
+            >
+              <span
+                style={{
+                  width: `${
+                    batchStatus.total > 0
+                      ? Math.round((batchStatus.processed / batchStatus.total) * 100)
+                      : 0
+                  }%`,
+                }}
+              />
+            </div>
           ) : null}
           <div className="inline-actions" style={{ marginTop: 8 }}>
             <Badge tone="success">
