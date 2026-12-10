@@ -23,6 +23,8 @@ function idleStatus(): ApplicationBatchStatus {
     failed: 0,
     skipped: 0,
     currentJobTitle: null,
+    currentJobSourceName: null,
+    currentJobAdapterKey: null,
     startedAt: null,
     finishedAt: null,
     lastError: null,
@@ -41,7 +43,9 @@ export function resetApplicationBatchStatus(): void {
   status = idleStatus();
 }
 
-async function buildCandidates(): Promise<Array<{ id: string; title: string }>> {
+async function buildCandidates(): Promise<
+  Array<{ id: string; title: string; sourceName: string | null; adapterKey: string | null }>
+> {
   const db = getDatabase().db;
   const jobs = await listJobsForApplicationBatch(db, 500);
   const applications = await listApplications(db);
@@ -56,7 +60,12 @@ async function buildCandidates(): Promise<Array<{ id: string; title: string }>> 
         isRoleRelevant(job.title, job.description ?? '') &&
         parseForm(job.formAnalysisJson ?? '')?.classification === 'SIMPLE',
     )
-    .map((job) => ({ id: job.id, title: job.title }));
+    .map((job) => ({
+      id: job.id,
+      title: job.title,
+      sourceName: job.sourceName,
+      adapterKey: job.adapterKey,
+    }));
 }
 
 export async function startApplicationBatch(): Promise<ApplicationBatchStatus> {
@@ -120,7 +129,7 @@ export async function startApplicationBatch(): Promise<ApplicationBatchStatus> {
 }
 
 async function runBatch(
-  jobs: Array<{ id: string; title: string }>,
+  jobs: Array<{ id: string; title: string; sourceName: string | null; adapterKey: string | null }>,
   signal: AbortSignal,
   delayMs: number,
 ): Promise<void> {
@@ -128,6 +137,8 @@ async function runBatch(
     if (signal.aborted) break;
 
     status.currentJobTitle = job.title;
+    status.currentJobSourceName = job.sourceName;
+    status.currentJobAdapterKey = job.adapterKey;
     status.processed += 1;
 
     try {
@@ -160,6 +171,8 @@ async function runBatch(
   controller = null;
   status.running = false;
   status.currentJobTitle = null;
+  status.currentJobSourceName = null;
+  status.currentJobAdapterKey = null;
   status.finishedAt = new Date().toISOString();
 }
 

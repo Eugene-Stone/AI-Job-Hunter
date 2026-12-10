@@ -505,13 +505,19 @@ export async function setJobFormAnalysis(
     .where(eq(jobs.id, id));
 }
 
+export type ApplicationBatchJob = JobRecord & {
+  sourceName: string | null;
+  adapterKey: string | null;
+};
+
 export async function listJobsForApplicationBatch(
   db: AppDb,
   limit: number,
-): Promise<Array<typeof jobs.$inferSelect>> {
-  return db
-    .select()
+): Promise<ApplicationBatchJob[]> {
+  const rows = await db
+    .select({ job: jobs, sourceName: sources.name, adapterKey: sources.adapterKey })
     .from(jobs)
+    .leftJoin(sources, eq(jobs.sourceId, sources.id))
     .where(
       and(
         inArray(jobs.status, ['DISCOVERED', 'MATCH', 'REVIEW']),
@@ -520,4 +526,10 @@ export async function listJobsForApplicationBatch(
     )
     .orderBy(asc(jobs.discoveredAt))
     .limit(limit);
+
+  return rows.map((row) => ({
+    ...row.job,
+    sourceName: row.sourceName,
+    adapterKey: row.adapterKey,
+  }));
 }

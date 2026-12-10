@@ -1076,6 +1076,11 @@ export function VacanciesPage(): ReactElement {
           {batchStatus.currentJobTitle ? (
             <p className="muted-small" style={{ marginTop: 6 }}>
               {t('applications.batchCurrent')}: {batchStatus.currentJobTitle}
+              {batchStatus.currentJobSourceName
+                ? ` · ${batchStatus.currentJobSourceName}`
+                : batchStatus.currentJobAdapterKey
+                  ? ` · ${t(`sources.adapter.${batchStatus.currentJobAdapterKey}` as MessageKey)}`
+                  : ''}
             </p>
           ) : null}
           {batchStatus.running ? (

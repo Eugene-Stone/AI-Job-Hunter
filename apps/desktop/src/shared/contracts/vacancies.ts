@@ -225,6 +225,8 @@ export const applicationBatchStatusSchema = z.object({
   failed: z.number().int().nonnegative(),
   skipped: z.number().int().nonnegative(),
   currentJobTitle: z.string().nullable(),
+  currentJobSourceName: z.string().nullable(),
+  currentJobAdapterKey: z.string().nullable(),
   startedAt: z.string().nullable(),
   finishedAt: z.string().nullable(),
   lastError: z.string().nullable(),
