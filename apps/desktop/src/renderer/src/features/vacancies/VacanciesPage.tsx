@@ -220,6 +220,7 @@ export function VacanciesPage(): ReactElement {
   const [batchStatus, setBatchStatus] = useState<ApplicationBatchStatus | null>(null);
   const [batchBusy, setBatchBusy] = useState(false);
   const previousBatchRunning = useRef(false);
+  const batchSignature = useRef('');
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
   const previousEvalRunning = useRef(false);
@@ -500,6 +501,7 @@ export function VacanciesPage(): ReactElement {
 
   useEffect(() => {
     let active = true;
+    let reloadInFlight = false;
 
     const tick = async (): Promise<void> => {
       try {
@@ -508,9 +510,29 @@ export function VacanciesPage(): ReactElement {
         setBatchStatus(result.data);
         if (result.data.running) setHideBatchPanel(false);
 
-        if (previousBatchRunning.current && !result.data.running) {
-          await reload();
+        // Перестраиваем списки по мере отправки: вакансия должна перейти
+        // в «Уже откликались» сразу после подтверждения, а не в конце пачки.
+        const signature = [
+          result.data.processed,
+          result.data.submitted,
+          result.data.unconfirmed,
+          result.data.failed,
+          result.data.skipped,
+        ].join(':');
+        const finished = previousBatchRunning.current && !result.data.running;
+
+        if ((result.data.running && signature !== batchSignature.current) || finished) {
+          batchSignature.current = result.data.running ? signature : '';
+          if (!reloadInFlight) {
+            reloadInFlight = true;
+            try {
+              await reload();
+            } finally {
+              reloadInFlight = false;
+            }
+          }
         }
+
         previousBatchRunning.current = result.data.running;
       } catch {
         // Фоновый опрос не должен ломать страницу.
