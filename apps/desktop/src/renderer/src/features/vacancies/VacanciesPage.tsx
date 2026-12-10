@@ -1309,7 +1309,7 @@ export function VacanciesPage(): ReactElement {
                   <VacancyRow
                     key={item.id}
                     item={item}
-                    index={items.length + index + 1}
+                    index={index + 1}
                     onOpen={(id) => void openDetail(id)}
                     onExclude={(rowId) => void excludeItem(rowId)}
                   />
@@ -1332,7 +1332,7 @@ export function VacanciesPage(): ReactElement {
                     <VacancyRow
                       key={item.id}
                       item={item}
-                      index={items.length + complexItems.length + index + 1}
+                      index={index + 1}
                       onOpen={(id) => void openDetail(id)}
                       onExclude={(rowId) => void excludeItem(rowId)}
                     />
@@ -1358,7 +1358,7 @@ export function VacanciesPage(): ReactElement {
                     <VacancyRow
                       key={item.id}
                       item={item}
-                      index={items.length + complexItems.length + appliedItems.length + index + 1}
+                      index={index + 1}
                       onOpen={(id) => void openDetail(id)}
                       onExclude={(rowId) => void excludeItem(rowId)}
                     />
@@ -1384,14 +1384,7 @@ export function VacanciesPage(): ReactElement {
                     <VacancyRow
                       key={item.id}
                       item={item}
-                      index={
-                        items.length +
-                        complexItems.length +
-                        appliedItems.length +
-                        unavailableItems.length +
-                        index +
-                        1
-                      }
+                      index={index + 1}
                       onOpen={(id) => void openDetail(id)}
                       onExclude={(rowId) => void excludeItem(rowId)}
                     />
