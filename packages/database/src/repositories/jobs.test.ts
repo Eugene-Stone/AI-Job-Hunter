@@ -57,8 +57,8 @@ afterEach(() => {
     recursive: true,
     force: true,
     // Windows не всегда освобождает файл SQLite сразу после close().
-    maxRetries: 10,
-    retryDelay: 100,
+    maxRetries: 20,
+    retryDelay: 250,
   });
 });
 
