@@ -63,10 +63,12 @@ function rowStatus(item: { status: string; applicationAvailable: boolean | null 
 
 function VacancyRow({
   item,
+  index,
   onOpen,
   onExclude,
 }: {
   item: JobListItem;
+  index: number;
   onOpen: (id: string) => void;
   onExclude: (id: string) => void;
 }): ReactElement {
@@ -87,6 +89,9 @@ function VacancyRow({
         }
       }}
     >
+      <span className="vacancy-row__index" aria-hidden="true">
+        {index}
+      </span>
       <span className="vacancy-row__main">
         <span className="vacancy-row__title">{item.title}</span>
         <span className="vacancy-row__meta">
@@ -1121,10 +1126,11 @@ export function VacanciesPage(): ReactElement {
         />
       ) : (
         <div className="vacancy-list">
-          {items.map((item) => (
+          {items.map((item, index) => (
             <VacancyRow
               key={item.id}
               item={item}
+              index={index + 1}
               onOpen={(id) => void openDetail(id)}
               onExclude={(rowId) => void excludeItem(rowId)}
             />
@@ -1144,10 +1150,11 @@ export function VacanciesPage(): ReactElement {
               </p>
               {appliedItems.length > 0 ? (
                 <div className="vacancy-list" style={{ marginTop: 8 }}>
-                  {appliedItems.map((item) => (
+                  {appliedItems.map((item, index) => (
                     <VacancyRow
                       key={item.id}
                       item={item}
+                      index={items.length + index + 1}
                       onOpen={(id) => void openDetail(id)}
                       onExclude={(rowId) => void excludeItem(rowId)}
                     />
@@ -1169,10 +1176,11 @@ export function VacanciesPage(): ReactElement {
               </p>
               {unavailableItems.length > 0 ? (
                 <div className="vacancy-list" style={{ marginTop: 8 }}>
-                  {unavailableItems.map((item) => (
+                  {unavailableItems.map((item, index) => (
                     <VacancyRow
                       key={item.id}
                       item={item}
+                      index={items.length + appliedItems.length + index + 1}
                       onOpen={(id) => void openDetail(id)}
                       onExclude={(rowId) => void excludeItem(rowId)}
                     />
@@ -1194,10 +1202,13 @@ export function VacanciesPage(): ReactElement {
               </p>
               {rejectedItems.length > 0 ? (
                 <div className="vacancy-list" style={{ marginTop: 8 }}>
-                  {rejectedItems.map((item) => (
+                  {rejectedItems.map((item, index) => (
                     <VacancyRow
                       key={item.id}
                       item={item}
+                      index={
+                        items.length + appliedItems.length + unavailableItems.length + index + 1
+                      }
                       onOpen={(id) => void openDetail(id)}
                       onExclude={(rowId) => void excludeItem(rowId)}
                     />
