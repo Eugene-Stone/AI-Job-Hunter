@@ -219,6 +219,7 @@ export function VacanciesPage(): ReactElement {
   const [maxPerRun, setMaxPerRun] = useState(0);
   const [batchStatus, setBatchStatus] = useState<ApplicationBatchStatus | null>(null);
   const [batchBusy, setBatchBusy] = useState(false);
+  const [batchStopping, setBatchStopping] = useState(false);
   const previousBatchRunning = useRef(false);
   const batchSignature = useRef('');
   const [evalBusy, setEvalBusy] = useState(false);
@@ -509,6 +510,7 @@ export function VacanciesPage(): ReactElement {
         if (!active || !result.ok) return;
         setBatchStatus(result.data);
         if (result.data.running) setHideBatchPanel(false);
+        else setBatchStopping(false);
 
         // Перестраиваем списки по мере отправки: вакансия должна перейти
         // в «Уже откликались» сразу после подтверждения, а не в конце пачки.
@@ -549,6 +551,7 @@ export function VacanciesPage(): ReactElement {
 
   const startBatch = async (): Promise<void> => {
     setHideBatchPanel(false);
+    setBatchStopping(false);
     const count = maxPerRun > 0 ? maxPerRun : 1;
     if (!window.confirm(t('applications.batchConfirm').replace('{count}', String(count)))) return;
     setBatchBusy(true);
@@ -566,9 +569,13 @@ export function VacanciesPage(): ReactElement {
 
   const stopBatch = async (): Promise<void> => {
     setBatchBusy(true);
+    // Держим «Остановка…» до тех пор, пока фоновый опрос не увидит running=false:
+    // сам IPC-вызов возвращается сразу, а текущая отправка может ещё завершаться.
+    setBatchStopping(true);
     try {
       setBatchStatus(await unwrap(window.api.applications.batchStop()));
     } catch (caught) {
+      setBatchStopping(false);
       setError(errorMessage(caught));
     } finally {
       setBatchBusy(false);
@@ -932,9 +939,9 @@ export function VacanciesPage(): ReactElement {
                 type="button"
                 className="button button--small button--danger"
                 onClick={() => void stopBatch()}
-                disabled={batchBusy}
+                disabled={batchBusy || batchStopping}
               >
-                {t('applications.batchStop')}
+                {batchStopping ? t('applications.batchStopping') : t('applications.batchStop')}
               </button>
             ) : totalAll > 0 ? (
               <button
@@ -1047,9 +1054,9 @@ export function VacanciesPage(): ReactElement {
                 type="button"
                 className="button button--small button--danger"
                 onClick={() => void stopBatch()}
-                disabled={batchBusy}
+                disabled={batchBusy || batchStopping}
               >
-                {batchBusy ? t('applications.batchStopping') : t('applications.batchStop')}
+                {batchStopping ? t('applications.batchStopping') : t('applications.batchStop')}
               </button>
             ) : (
               <button
