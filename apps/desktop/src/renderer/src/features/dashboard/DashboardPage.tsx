@@ -109,8 +109,6 @@ export function DashboardPage(): ReactElement {
     <div className="page-stack">
       <PageHeader title={t('dashboard.title')} subtitle={t('dashboard.subtitle')} />
 
-      <SafetyBanner />
-
       <section className="stats-grid" aria-label={t('dashboard.title')}>
         <StatCard
           label={t('dashboard.stat.jobs')}
@@ -136,6 +134,132 @@ export function DashboardPage(): ReactElement {
               : '—'
           }
         />
+      </section>
+
+      <section className="panel">
+        <div className="toolbar">
+          <div>
+            <h2 className="panel__title">{t('dashboard.action.scan')}</h2>
+            <p className="muted">
+              {scan?.running ? t('dashboard.scan.running') : t('dashboard.action.scanHint')}
+            </p>
+          </div>
+
+          <div className="inline-actions">
+            {scan?.running ? (
+              <button
+                type="button"
+                className="button button--danger"
+                onClick={() => void stopScan()}
+                disabled={scanBusy}
+              >
+                {t('dashboard.scan.stop')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => void startScan()}
+                disabled={scanBusy}
+              >
+                {scanBusy ? t('dashboard.scan.starting') : t('dashboard.action.scan')}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {scan ? (
+          <dl className="details-list" style={{ marginTop: 12 }}>
+            {scan.running && scan.currentSourceName ? (
+              <div className="details-list__row">
+                <dt>{t('dashboard.scan.current')}</dt>
+                <dd>{scan.currentSourceName}</dd>
+              </div>
+            ) : null}
+            <div className="details-list__row">
+              <dt>{t('dashboard.scan.pages')}</dt>
+              <dd>{scan.pagesScanned}</dd>
+            </div>
+            <div className="details-list__row">
+              <dt>{t('dashboard.scan.found')}</dt>
+              <dd>{scan.jobsFound}</dd>
+            </div>
+            <div className="details-list__row">
+              <dt>{t('dashboard.scan.created')}</dt>
+              <dd>{scan.jobsCreated}</dd>
+            </div>
+            <div className="details-list__row">
+              <dt>{t('dashboard.scan.updated')}</dt>
+              <dd>{scan.jobsUpdated}</dd>
+            </div>
+            {scan.skippedSources > 0 ? (
+              <div className="details-list__row">
+                <dt>{t('dashboard.scan.skipped')}</dt>
+                <dd>{scan.skippedSources}</dd>
+              </div>
+            ) : null}
+            {scan.finishedAt ? (
+              <div className="details-list__row">
+                <dt>{t('dashboard.scan.finished')}</dt>
+                <dd>{formatTime(scan.finishedAt)}</dd>
+              </div>
+            ) : null}
+            {scan.lastError ? (
+              <div className="details-list__row details-list__row--wide">
+                <dt>{t('dashboard.scan.error')}</dt>
+                <dd className="error-text">{scan.lastError}</dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
+
+        {scan ? (
+          <p className="muted-small" style={{ marginTop: 8 }}>
+            {t('dashboard.scan.countHint')}
+          </p>
+        ) : null}
+
+        {scanError ? (
+          <div className="status-line status-line--error" style={{ marginTop: 12 }}>
+            {scanError}
+          </div>
+        ) : null}
+      </section>
+
+      <section className="panel" aria-labelledby="adapters-panel-title">
+        <h2 className="panel__title" id="adapters-panel-title">
+          {t('dashboard.adapters.title')}
+        </h2>
+        <p className="muted-small">{t('dashboard.adapters.hint')}</p>
+        {summary.status === 'loading' ? (
+          <p className="muted">{t('dashboard.loading')}</p>
+        ) : summary.status === 'error' ? (
+          <p className="error-text">
+            {t('dashboard.error')}: {summary.message}
+          </p>
+        ) : summary.data.jobsByAdapter.length === 0 ? (
+          <p className="muted">{t('dashboard.adapters.empty')}</p>
+        ) : (
+          <div className="adapter-stats" style={{ marginTop: 10 }}>
+            {summary.data.jobsByAdapter.map((row) => (
+              <div className="adapter-stats__row" key={row.adapterKey}>
+                <span className="adapter-stats__label">{adapterLabel(row.adapterKey)}</span>
+                <div className="adapter-stats__bar" aria-hidden="true">
+                  <span
+                    style={{
+                      width: `${
+                        summary.data.jobsTotal > 0
+                          ? Math.round((row.count / summary.data.jobsTotal) * 100)
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+                <strong className="adapter-stats__count">{row.count}</strong>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <div className="panel-grid">
@@ -230,131 +354,7 @@ export function DashboardPage(): ReactElement {
         </section>
       </div>
 
-      <section className="panel" aria-labelledby="adapters-panel-title">
-        <h2 className="panel__title" id="adapters-panel-title">
-          {t('dashboard.adapters.title')}
-        </h2>
-        <p className="muted-small">{t('dashboard.adapters.hint')}</p>
-        {summary.status === 'loading' ? (
-          <p className="muted">{t('dashboard.loading')}</p>
-        ) : summary.status === 'error' ? (
-          <p className="error-text">
-            {t('dashboard.error')}: {summary.message}
-          </p>
-        ) : summary.data.jobsByAdapter.length === 0 ? (
-          <p className="muted">{t('dashboard.adapters.empty')}</p>
-        ) : (
-          <div className="adapter-stats" style={{ marginTop: 10 }}>
-            {summary.data.jobsByAdapter.map((row) => (
-              <div className="adapter-stats__row" key={row.adapterKey}>
-                <span className="adapter-stats__label">{adapterLabel(row.adapterKey)}</span>
-                <div className="adapter-stats__bar" aria-hidden="true">
-                  <span
-                    style={{
-                      width: `${
-                        summary.data.jobsTotal > 0
-                          ? Math.round((row.count / summary.data.jobsTotal) * 100)
-                          : 0
-                      }%`,
-                    }}
-                  />
-                </div>
-                <strong className="adapter-stats__count">{row.count}</strong>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="panel">
-        <div className="toolbar">
-          <div>
-            <h2 className="panel__title">{t('dashboard.action.scan')}</h2>
-            <p className="muted">
-              {scan?.running ? t('dashboard.scan.running') : t('dashboard.action.scanHint')}
-            </p>
-          </div>
-
-          <div className="inline-actions">
-            {scan?.running ? (
-              <button
-                type="button"
-                className="button button--danger"
-                onClick={() => void stopScan()}
-                disabled={scanBusy}
-              >
-                {t('dashboard.scan.stop')}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="button button--primary"
-                onClick={() => void startScan()}
-                disabled={scanBusy}
-              >
-                {scanBusy ? t('dashboard.scan.starting') : t('dashboard.action.scan')}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {scan ? (
-          <dl className="details-list" style={{ marginTop: 12 }}>
-            {scan.running && scan.currentSourceName ? (
-              <div className="details-list__row">
-                <dt>{t('dashboard.scan.current')}</dt>
-                <dd>{scan.currentSourceName}</dd>
-              </div>
-            ) : null}
-            <div className="details-list__row">
-              <dt>{t('dashboard.scan.pages')}</dt>
-              <dd>{scan.pagesScanned}</dd>
-            </div>
-            <div className="details-list__row">
-              <dt>{t('dashboard.scan.found')}</dt>
-              <dd>{scan.jobsFound}</dd>
-            </div>
-            <div className="details-list__row">
-              <dt>{t('dashboard.scan.created')}</dt>
-              <dd>{scan.jobsCreated}</dd>
-            </div>
-            <div className="details-list__row">
-              <dt>{t('dashboard.scan.updated')}</dt>
-              <dd>{scan.jobsUpdated}</dd>
-            </div>
-            {scan.skippedSources > 0 ? (
-              <div className="details-list__row">
-                <dt>{t('dashboard.scan.skipped')}</dt>
-                <dd>{scan.skippedSources}</dd>
-              </div>
-            ) : null}
-            {scan.finishedAt ? (
-              <div className="details-list__row">
-                <dt>{t('dashboard.scan.finished')}</dt>
-                <dd>{formatTime(scan.finishedAt)}</dd>
-              </div>
-            ) : null}
-            {scan.lastError ? (
-              <div className="details-list__row details-list__row--wide">
-                <dt>{t('dashboard.scan.error')}</dt>
-                <dd className="error-text">{scan.lastError}</dd>
-              </div>
-            ) : null}
-          </dl>
-        ) : null}
-
-        {scan ? (
-          <p className="muted-small" style={{ marginTop: 8 }}>
-            {t('dashboard.scan.countHint')}
-          </p>
-        ) : null}
-
-        {scanError ? (
-          <div className="status-line status-line--error" style={{ marginTop: 12 }}>
-            {scanError}
-          </div>
-        ) : null}
-      </section>
+      <SafetyBanner />
     </div>
   );
 }
