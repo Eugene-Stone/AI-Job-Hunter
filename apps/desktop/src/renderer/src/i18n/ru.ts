@@ -212,6 +212,11 @@ export const ru = {
   'vacancies.formBadgeUnsupported': 'Форма: недоступна',
   'vacancies.formBadgeUnknown': 'Форма: не проверена',
   'vacancies.appliedTitle': 'Уже откликались',
+  'vacancies.complexTitle': 'Сложные формы',
+  'vacancies.complexHint':
+    'Эти вакансии требуют ручного заполнения формы. Автоматическая отправка для них недоступна.',
+  'vacancies.noSimpleForm':
+    'Нет вакансий с простой формой. Вакансии со сложной формой находятся в списке ниже.',
   'vacancies.appliedHint':
     'Вы уже откликались на эти вакансии. Дата — когда приложение обнаружило отклик.',
   'vacancies.appliedEmpty': 'Вакансий с уже отправленным откликом нет.',

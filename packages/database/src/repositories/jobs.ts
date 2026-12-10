@@ -11,6 +11,7 @@ import {
   ne,
   notInArray,
   or,
+  sql,
   type SQL,
 } from 'drizzle-orm';
 import { assertJobTransition, type JobStatus, type RejectionKind } from '@ai-job-hunter/domain';
@@ -144,6 +145,8 @@ export interface JobListFilters {
   statuses?: string[];
   rejectionKind?: RejectionKind;
   excludeRejectionKind?: RejectionKind;
+  formClassification?: 'SIMPLE' | 'COMPLEX' | 'UNSUPPORTED';
+  excludeFormClassification?: 'SIMPLE' | 'COMPLEX' | 'UNSUPPORTED';
   limit: number;
   offset: number;
 }
@@ -171,6 +174,18 @@ function baseWhere(filters: JobListFilters): SQL[] {
       ne(jobs.rejectionKind, filters.excludeRejectionKind),
     );
     if (exclude) clauses.push(exclude);
+  }
+  if (filters.formClassification) {
+    clauses.push(
+      sql`json_valid(${jobs.formAnalysisJson})
+        and json_extract(${jobs.formAnalysisJson}, '$.classification') = ${filters.formClassification}`,
+    );
+  }
+  if (filters.excludeFormClassification) {
+    clauses.push(
+      sql`coalesce(json_extract(${jobs.formAnalysisJson}, '$.classification'), '')
+        != ${filters.excludeFormClassification}`,
+    );
   }
 
   return clauses;

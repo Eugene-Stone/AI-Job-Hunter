@@ -61,7 +61,7 @@ export type JobDetail = z.infer<typeof jobDetailSchema>;
 export const vacancyListInputSchema = z.object({
   search: z.string().trim().max(200).optional(),
   status: z.enum(JOB_STATUSES).optional(),
-  hiddenGroup: z.enum(['rejected', 'unavailable', 'applied']).optional(),
+  hiddenGroup: z.enum(['rejected', 'unavailable', 'applied', 'complex']).optional(),
   sourceId: z.string().min(1).optional(),
   limit: z.number().int().min(1).max(100).default(50),
   offset: z.number().int().min(0).default(0),

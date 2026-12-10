@@ -189,6 +189,7 @@ export function VacanciesPage(): ReactElement {
   const [rejectedItems, setRejectedItems] = useState<JobListItem[]>([]);
   const [unavailableItems, setUnavailableItems] = useState<JobListItem[]>([]);
   const [appliedItems, setAppliedItems] = useState<JobListItem[]>([]);
+  const [complexItems, setComplexItems] = useState<JobListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [totalAll, setTotalAll] = useState(0);
   const [available, setAvailable] = useState(0);
@@ -295,14 +296,16 @@ export function VacanciesPage(): ReactElement {
       setError('');
 
       try {
-        const [rejected, unavailable, applied] = await Promise.all([
+        const [rejected, unavailable, applied, complex] = await Promise.all([
           unwrap(window.api.vacancies.list({ hiddenGroup: 'rejected', limit: 100, offset: 0 })),
           unwrap(window.api.vacancies.list({ hiddenGroup: 'unavailable', limit: 100, offset: 0 })),
           unwrap(window.api.vacancies.list({ hiddenGroup: 'applied', limit: 100, offset: 0 })),
+          unwrap(window.api.vacancies.list({ hiddenGroup: 'complex', limit: 100, offset: 0 })),
         ]);
         setRejectedItems(rejected.items);
         setUnavailableItems(unavailable.items);
         setAppliedItems(applied.items);
+        setComplexItems(complex.items);
       } catch {
         // Скрытые списки не должны ломать основной экран.
       }
@@ -1196,20 +1199,24 @@ export function VacanciesPage(): ReactElement {
       {loading ? (
         <p className="muted">{t('common.loading')}</p>
       ) : items.length === 0 ? (
-        <EmptyState
-          title={hasFilters ? t('vacancies.emptyFiltered.title') : t('vacancies.empty.title')}
-          text={
-            hasFilters ? (
-              t('vacancies.emptyFiltered.text')
-            ) : (
-              <>
-                {t('vacancies.empty.startAt')} <Link to="/">{t('nav.dashboard')}</Link>{' '}
-                {t('vacancies.empty.orIn')} <Link to="/sources">{t('nav.sources')}</Link>.{' '}
-                {t('vacancies.empty.djinni')}
-              </>
-            )
-          }
-        />
+        complexItems.length > 0 ? (
+          <p className="muted">{t('vacancies.noSimpleForm')}</p>
+        ) : (
+          <EmptyState
+            title={hasFilters ? t('vacancies.emptyFiltered.title') : t('vacancies.empty.title')}
+            text={
+              hasFilters ? (
+                t('vacancies.emptyFiltered.text')
+              ) : (
+                <>
+                  {t('vacancies.empty.startAt')} <Link to="/">{t('nav.dashboard')}</Link>{' '}
+                  {t('vacancies.empty.orIn')} <Link to="/sources">{t('nav.sources')}</Link>.{' '}
+                  {t('vacancies.empty.djinni')}
+                </>
+              )
+            }
+          />
+        )
       ) : (
         <div className="vacancy-list">
           {items.map((item, index) => (
@@ -1224,8 +1231,31 @@ export function VacanciesPage(): ReactElement {
         </div>
       )}
 
-      {appliedItems.length + unavailableItems.length + rejectedItems.length > 0 ? (
+      {complexItems.length + appliedItems.length + unavailableItems.length + rejectedItems.length >
+      0 ? (
         <div className="hidden-lists">
+          {complexItems.length > 0 ? (
+            <details className="panel">
+              <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
+                {t('vacancies.complexTitle')} ({complexItems.length})
+              </summary>
+              <p className="muted-small" style={{ marginTop: 6 }}>
+                {t('vacancies.complexHint')}
+              </p>
+              <div className="vacancy-list" style={{ marginTop: 8 }}>
+                {complexItems.map((item, index) => (
+                  <VacancyRow
+                    key={item.id}
+                    item={item}
+                    index={items.length + index + 1}
+                    onOpen={(id) => void openDetail(id)}
+                    onExclude={(rowId) => void excludeItem(rowId)}
+                  />
+                ))}
+              </div>
+            </details>
+          ) : null}
+
           {appliedItems.length > 0 ? (
             <details className="panel">
               <summary className="vacancy-row__title" style={{ cursor: 'pointer' }}>
@@ -1240,7 +1270,7 @@ export function VacanciesPage(): ReactElement {
                     <VacancyRow
                       key={item.id}
                       item={item}
-                      index={items.length + index + 1}
+                      index={items.length + complexItems.length + index + 1}
                       onOpen={(id) => void openDetail(id)}
                       onExclude={(rowId) => void excludeItem(rowId)}
                     />
@@ -1266,7 +1296,7 @@ export function VacanciesPage(): ReactElement {
                     <VacancyRow
                       key={item.id}
                       item={item}
-                      index={items.length + appliedItems.length + index + 1}
+                      index={items.length + complexItems.length + appliedItems.length + index + 1}
                       onOpen={(id) => void openDetail(id)}
                       onExclude={(rowId) => void excludeItem(rowId)}
                     />
@@ -1293,7 +1323,12 @@ export function VacanciesPage(): ReactElement {
                       key={item.id}
                       item={item}
                       index={
-                        items.length + appliedItems.length + unavailableItems.length + index + 1
+                        items.length +
+                        complexItems.length +
+                        appliedItems.length +
+                        unavailableItems.length +
+                        index +
+                        1
                       }
                       onOpen={(id) => void openDetail(id)}
                       onExclude={(rowId) => void excludeItem(rowId)}
