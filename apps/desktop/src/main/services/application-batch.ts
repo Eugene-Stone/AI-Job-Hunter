@@ -145,7 +145,7 @@ async function runBatch(
   minDelayMs: number,
   maxDelayMs: number,
 ): Promise<void> {
-  for (const job of jobs) {
+  for (const [index, job] of jobs.entries()) {
     if (signal.aborted) break;
 
     status.currentJobTitle = job.title;
@@ -177,7 +177,10 @@ async function runBatch(
       logger.warn('batch application skipped', { jobId: job.id, error: status.lastError });
     }
 
-    await new Promise((resolve) => setTimeout(resolve, randomDelayMs(minDelayMs, maxDelayMs)));
+    // Пауза нужна только перед следующей вакансией, не после последней.
+    if (index < jobs.length - 1 && !signal.aborted) {
+      await new Promise((resolve) => setTimeout(resolve, randomDelayMs(minDelayMs, maxDelayMs)));
+    }
   }
 
   controller = null;
