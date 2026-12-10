@@ -1159,6 +1159,30 @@ select.input {
   font-weight: 650;
 }
 
+.modal__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.modal__nav {
+  font-size: 18px;
+}
+
+.modal__nav:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.modal__nav-position {
+  padding: 0 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .modal__body {
   overflow: auto;
   padding: 18px;

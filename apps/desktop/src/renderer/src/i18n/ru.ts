@@ -196,6 +196,8 @@ export const ru = {
   'vacancies.clearHint':
     'Удалить вакансии, оценки и историю разбора. Источники, профиль и настройки сохранятся.',
   'vacancies.exclude': 'Исключить',
+  'vacancies.prev': 'Предыдущая вакансия',
+  'vacancies.next': 'Следующая вакансия',
   'vacancies.excludeConfirm':
     'Исключить вакансию? Она перейдёт в «Отклонённые» с пометкой «Отклонено пользователем».',
   'vacancies.formBadgeSimple': 'Форма: простая',

@@ -7,6 +7,7 @@ interface ModalProps {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  headerActions?: ReactNode;
   size?: 'default' | 'wide';
 }
 
@@ -15,6 +16,7 @@ export function Modal({
   onClose,
   children,
   footer,
+  headerActions,
   size = 'default',
 }: ModalProps): ReactElement {
   const [closing, setClosing] = useState(false);
@@ -58,14 +60,17 @@ export function Modal({
       >
         <header className="modal__header">
           <h2 className="modal__title">{title}</h2>
-          <button
-            type="button"
-            className="icon-button"
-            onClick={requestClose}
-            aria-label={t('common.close')}
-          >
-            ×
-          </button>
+          <div className="modal__header-actions">
+            {headerActions}
+            <button
+              type="button"
+              className="icon-button"
+              onClick={requestClose}
+              aria-label={t('common.close')}
+            >
+              ×
+            </button>
+          </div>
         </header>
         <div className="modal__body">{children}</div>
         {footer ? <footer className="modal__footer">{footer}</footer> : null}

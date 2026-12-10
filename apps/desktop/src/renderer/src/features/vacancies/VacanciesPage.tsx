@@ -380,6 +380,14 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
+  // Навигация по текущему списку вакансий без закрытия модалки.
+  const selectedIndex = selected ? items.findIndex((item) => item.id === selected.id) : -1;
+  const navigateSelected = (offset: number): void => {
+    if (selectedIndex < 0) return;
+    const target = items[selectedIndex + offset];
+    if (target) void openDetail(target.id);
+  };
+
   useEffect(() => {
     let active = true;
 
@@ -1225,6 +1233,35 @@ export function VacanciesPage(): ReactElement {
           title={t('vacancies.detailTitle')}
           onClose={() => setSelected(null)}
           size="wide"
+          headerActions={
+            selectedIndex >= 0 ? (
+              <>
+                <button
+                  type="button"
+                  className="icon-button modal__nav"
+                  onClick={() => navigateSelected(-1)}
+                  disabled={selectedIndex <= 0}
+                  title={t('vacancies.prev')}
+                  aria-label={t('vacancies.prev')}
+                >
+                  ←
+                </button>
+                <span className="modal__nav-position">
+                  {selectedIndex + 1} / {items.length}
+                </span>
+                <button
+                  type="button"
+                  className="icon-button modal__nav"
+                  onClick={() => navigateSelected(1)}
+                  disabled={selectedIndex >= items.length - 1}
+                  title={t('vacancies.next')}
+                  aria-label={t('vacancies.next')}
+                >
+                  →
+                </button>
+              </>
+            ) : undefined
+          }
           footer={
             <>
               <button
