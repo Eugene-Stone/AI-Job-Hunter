@@ -153,6 +153,7 @@ export const ru = {
   'vacancies.allSources': 'Все источники',
   'vacancies.refresh': 'Обновить список',
   'applications.total': 'Всего откликов',
+  'applications.openOriginalHint': 'Открыть вакансию в системном браузере',
   'vacancies.openOriginal': 'Открыть оригинал',
   'vacancies.description': 'Описание',
   'vacancies.discovered': 'Найдена',

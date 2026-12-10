@@ -64,6 +64,15 @@ export function ApplicationsPage(): ReactElement {
     }
   };
 
+  const openOriginal = async (jobId: string): Promise<void> => {
+    try {
+      const result = await unwrap(window.api.vacancies.open(jobId));
+      if (!result.opened) setError(result.message ?? t('common.error'));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  };
+
   return (
     <div className="page-stack">
       <PageHeader title={t('applications.title')} subtitle={t('applications.subtitle')} />
@@ -91,7 +100,14 @@ export function ApplicationsPage(): ReactElement {
           {items.map((item) => (
             <div key={item.id} className="application-row">
               <div className="application-row__main">
-                <span className="application-row__title">{item.jobTitle}</span>
+                <button
+                  type="button"
+                  className="application-row__title application-row__title--link"
+                  onClick={() => void openOriginal(item.jobId)}
+                  title={t('applications.openOriginalHint')}
+                >
+                  {item.jobTitle}
+                </button>
                 <span className="application-row__meta">
                   {[item.jobSourceName, item.jobCompany ?? t('vacancies.companyMissing')]
                     .filter(Boolean)

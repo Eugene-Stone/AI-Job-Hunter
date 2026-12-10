@@ -1574,6 +1574,21 @@ select.input {
   font-weight: 600;
 }
 
+.application-row__title--link {
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.application-row__title--link:hover {
+  text-decoration: underline;
+}
+
 .application-row__meta {
   color: var(--text-muted);
   font-size: 12px;
