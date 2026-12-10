@@ -1214,6 +1214,10 @@ select.input {
   border-top: 1px solid var(--border);
 }
 
+.modal__footer-exclude {
+  margin-right: auto;
+}
+
 /* ---------- Documents ---------- */
 
 .doc-grid {

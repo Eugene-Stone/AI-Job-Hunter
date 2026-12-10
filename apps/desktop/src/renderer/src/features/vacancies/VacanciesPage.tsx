@@ -1216,6 +1216,13 @@ export function VacanciesPage(): ReactElement {
           size="wide"
           footer={
             <>
+              <button
+                type="button"
+                className="button button--danger modal__footer-exclude"
+                onClick={() => void excludeItem(selected.id)}
+              >
+                {t('vacancies.exclude')}
+              </button>
               <button type="button" className="button" onClick={() => setSelected(null)}>
                 {t('common.close')}
               </button>
