@@ -295,6 +295,12 @@ export function DashboardPage(): ReactElement {
           </dl>
         ) : null}
 
+        {scan ? (
+          <p className="muted-small" style={{ marginTop: 8 }}>
+            {t('dashboard.scan.countHint')}
+          </p>
+        ) : null}
+
         {scanError ? (
           <div className="status-line status-line--error" style={{ marginTop: 12 }}>
             {scanError}
