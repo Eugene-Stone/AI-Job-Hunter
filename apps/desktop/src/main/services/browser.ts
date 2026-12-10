@@ -1,37 +1,61 @@
 import { join } from 'node:path';
 import { app } from 'electron';
-import { BrowserManager, CamoufoxProvider, type BrowserAutomation } from '@ai-job-hunter/browser';
+import {
+  BrowserManager,
+  CamoufoxProvider,
+  ChromiumProvider,
+  type BrowserAutomation,
+  type BrowserProvider,
+} from '@ai-job-hunter/browser';
+import type { BrowserEngine } from '@ai-job-hunter/domain';
 import type { BrowserStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { getBrowserSettings } from './settings';
 import { getSources } from './sources';
 
 let manager: BrowserManager | undefined;
+let managerEngine: BrowserEngine | undefined;
 
-function getBrowserManager(): BrowserManager {
-  manager ??= new BrowserManager(
-    new CamoufoxProvider(),
-    // Профиль браузера — только в userData, никогда в репозитории.
-    join(app.getPath('userData'), 'browser-profiles', 'default'),
-  );
+function createProvider(engine: BrowserEngine): BrowserProvider {
+  return engine === 'chromium' ? new ChromiumProvider() : new CamoufoxProvider();
+}
+
+function profilePathFor(engine: BrowserEngine): string {
+  // Camoufox сохраняет исторический путь default, чтобы не потерять вход.
+  const profileName = engine === 'camoufox' ? 'default' : engine;
+  return join(app.getPath('userData'), 'browser-profiles', profileName);
+}
+
+async function getBrowserManager(): Promise<BrowserManager> {
+  const settings = await getBrowserSettings();
+  if (manager && managerEngine === settings.engine) return manager;
+
+  // Смена движка не должна оставлять запущенный старый браузер с тем же
+  // профилем: закрываем его и создаём менеджер для нового движка.
+  if (manager?.isRunning()) {
+    await manager.close().catch(() => undefined);
+  }
+
+  manager = new BrowserManager(createProvider(settings.engine), profilePathFor(settings.engine));
+  managerEngine = settings.engine;
   return manager;
 }
 
 export async function getBrowserStatus(): Promise<BrowserStatus> {
-  return getBrowserManager().getStatus();
+  return (await getBrowserManager()).getStatus();
 }
 
 export async function installBrowser(): Promise<BrowserStatus> {
-  return getBrowserManager().install();
+  return (await getBrowserManager()).install();
 }
 
-/** HTML страницы из профиля Camoufox — с cookies и авторизацией пользователя. */
+/** HTML страницы из профиля выбранного браузера — с cookies и авторизацией. */
 export async function readBrowserPage(
   url: string,
   options?: { headless?: boolean },
 ): Promise<{ html: string; url: string }> {
   const settings = await getBrowserSettings();
-  return getBrowserManager().readPage(url, {
+  return (await getBrowserManager()).readPage(url, {
     headless: options?.headless ?? settings.headless,
   });
 }
@@ -46,12 +70,15 @@ export async function backgroundHeadless(): Promise<boolean> {
 }
 
 export function getBrowserAutomation(): BrowserAutomation {
-  return getBrowserManager().getAutomation();
+  if (!manager) {
+    throw new HandlerError('UNAVAILABLE', 'Браузер ещё не запущен');
+  }
+  return manager.getAutomation();
 }
 
 export async function openBrowser(url: string): Promise<BrowserStatus> {
   const settings = await getBrowserSettings();
-  return getBrowserManager().open(url, { headless: settings.headless });
+  return (await getBrowserManager()).open(url, { headless: settings.headless });
 }
 
 /** Открывает первый включённый источник — удобная точка входа для логина. */
@@ -68,7 +95,7 @@ export async function openFirstSourceInBrowser(): Promise<BrowserStatus> {
 }
 
 export async function closeBrowser(): Promise<BrowserStatus> {
-  return getBrowserManager().close();
+  return (manager ?? (await getBrowserManager())).close();
 }
 
 export function isBrowserRunning(): boolean {

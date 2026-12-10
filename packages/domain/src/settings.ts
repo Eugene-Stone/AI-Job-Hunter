@@ -17,7 +17,9 @@ export function defaultAiSettings(): AiSettings {
   return { baseUrl: DEFAULT_AI_BASE_URL, model: DEFAULT_AI_MODEL };
 }
 
-export const BROWSER_ENGINES = ['camoufox'] as const;
+export const BROWSER_ENGINES = ['camoufox', 'chromium'] as const;
+
+export type BrowserEngine = (typeof BROWSER_ENGINES)[number];
 
 export const browserSettingsSchema = z.object({
   engine: z.enum(BROWSER_ENGINES).default('camoufox'),

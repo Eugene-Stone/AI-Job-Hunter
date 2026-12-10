@@ -513,6 +513,7 @@ export const ru = {
   'settings.browser.title': 'Браузер',
   'settings.browser.engine': 'Движок',
   'settings.browser.camoufox': 'Camoufox (по умолчанию)',
+  'settings.browser.chromium': 'Chromium (Playwright)',
   'settings.browser.headless': 'Запускать без окна (headless)',
   'settings.browser.debugWindow': 'Показывать окно при фоновых проверках (отладка)',
   'settings.browser.debugWindowHint':
@@ -533,7 +534,7 @@ export const ru = {
   'settings.browser.install': 'Подготовить браузер',
   'settings.browser.installing': 'Установка браузера…',
   'settings.browser.installHint':
-    'Первый запуск скачает сборку Camoufox (~1,3 ГБ загрузки, ~2,7 ГБ на диске) в системный кеш. Это может занять несколько минут.',
+    'Первый запуск скачает выбранную сборку браузера в системный кеш. Это может занять несколько минут.',
   'settings.browser.open': 'Открыть для входа',
   'settings.browser.opening': 'Открытие…',
   'settings.browser.close': 'Закрыть браузер',

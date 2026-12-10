@@ -213,6 +213,9 @@ export function SettingsPage(): ReactElement {
     try {
       const saved = await unwrap(window.api.browser.saveSettings(browser));
       setBrowser(saved);
+      // Смена движка меняет установленность, каталог и профиль — обновляем
+      // карточку сразу, не дожидаясь перезагрузки страницы.
+      setBrowserStatus(await unwrap(window.api.browser.getStatus()));
       window.dispatchEvent(new Event('ajh:browser-settings-changed'));
       setBrowserMessage(t('settings.browser.saved'));
     } catch (caught) {
@@ -570,8 +573,13 @@ export function SettingsPage(): ReactElement {
           <SelectField
             label={t('settings.browser.engine')}
             value={browser.engine}
-            onChange={() => undefined}
-            options={[{ value: 'camoufox', label: t('settings.browser.camoufox') }]}
+            onChange={(value) =>
+              setBrowser({ ...browser, engine: value as BrowserSettings['engine'] })
+            }
+            options={[
+              { value: 'camoufox', label: t('settings.browser.camoufox') },
+              { value: 'chromium', label: t('settings.browser.chromium') },
+            ]}
           />
           <CheckboxField
             label={t('settings.browser.headless')}
