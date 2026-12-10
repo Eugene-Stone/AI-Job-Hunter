@@ -11,7 +11,6 @@ import {
   ne,
   notInArray,
   or,
-  sql,
   type SQL,
 } from 'drizzle-orm';
 import { assertJobTransition, type JobStatus, type RejectionKind } from '@ai-job-hunter/domain';
@@ -280,18 +279,7 @@ export async function listJobs(
     .from(jobs)
     .leftJoin(sources, eq(jobs.sourceId, sources.id))
     .where(where)
-    .orderBy(
-      sql`case
-        when json_valid(${jobs.formAnalysisJson})
-          and json_extract(${jobs.formAnalysisJson}, '$.classification') = 'SIMPLE' then 0
-        when json_valid(${jobs.formAnalysisJson})
-          and json_extract(${jobs.formAnalysisJson}, '$.classification') = 'COMPLEX' then 1
-        when json_valid(${jobs.formAnalysisJson})
-          and json_extract(${jobs.formAnalysisJson}, '$.classification') = 'UNSUPPORTED' then 2
-        else 3
-      end`,
-      desc(jobs.discoveredAt),
-    )
+    .orderBy(desc(jobs.discoveredAt), desc(jobs.updatedAt))
     .limit(filters.limit)
     .offset(filters.offset);
 
