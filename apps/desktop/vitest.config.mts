@@ -11,6 +11,9 @@ export default defineConfig({
     alias: {
       '@': resolve('src/renderer/src'),
       '@shared': resolve('src/shared'),
+      '@edition/batch-controls': resolve(
+        'src/renderer/src/features/vacancies/edition/BatchControls.personal.tsx',
+      ),
     },
   },
   test: {

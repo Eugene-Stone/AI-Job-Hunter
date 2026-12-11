@@ -8,7 +8,10 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/renderer/src/*"],
-      "@shared/*": ["src/shared/*"]
+      "@shared/*": ["src/shared/*"],
+      "@edition/batch-controls": [
+        "src/renderer/src/features/vacancies/edition/BatchControls.personal.tsx"
+      ]
     }
   },
   "include": [

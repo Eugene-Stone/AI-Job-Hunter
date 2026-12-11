@@ -1,7 +1,7 @@
 /**
  * Проверяет, что собранное приложение действительно работает в Production-режиме:
  * - редакция production;
- * - preload не отдаёт window.api.applications;
+ * - preload не отдаёт globalThis.api.applications;
  * - personal IPC не попал в main-бандл;
  * - пункт «Отклики» отсутствует;
  * - карточка вакансии открывается и письмо доступно.
@@ -38,21 +38,26 @@ try {
   await page.waitForTimeout(1500);
 
   const info = await page.evaluate(async () => {
-    const result = await window.api.app.getInfo();
+    const result = await globalThis.api.app.getInfo();
     return result.ok ? result.data : null;
   });
   if (info?.edition !== 'production') {
     fail(`expected edition production, got ${info?.edition ?? 'null'}`);
   }
 
-  const applicationsType = await page.evaluate(() => typeof window.api.applications);
+  const applicationsType = await page.evaluate(() => typeof globalThis.api.applications);
   if (applicationsType !== 'undefined') {
-    fail(`window.api.applications must be undefined, got ${applicationsType}`);
+    fail(`globalThis.api.applications must be undefined, got ${applicationsType}`);
   }
 
   const applicationsNav = await page.getByRole('link', { name: 'Отклики' }).count();
   if (applicationsNav !== 0) {
     fail('applications navigation item is visible in production');
+  }
+
+  const batchButton = await page.getByRole('button', { name: /Отправить отклики/ }).count();
+  if (batchButton !== 0) {
+    fail('batch send button is visible in production');
   }
 
   await page.getByRole('link', { name: 'Вакансии' }).click();

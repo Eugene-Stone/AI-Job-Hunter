@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import { JOB_STATUSES, type JobStatus } from '@ai-job-hunter/domain';
 import type {
-  ApplicationBatchStatus,
   ApplicationDryRunResult,
   ApplicationReadiness,
   ApplicationSubmitResult,
@@ -26,6 +25,7 @@ import { SelectField, TextField } from '@/components/Form';
 import { t, type MessageKey } from '@/i18n';
 import { isPersonalEdition } from '@shared/edition';
 import { errorMessage, unwrap } from '@/lib/ipc';
+import { ApplicationBatchControls } from '@edition/batch-controls';
 
 const STATUS_OPTIONS = [
   { value: '', label: t('vacancies.allStatuses') },
@@ -235,18 +235,12 @@ export function VacanciesPage(): ReactElement {
   const [submitReport, setSubmitReport] = useState<ApplicationSubmitResult | null>(null);
   const [realSubmissionEnabled, setRealSubmissionEnabled] = useState(false);
   const [maxPerRun, setMaxPerRun] = useState(0);
-  const [batchStatus, setBatchStatus] = useState<ApplicationBatchStatus | null>(null);
-  const [batchBusy, setBatchBusy] = useState(false);
-  const [batchStopping, setBatchStopping] = useState(false);
-  const previousBatchRunning = useRef(false);
-  const batchSignature = useRef('');
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
   const previousEvalRunning = useRef(false);
   const [availability, setAvailability] = useState<AvailabilityStatus | null>(null);
   const [availabilityBusy, setAvailabilityBusy] = useState(false);
   const [hideEvalPanel, setHideEvalPanel] = useState(false);
-  const [hideBatchPanel, setHideBatchPanel] = useState(false);
   const [hideAvailabilityPanel, setHideAvailabilityPanel] = useState(false);
   const previousAvailabilityRunning = useRef(false);
   const availabilitySignature = useRef('');
@@ -449,10 +443,6 @@ export function VacanciesPage(): ReactElement {
       (items.some((item) => item.id === selected.id) ||
         complexItems.some((item) => item.id === selected.id))
     : false;
-  const batchAdapterLabel =
-    adapterLabelForKey(batchStatus?.currentJobAdapterKey) ??
-    batchStatus?.currentJobSourceName ??
-    null;
   const letterBatchAdapterLabel =
     adapterLabelForKey(letterBatch?.currentJobAdapterKey) ??
     letterBatch?.currentJobSourceName ??
@@ -561,56 +551,6 @@ export function VacanciesPage(): ReactElement {
   }, [reload]);
 
   useEffect(() => {
-    if (!isPersonalEdition) return;
-    let active = true;
-    let reloadInFlight = false;
-
-    const tick = async (): Promise<void> => {
-      try {
-        const result = await window.api.applications.batchStatus();
-        if (!active || !result.ok) return;
-        setBatchStatus(result.data);
-        if (result.data.running) setHideBatchPanel(false);
-        else setBatchStopping(false);
-
-        // Перестраиваем списки по мере отправки: вакансия должна перейти
-        // в «Уже откликались» сразу после подтверждения, а не в конце пачки.
-        const signature = [
-          result.data.processed,
-          result.data.submitted,
-          result.data.unconfirmed,
-          result.data.failed,
-          result.data.skipped,
-        ].join(':');
-        const finished = previousBatchRunning.current && !result.data.running;
-
-        if ((result.data.running && signature !== batchSignature.current) || finished) {
-          batchSignature.current = result.data.running ? signature : '';
-          if (!reloadInFlight) {
-            reloadInFlight = true;
-            try {
-              await reload();
-            } finally {
-              reloadInFlight = false;
-            }
-          }
-        }
-
-        previousBatchRunning.current = result.data.running;
-      } catch {
-        // Фоновый опрос не должен ломать страницу.
-      }
-    };
-
-    void tick();
-    const timer = setInterval(() => void tick(), 2000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [reload]);
-
-  useEffect(() => {
     let active = true;
 
     const tick = async (): Promise<void> => {
@@ -662,39 +602,6 @@ export function VacanciesPage(): ReactElement {
       setError(errorMessage(caught));
     } finally {
       setLetterBatchBusy(false);
-    }
-  };
-
-  const startBatch = async (): Promise<void> => {
-    setHideBatchPanel(false);
-    setBatchStopping(false);
-    const count = maxPerRun > 0 ? maxPerRun : 1;
-    if (!window.confirm(t('applications.batchConfirm').replace('{count}', String(count)))) return;
-    setBatchBusy(true);
-    setError('');
-    try {
-      const result = await unwrap(window.api.applications.batchStart());
-      setBatchStatus(result);
-      previousBatchRunning.current = true;
-    } catch (caught) {
-      setError(errorMessage(caught));
-    } finally {
-      setBatchBusy(false);
-    }
-  };
-
-  const stopBatch = async (): Promise<void> => {
-    setBatchBusy(true);
-    // Держим «Остановка…» до тех пор, пока фоновый опрос не увидит running=false:
-    // сам IPC-вызов возвращается сразу, а текущая отправка может ещё завершаться.
-    setBatchStopping(true);
-    try {
-      setBatchStatus(await unwrap(window.api.applications.batchStop()));
-    } catch (caught) {
-      setBatchStopping(false);
-      setError(errorMessage(caught));
-    } finally {
-      setBatchBusy(false);
     }
   };
 
@@ -999,9 +906,7 @@ export function VacanciesPage(): ReactElement {
       setReadiness(null);
       setEvalRun(null);
       setAvailability(null);
-      setBatchStatus(null);
       setHideEvalPanel(false);
-      setHideBatchPanel(false);
       setHideAvailabilityPanel(false);
       setReadinessCache({});
       setMessage(`${t('vacancies.cleared')} (${result.jobsDeleted})`);
@@ -1111,39 +1016,7 @@ export function VacanciesPage(): ReactElement {
                 {evalBusy ? t('evaluation.starting') : t('evaluation.run')}
               </button>
             ) : null}
-            {isPersonalEdition ? (
-              batchStatus?.running ? (
-                <button
-                  type="button"
-                  className="button button--small button--danger"
-                  onClick={() => void stopBatch()}
-                  disabled={batchBusy || batchStopping}
-                >
-                  {batchStopping ? t('applications.batchStopping') : t('applications.batchStop')}
-                </button>
-              ) : totalAll > 0 ? (
-                <button
-                  type="button"
-                  className="button button--small button--primary"
-                  onClick={() => void startBatch()}
-                  disabled={
-                    batchBusy ||
-                    !realSubmissionEnabled ||
-                    maxPerRun <= 0 ||
-                    evalRun?.running === true ||
-                    availability?.running === true ||
-                    letterBatch?.running === true
-                  }
-                  title={
-                    realSubmissionEnabled
-                      ? t('applications.batchHint')
-                      : t('applications.batchNeedSetting')
-                  }
-                >
-                  {`${t('applications.batchStart')} (${maxPerRun})`}
-                </button>
-              ) : null
-            ) : null}
+            <span id="application-batch-slot" />
             {letterBatch?.running ? (
               <button
                 type="button"
@@ -1161,10 +1034,7 @@ export function VacanciesPage(): ReactElement {
                 className="button button--small"
                 onClick={() => void startLetterBatch()}
                 disabled={
-                  letterBatchBusy ||
-                  (letterBatch?.available ?? 0) <= 0 ||
-                  evalRun?.running === true ||
-                  batchStatus?.running === true
+                  letterBatchBusy || (letterBatch?.available ?? 0) <= 0 || evalRun?.running === true
                 }
                 title={t('applications.letterBatchHint')}
               >
@@ -1266,87 +1136,6 @@ export function VacanciesPage(): ReactElement {
         </section>
       ) : null}
 
-      {isPersonalEdition &&
-      batchStatus &&
-      (batchStatus.running || batchStatus.total > 0) &&
-      !hideBatchPanel ? (
-        <section className="panel panel--closable" aria-label={t('applications.batchProgress')}>
-          <div className="toolbar">
-            <div className="panel-heading">
-              {batchStatus.running ? (
-                <span className="spinner spinner--small" aria-hidden="true" />
-              ) : null}
-              <h2 className="panel__title" style={{ marginBottom: 0 }}>
-                {t('applications.batchProgress')}
-              </h2>
-              <span className="muted-small">
-                {t('applications.batchProcessed')}: {batchStatus.processed} / {batchStatus.total}
-              </span>
-            </div>
-            {batchStatus.running ? (
-              <button
-                type="button"
-                className="button button--small button--danger"
-                onClick={() => void stopBatch()}
-                disabled={batchBusy || batchStopping}
-              >
-                {batchStopping ? t('applications.batchStopping') : t('applications.batchStop')}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="icon-button panel__close"
-                onClick={() => setHideBatchPanel(true)}
-                title={t('common.hidePanel')}
-                aria-label={t('common.hidePanel')}
-              >
-                ×
-              </button>
-            )}
-          </div>
-          {batchStatus.currentJobTitle ? (
-            <p className="muted-small" style={{ marginTop: 6 }}>
-              {t('applications.batchCurrent')}:{' '}
-              {batchAdapterLabel
-                ? `${batchAdapterLabel} — ${batchStatus.currentJobTitle}`
-                : batchStatus.currentJobTitle}
-            </p>
-          ) : null}
-          {batchStatus.running ? (
-            <div
-              className="scan-progress__bar scan-progress__bar--running"
-              style={{ marginTop: 8 }}
-              aria-hidden="true"
-            >
-              <span
-                style={{
-                  width: `${
-                    batchStatus.total > 0
-                      ? Math.round((batchStatus.processed / batchStatus.total) * 100)
-                      : 0
-                  }%`,
-                }}
-              />
-            </div>
-          ) : null}
-          <div className="inline-actions" style={{ marginTop: 8 }}>
-            <Badge tone="success">
-              {`${t('applications.batchSubmitted')}: ${batchStatus.submitted}`}
-            </Badge>
-            <Badge tone="warning">
-              {`${t('applications.batchUnconfirmed')}: ${batchStatus.unconfirmed}`}
-            </Badge>
-            <Badge tone="danger">{`${t('applications.batchFailed')}: ${batchStatus.failed}`}</Badge>
-            <Badge tone="neutral">{`${t('applications.batchSkipped')}: ${batchStatus.skipped}`}</Badge>
-          </div>
-          {batchStatus.lastError ? (
-            <div className="status-line status-line--error" style={{ marginTop: 8 }}>
-              {batchStatus.lastError}
-            </div>
-          ) : null}
-        </section>
-      ) : null}
-
       {letterBatch && (letterBatch.running || letterBatch.total > 0) && !hideLetterBatchPanel ? (
         <section
           className="panel panel--closable"
@@ -1428,6 +1217,17 @@ export function VacanciesPage(): ReactElement {
           ) : null}
         </section>
       ) : null}
+
+      <ApplicationBatchControls
+        totalAll={totalAll}
+        maxPerRun={maxPerRun}
+        realSubmissionEnabled={realSubmissionEnabled}
+        evalRunning={evalRun?.running === true}
+        availabilityRunning={availability?.running === true}
+        letterBatchRunning={letterBatch?.running === true}
+        onReload={reload}
+        onError={setError}
+      />
 
       {availability &&
       (availability.running || availability.total > 0) &&

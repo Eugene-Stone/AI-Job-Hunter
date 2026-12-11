@@ -571,9 +571,9 @@ CV и cover letter обновляются и валидируются. — **в�
    `DesktopApi` разделён на `CommonDesktopApi` и `PersonalDesktopApi`.
 3. ✅ Разделить preload: `preload/common.ts` и `preload/personal.ts`; в Production
    `window.api.applications` отсутствует, personal IPC не регистрируется.
-4. ⏳ Вынести personal-блоки карточки вакансии и панели прогресса в отдельные компоненты.
-   Сейчас они скрыты по edition-константе и не вызывают отсутствующий API, но код
-   всё ещё находится в общем компоненте.
+4. ⏳ Вынести personal-блоки карточки вакансии в отдельный edition-компонент.
+   Пакетная отправка уже вынесена в `BatchControls.personal.tsx` через alias и не
+   попадает в production-renderer; карточка вакансии пока скрыта по edition-константе.
 5. ✅ Разделить настройки лимитов: `scanLimitSettingsSchema` и
    `applicationLimitSettingsSchema`; в Production personal-поля нельзя изменить даже
    прямым IPC-вызовом (сохраняются прежние значения).

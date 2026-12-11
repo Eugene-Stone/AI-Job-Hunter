@@ -321,3 +321,9 @@ Production-артефакте, что ссылка открывается, но�
 Добавлен `pnpm check:production` (`scripts/check-production.mjs`): проверяет редакцию,
 отсутствие `ipc-personal` chunk, `window.api.applications`, пункта «Отклики» и кнопок
 отправки в карточке вакансии. Запускается после `AJH_EDITION=production pnpm build`.
+
+## 39. Пакетная отправка вынесена из общей страницы — `done`
+
+Компонент пакетной отправки и её прогресса вынесен в
+`features/vacancies/edition/BatchControls.personal.tsx`. В Production через alias
+подключается пустая заглушка, поэтому personal-код не попадает в renderer-бандл.

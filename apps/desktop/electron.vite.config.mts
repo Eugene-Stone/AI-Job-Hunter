@@ -110,6 +110,11 @@ export default defineConfig({
       alias: {
         '@': resolve('src/renderer/src'),
         '@shared': resolve('src/shared'),
+        '@edition/batch-controls': resolve(
+          EDITION === 'production'
+            ? 'src/renderer/src/features/vacancies/edition/BatchControls.production.tsx'
+            : 'src/renderer/src/features/vacancies/edition/BatchControls.personal.tsx',
+        ),
       },
     },
     server: {
