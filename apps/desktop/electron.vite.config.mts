@@ -92,6 +92,16 @@ export default defineConfig({
         '@shared': resolve('src/shared'),
       },
     },
+    build: {
+      rollupOptions: {
+        input: resolve(
+          EDITION === 'personal'
+            ? 'src/preload/index.personal.ts'
+            : 'src/preload/index.production.ts',
+        ),
+        output: { entryFileNames: 'index.js' },
+      },
+    },
   },
   renderer: {
     base: './',

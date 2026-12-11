@@ -34,16 +34,30 @@ export function defaultBrowserSettings(): BrowserSettings {
   return { engine: 'camoufox', headless: false, showBackgroundWindow: false };
 }
 
-export const limitSettingsSchema = z.object({
+/** Настройки сканирования: общие для обеих редакций. */
+export const scanLimitSettingsSchema = z.object({
+  sourceCooldownMinutes: z.number().int().min(1).max(1440).default(30),
+  maxPagesPerSource: z.number().int().min(1).max(100).default(20),
+});
+
+export type ScanLimitSettings = z.infer<typeof scanLimitSettingsSchema>;
+
+/** Настройки откликов: только Personal Edition. */
+export const applicationLimitSettingsSchema = z.object({
   maxApplicationsPerRun: z.number().int().min(0).max(50).default(1),
   maxApplicationsPerDay: z.number().int().min(0).max(200).default(5),
   /** Явное разрешение реальной отправки. По умолчанию выключено. */
   allowRealSubmission: z.boolean().default(false),
   minActionDelayMs: z.number().int().min(500).max(600_000).default(3000),
   maxActionDelayMs: z.number().int().min(500).max(600_000).default(3000),
-  sourceCooldownMinutes: z.number().int().min(1).max(1440).default(30),
-  maxPagesPerSource: z.number().int().min(1).max(100).default(20),
 });
+
+export type ApplicationLimitSettings = z.infer<typeof applicationLimitSettingsSchema>;
+
+/** Полная схема хранилища: общая + personal, для совместимости БД. */
+export const limitSettingsSchema = scanLimitSettingsSchema.extend(
+  applicationLimitSettingsSchema.shape,
+);
 
 export type LimitSettings = z.infer<typeof limitSettingsSchema>;
 

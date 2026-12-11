@@ -1,7 +1,6 @@
 import { clipboard } from 'electron';
 import { z } from 'zod';
 import { IPC_CHANNELS } from '@shared/channels';
-import { isPersonalEdition } from '@shared/edition';
 import {
   aiConnectionResultSchema,
   aiListModelsInputSchema,
@@ -312,7 +311,7 @@ export async function registerIpcHandlers(): Promise<void> {
     getEvaluationRunStatus,
   );
 
-  if (isPersonalEdition) {
+  if (__APP_EDITION__ === 'personal') {
     const { registerPersonalIpcHandlers } = await import('./ipc-personal');
     registerPersonalIpcHandlers();
   }

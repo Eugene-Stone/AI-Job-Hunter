@@ -6,6 +6,7 @@ import {
   setSecret,
   setSetting,
 } from '@ai-job-hunter/database';
+import { isPersonalEdition } from '@shared/edition';
 import {
   aiSettingsSchema,
   browserSettingsSchema,
@@ -168,12 +169,20 @@ export async function getLimitSettings(): Promise<LimitSettings> {
 }
 
 export async function saveLimitSettings(input: LimitSettings): Promise<LimitSettings> {
-  return setSetting(
-    getDatabase().db,
-    LIMITS_KEY,
-    limitSettingsSchema,
-    limitSettingsSchema.parse(input),
-  );
+  const parsed = limitSettingsSchema.parse(input);
+
+  // В Production personal-поля нельзя изменить даже прямым вызовом IPC:
+  // сохраняем только общие настройки сканирования, остальные оставляем как были.
+  if (!isPersonalEdition) {
+    const current = await getLimitSettings();
+    parsed.maxApplicationsPerRun = current.maxApplicationsPerRun;
+    parsed.maxApplicationsPerDay = current.maxApplicationsPerDay;
+    parsed.allowRealSubmission = current.allowRealSubmission;
+    parsed.minActionDelayMs = current.minActionDelayMs;
+    parsed.maxActionDelayMs = current.maxActionDelayMs;
+  }
+
+  return setSetting(getDatabase().db, LIMITS_KEY, limitSettingsSchema, parsed);
 }
 
 export async function getEvaluationSettings(): Promise<EvaluationSettings> {
