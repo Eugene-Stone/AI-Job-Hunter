@@ -1758,18 +1758,20 @@ select.input {
 }
 
 .hidden-lists summary::before {
-  content: '▸';
+  content: '›';
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  margin-left: -8px;
   box-sizing: border-box;
   border: 1px solid var(--border);
   border-radius: 50%;
   background: var(--surface-muted);
   color: var(--accent);
-  font-size: 14px;
+  font-size: 20px;
+  font-weight: 600;
   line-height: 1;
   transition:
     transform var(--dur) var(--ease-out),
