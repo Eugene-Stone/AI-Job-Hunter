@@ -261,6 +261,19 @@ export function DashboardPage(): ReactElement {
         )}
       </section>
 
+      <section className="panel support-callout">
+        <div className="support-callout__icon" aria-hidden="true">
+          ♥
+        </div>
+        <div className="support-callout__body">
+          <h2 className="panel__title">{t('dashboard.support.title')}</h2>
+          <p className="muted-small">{t('dashboard.support.text')}</p>
+        </div>
+        <Link className="button button--small" to="/support">
+          {t('dashboard.support.button')}
+        </Link>
+      </section>
+
       <div className="panel-grid">
         <section className="panel" aria-labelledby="system-panel-title">
           <h2 className="panel__title" id="system-panel-title">
@@ -352,19 +365,6 @@ export function DashboardPage(): ReactElement {
           )}
         </section>
       </div>
-
-      <section className="panel support-callout">
-        <div className="support-callout__icon" aria-hidden="true">
-          ♥
-        </div>
-        <div className="support-callout__body">
-          <h2 className="panel__title">{t('dashboard.support.title')}</h2>
-          <p className="muted-small">{t('dashboard.support.text')}</p>
-        </div>
-        <Link className="button button--small" to="/support">
-          {t('dashboard.support.button')}
-        </Link>
-      </section>
     </div>
   );
 }
