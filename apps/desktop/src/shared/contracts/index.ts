@@ -1,6 +1,7 @@
 import type { CoverLetter, SourceCreateInput, SourceUpdateInput } from '@ai-job-hunter/domain';
 import type { CandidateProfile } from '@ai-job-hunter/domain';
 import type { IpcResult } from './common';
+import type { DetectedAnalysis } from './analysis';
 import type { AppInfo, CopyTextResult, DashboardSummary, DbHealth, OpenDataDirResult } from './app';
 import type { SourceDto, SourceTestResult } from './sources';
 import type { CvActionResult, CvStatus } from './documents';
@@ -34,14 +35,13 @@ import type {
   VacancyListInput,
   VacancyListResult,
 } from './vacancies';
-import type { ReviewItemDto, ReviewUpdateInput } from './reviews';
 
 export * from './app';
 export * from './browser';
 export * from './common';
 export * from './documents';
 export * from './profile';
-export * from './reviews';
+export * from './analysis';
 export * from './settings';
 export * from './sources';
 export * from './vacancies';
@@ -109,6 +109,7 @@ export interface DesktopApi {
     open(id: string): Promise<IpcResult<{ opened: boolean; message?: string }>>;
     clearHistory(): Promise<IpcResult<VacancyClearResult>>;
     exclude(id: string): Promise<IpcResult<{ ok: boolean; message: string }>>;
+    analyzeForm(id: string): Promise<IpcResult<DetectedAnalysis>>;
   };
   applications: {
     check(jobId: string): Promise<IpcResult<ApplicationReadiness>>;
@@ -136,11 +137,6 @@ export interface DesktopApi {
     start(limit?: number): Promise<IpcResult<AvailabilityStatus>>;
     stop(): Promise<IpcResult<AvailabilityStatus>>;
     getStatus(): Promise<IpcResult<AvailabilityStatus>>;
-  };
-  review: {
-    list(): Promise<IpcResult<ReviewItemDto[]>>;
-    analyze(jobId: string): Promise<IpcResult<ReviewItemDto>>;
-    update(input: ReviewUpdateInput): Promise<IpcResult<ReviewItemDto>>;
   };
   evaluation: {
     run(id: string): Promise<IpcResult<Evaluation>>;

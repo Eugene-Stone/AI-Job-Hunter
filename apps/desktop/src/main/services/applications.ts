@@ -39,7 +39,7 @@ import { logger } from '../logger';
 import { getDatabase } from './database';
 import { getCoverLetter, getCvStatus } from './documents';
 import { resolveApplicationCoverLetter } from './cover-letter';
-import { analyzeApplication } from './reviews';
+import { analyzeApplication } from './form-analysis';
 import { getLimitSettings } from './settings';
 import { getProfile } from './profile';
 import { pruneScreenshots } from './screenshots';

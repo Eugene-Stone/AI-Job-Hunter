@@ -1,9 +1,4 @@
-import {
-  assertJobTransition,
-  assertReviewTransition,
-  type JobStatus,
-  type ReviewStatus,
-} from '@ai-job-hunter/domain';
+import { assertReviewTransition } from '@ai-job-hunter/domain';
 import {
   analyzeApplicationForm,
   DJINNI_FORM_ANALYSIS_VERSION,
@@ -11,8 +6,6 @@ import {
 import {
   createReviewItemIfNeeded,
   getJob,
-  getReviewItem,
-  listReviewItems,
   markJobAppliedExternally,
   markJobNotEligible,
   restoreJobForRecheck,
@@ -20,91 +13,20 @@ import {
   setJobFormAnalysis,
   setJobStatus,
   updateReviewItem,
-  type ReviewItemRow,
 } from '@ai-job-hunter/database';
-import type { DetectedAnalysis, ReviewItemDto, ReviewUpdateInput } from '@shared/contracts';
+import type { DetectedAnalysis } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { getDatabase } from './database';
-import { verifyJobAvailability } from './availability';
 import { readApplicationAnalysisPage } from './application-inspection';
 import { getCvStatus } from './documents';
 import { fetchPage } from './http';
 
-function parseDetected(value: string): DetectedAnalysis | null {
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (
-      parsed &&
-      typeof parsed === 'object' &&
-      'classification' in parsed &&
-      'fields' in parsed &&
-      Array.isArray((parsed as DetectedAnalysis).fields)
-    ) {
-      return {
-        ...(parsed as DetectedAnalysis),
-        applicationState: (parsed as DetectedAnalysis).applicationState ?? 'UNKNOWN',
-        eligibilityIssues: Array.isArray((parsed as DetectedAnalysis).eligibilityIssues)
-          ? (parsed as DetectedAnalysis).eligibilityIssues
-          : [],
-        resumeOptions: Array.isArray((parsed as DetectedAnalysis).resumeOptions)
-          ? (parsed as DetectedAnalysis).resumeOptions
-          : [],
-        salaryHint: (parsed as DetectedAnalysis).salaryHint ?? null,
-      };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function toDto(row: ReviewItemRow): ReviewItemDto {
-  return {
-    id: row.id,
-    jobId: row.jobId,
-    reasonCode: row.reasonCode,
-    reasonText: row.reasonText,
-    status: row.status as ReviewStatus,
-    detectedAnalysis: parseDetected(row.detectedQuestionsJson),
-    screenshotPath: row.screenshotPath,
-    userNotes: row.userNotes,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-    job: {
-      id: row.jobId,
-      title: row.jobTitle,
-      company: row.jobCompany,
-      canonicalUrl: row.jobUrl,
-      status: row.jobStatus,
-      sourceName: row.sourceName,
-    },
-  };
-}
-
-export async function getReviewQueue(): Promise<ReviewItemDto[]> {
-  const db = getDatabase().db;
-  let rows = await listReviewItems(db);
-
-  // Обязательная проверка доступности для записей, где она ещё не выполнена.
-  let checked = false;
-  for (const row of rows) {
-    if (row.applicationAvailable !== null) continue;
-    await verifyJobAvailability(row.jobId);
-    checked = true;
-  }
-  if (checked) {
-    rows = await listReviewItems(db);
-  }
-
-  return rows.map(toDto);
-}
-
 /**
- * Анализирует форму отклика по HTML страницы. Не отправляет форму.
- * Для Djinni анонимная форма содержит поле мотивации, поэтому классифицируется
- * как COMPLEX и требует ручного разбора.
+ * Анализирует форму отклика по HTML страницы и сохраняет результат в вакансии.
+ * Не отправляет форму. Ручная очередь разбора удалена: все действия выполняются
+ * из основной карточки вакансии.
  */
-export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> {
+export async function analyzeApplication(jobId: string): Promise<DetectedAnalysis> {
   const db = getDatabase().db;
   const job = await getJob(db, jobId);
   if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
@@ -166,7 +88,8 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
         ? `Укажите зарплатные ожидания на верхней границе вакансии: ${job.salaryMax} ${job.salaryCurrency ?? ''}`.trim()
         : 'Djinni может блокировать отклик при зарплатных ожиданиях выше диапазона вакансии.'
       : analysis.salaryHint;
-  const detectedAnalysis = {
+
+  const detectedAnalysis: DetectedAnalysis = {
     analysisVersion: DJINNI_FORM_ANALYSIS_VERSION,
     classification: analysis.classification,
     fields: analysis.fieldsDetailed,
@@ -228,7 +151,7 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
       const current = await getJob(db, jobId);
       // Если форма нашлась при повторной проверке, снимаем прежнее
       // автоматическое отклонение «форма не найдена» и возвращаем вакансию
-      // в ручной разбор. Пользовательские и AI-отклонения не трогаем.
+      // в проверку. Пользовательские и AI-отклонения не трогаем.
       if (current?.status === 'REJECTED' && current.rejectionKind === 'UNAVAILABLE') {
         await restoreJobForRecheck(db, jobId, 'REVIEW');
       }
@@ -241,73 +164,5 @@ export async function analyzeApplication(jobId: string): Promise<ReviewItemDto> 
     }
   }
 
-  const full = await getReviewItem(db, item.id);
-  if (!full) throw new HandlerError('NOT_FOUND', 'Элемент разбора не найден');
-  return toDto(full);
-}
-
-async function ensureJobInReview(jobId: string): Promise<string> {
-  const db = getDatabase().db;
-  const job = await getJob(db, jobId);
-  if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
-
-  if (job.status === 'MATCH') {
-    await setJobStatus(db, jobId, 'REVIEW');
-    return 'REVIEW';
-  }
-  if (job.status !== 'REVIEW') {
-    throw new HandlerError('UNAVAILABLE', 'Вакансия уже не находится на ручном разборе');
-  }
-  return job.status;
-}
-
-async function applyJobTransition(jobId: string, target: JobStatus): Promise<void> {
-  const db = getDatabase().db;
-  const job = await getJob(db, jobId);
-  if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
-
-  assertJobTransition(job.status, target);
-  await setJobStatus(db, jobId, target);
-}
-
-export async function updateReview(input: ReviewUpdateInput): Promise<ReviewItemDto> {
-  const db = getDatabase().db;
-  const item = await getReviewItem(db, input.id);
-  if (!item) throw new HandlerError('NOT_FOUND', 'Элемент разбора не найден');
-
-  const notes = input.note !== undefined ? input.note.trim() : undefined;
-
-  switch (input.action) {
-    case 'note':
-      await updateReviewItem(db, input.id, notes !== undefined ? { userNotes: notes } : {});
-      break;
-
-    case 'ready':
-      assertReviewTransition(item.status, 'READY_FOR_USER');
-      await updateReviewItem(db, input.id, { status: 'READY_FOR_USER' });
-      break;
-
-    case 'return_pending':
-      assertReviewTransition(item.status, 'NEEDS_REVIEW');
-      await updateReviewItem(db, input.id, { status: 'NEEDS_REVIEW' });
-      break;
-
-    case 'rejected':
-      await ensureJobInReview(item.jobId);
-      assertReviewTransition(item.status, 'USER_REJECTED');
-      await updateReviewItem(db, input.id, { status: 'USER_REJECTED' });
-      await applyJobTransition(item.jobId, 'REJECTED');
-      break;
-
-    case 'applied_manually':
-      await ensureJobInReview(item.jobId);
-      assertReviewTransition(item.status, 'COMPLETED_MANUALLY');
-      await updateReviewItem(db, input.id, { status: 'COMPLETED_MANUALLY' });
-      await applyJobTransition(item.jobId, 'APPLIED_MANUALLY');
-      break;
-  }
-
-  const updated = await getReviewItem(db, input.id);
-  if (!updated) throw new HandlerError('NOT_FOUND', 'Элемент разбора не найден');
-  return toDto(updated);
+  return detectedAnalysis;
 }

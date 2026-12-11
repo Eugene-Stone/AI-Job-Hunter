@@ -956,11 +956,11 @@ export function VacanciesPage(): ReactElement {
     setDetailError('');
     setAnalysisMessage('');
     try {
-      const analyzed = await unwrap(window.api.review.analyze(selected.id));
+      const analyzed = await unwrap(window.api.vacancies.analyzeForm(selected.id));
       setAnalysisMessage(
-        analyzed.detectedAnalysis?.classification === 'COMPLEX'
+        analyzed.classification === 'COMPLEX'
           ? t('vacancies.formComplex')
-          : analyzed.detectedAnalysis?.classification === 'UNSUPPORTED'
+          : analyzed.classification === 'UNSUPPORTED'
             ? t('vacancies.formUnsupported')
             : t('vacancies.formAdded'),
       );

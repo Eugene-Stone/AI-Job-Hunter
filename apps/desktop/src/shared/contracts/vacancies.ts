@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { JOB_STATUSES, httpUrlSchema } from '@ai-job-hunter/domain';
-import { detectedAnalysisSchema } from './reviews';
+import { detectedAnalysisSchema } from './analysis';
 
 export const jobListItemSchema = z.object({
   id: z.string(),

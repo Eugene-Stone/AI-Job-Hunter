@@ -4,12 +4,11 @@
  */
 export const ru = {
   'app.name': 'AI Job Hunter',
-  'app.tagline': 'Помошник поискa работы с AI',
+  'app.tagline': 'Помошник поискa вакансий',
 
   'nav.dashboard': 'Обзор',
   'nav.sources': 'Источники',
   'nav.vacancies': 'Вакансии',
-  'nav.review': 'Ручной разбор',
   'nav.applications': 'Отклики',
   'nav.profile': 'Профиль и документы',
   'nav.settings': 'Настройки',

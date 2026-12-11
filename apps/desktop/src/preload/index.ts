@@ -79,11 +79,6 @@ const api: DesktopApi = {
     stop: () => ipcRenderer.invoke(IPC_CHANNELS.availabilityStop),
     getStatus: () => ipcRenderer.invoke(IPC_CHANNELS.availabilityGetStatus),
   },
-  review: {
-    list: () => ipcRenderer.invoke(IPC_CHANNELS.reviewList),
-    analyze: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.reviewAnalyze, { jobId }),
-    update: (input) => ipcRenderer.invoke(IPC_CHANNELS.reviewUpdate, input),
-  },
   evaluation: {
     run: (id) => ipcRenderer.invoke(IPC_CHANNELS.evaluationRun, { id }),
     retry: (id) => ipcRenderer.invoke(IPC_CHANNELS.evaluationRetry, { id }),
@@ -109,6 +104,7 @@ const api: DesktopApi = {
     open: (id) => ipcRenderer.invoke(IPC_CHANNELS.vacanciesOpen, { id }),
     clearHistory: () => ipcRenderer.invoke(IPC_CHANNELS.vacanciesClear),
     exclude: (id) => ipcRenderer.invoke(IPC_CHANNELS.vacanciesExclude, { id }),
+    analyzeForm: (id) => ipcRenderer.invoke(IPC_CHANNELS.vacanciesAnalyzeForm, { id }),
   },
 };
 

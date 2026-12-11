@@ -1092,51 +1092,6 @@ confirmed outcomes only. - User can pause/stop automation. - Logs and
 diagnostics do not expose secrets. - Build, test, and setup instructions
 are documented.
 
-## 24. Instructions to OpenCode
-
-You are the engineering agent implementing AI Job Hunter.
-
-1.  Read this specification fully before coding.
-2.  Inspect the repository and report existing files, tooling, and
-    constraints.
-3.  Do not assume the repository is empty.
-4.  Do not overwrite or delete existing files without explicit approval.
-5.  Before each phase, summarize the intended changes and acceptance
-    criteria.
-6.  Implement one phase at a time.
-7.  After each phase, run formatting, linting, type-checking, tests, and
-    build as applicable.
-8.  Fix failures before moving to the next phase.
-9.  Update `docs/IMPLEMENTATION_PLAN.md` with completed work, current
-    status, blockers, and next tasks.
-10. Record material architecture decisions in `docs/DECISIONS.md`.
-11. Keep dependencies minimal and verify current compatibility before
-    installing.
-12. Do not fabricate site behavior, selectors, APIs, application
-    capabilities, or success signals. Inspect the live site and document
-    evidence.
-13. If a site cannot be automated safely or permissibly, implement
-    collection/manual-review support and explain the limitation.
-14. Never bypass CAPTCHA, MFA, bot checks, access controls, or site
-    restrictions.
-15. Never submit real applications during development or tests without
-    the user's explicit approval for that specific test.
-16. Do not make real application submission the default during initial
-    development. Start with collection, analysis, and manual review.
-    Enable automatic submission only after the user explicitly
-    configures and enables it.
-17. Ask the user only when a decision genuinely blocks progress. Use
-    safe, reversible defaults for non-blocking choices.
-18. Do not claim a phase is complete unless its acceptance criteria have
-    been tested.
-19. Prefer maintainable, typed, modular code over premature abstraction.
-20. Keep user-facing interface text configurable for future
-    localization; initially use English or Ukrainian consistently, with
-    language choice centralized.
-
-**First action:** inspect the repository, then create the implementation
-plan and decision log. Do not start implementing all features at once.
-
 ## 23. Edition split: Personal and Production
 
 ### 23.1 Purpose
@@ -1175,15 +1130,36 @@ preload, not in main and, where possible, not in the shipped bundle:
 - application limits, delays between actions, daily/run limits and the
   “allow real submission” setting;
 - application history page, navigation entry and IPC handlers;
-- AI cover-letter generation, editing, storage and the related vacancy-modal
-  blocks, because they exist only to support applications;
 - application-related IPC channels, preload methods, renderer handlers and
   automation-only settings fields.
 
 Production keeps the complete job-search workflow: sources, scanning,
 availability checks, vacancy list/filter/sort/search, duplicate handling,
 history of vacancies, AI evaluation/classification, profile, CV import,
-browser setup, themes and support page.
+browser setup, themes and support page. It also keeps AI cover-letter
+generation, manual editing, batch generation, the profile cover-letter editor
+and the related vacancy-modal blocks: these help the user prepare an
+application but do not submit it automatically.
+
+Application form analysis (“Проверить форму отклика”) may stay available as
+read-only information about the external site; the readiness checklist
+(“Проверить готовность”) belongs to Personal because it exists only to prepare
+submission.
+
+### 23.8 Open decisions before Phase 9
+
+- Owner screenshots mark the manual evaluation buttons (“Оценка от AI”) and the
+  “Пороги AI-оценки” settings for removal in Production, while the product
+  requirements keep AI analysis and classification in both editions. A decision
+  is required:
+  - keep AI evaluation and its buttons/thresholds in Production; or
+  - evaluate vacancies automatically after scanning and use fixed thresholds in
+    Production.
+  Until decided, AI evaluation remains common and manual.
+- The limits block mixes common scanning settings (source cooldown, pages per
+  source) with Personal-only application limits and delays. In Production only
+  the scanning-related fields should remain; the rest must be absent.
+
 
 ### 23.4 Separation levels
 
@@ -1232,6 +1208,82 @@ Personal must remain optional and backward compatible.
   names in the Production bundle.
 - Release artifacts for Windows and macOS are built from the Production
   configuration only.
+
+## 24. Implemented features beyond the original specification
+
+The current application is the full Personal Edition. The following implemented
+features were added after the original specification and are part of the
+baseline:
+
+- per-vacancy AI cover-letter generation from the CV, profile and profile cover
+  letter, with a 1000-character limit, automatic useful-link insertion,
+  validation of model output, language selection (vacancy language or forced
+  Ukrainian), copy and manual editing;
+- batch cover-letter generation with progress, stop control and skipping already
+  generated letters;
+- batch application submission with run/day limits, delays, stop control,
+  progress and application history;
+- dry-run of application forms with screenshots and `SUBMISSION_UNCONFIRMED`
+  handling;
+- separate accordions for applied, unavailable, rejected and complex-form
+  vacancies with filtering and manual exclusion;
+- automatic availability check after scanning and stack-based rejection of
+  unsupported technologies;
+- optional Playwright Chromium engine alongside Camoufox;
+- browser debug toggle with a visible badge and reusable persistent profile;
+- CV PDF import that fills empty profile fields locally;
+- support/donation page and dashboard callout;
+- Russian UI, system/light/dark themes and centralized i18n strings.
+
+These features must not be removed from the Personal Edition. Production keeps
+the subset defined in section 23.
+
+
+## 25. Instructions to OpenCode
+
+You are the engineering agent implementing AI Job Hunter.
+
+1.  Read this specification fully before coding.
+2.  Inspect the repository and report existing files, tooling, and
+    constraints.
+3.  Do not assume the repository is empty.
+4.  Do not overwrite or delete existing files without explicit approval.
+5.  Before each phase, summarize the intended changes and acceptance
+    criteria.
+6.  Implement one phase at a time.
+7.  After each phase, run formatting, linting, type-checking, tests, and
+    build as applicable.
+8.  Fix failures before moving to the next phase.
+9.  Update `docs/IMPLEMENTATION_PLAN.md` with completed work, current
+    status, blockers, and next tasks.
+10. Record material architecture decisions in `docs/DECISIONS.md`.
+11. Keep dependencies minimal and verify current compatibility before
+    installing.
+12. Do not fabricate site behavior, selectors, APIs, application
+    capabilities, or success signals. Inspect the live site and document
+    evidence.
+13. If a site cannot be automated safely or permissibly, implement
+    collection/manual-review support and explain the limitation.
+14. Never bypass CAPTCHA, MFA, bot checks, access controls, or site
+    restrictions.
+15. Never submit real applications during development or tests without
+    the user's explicit approval for that specific test.
+16. Do not make real application submission the default during initial
+    development. Start with collection, analysis, and manual review.
+    Enable automatic submission only after the user explicitly
+    configures and enables it.
+17. Ask the user only when a decision genuinely blocks progress. Use
+    safe, reversible defaults for non-blocking choices.
+18. Do not claim a phase is complete unless its acceptance criteria have
+    been tested.
+19. Prefer maintainable, typed, modular code over premature abstraction.
+20. Keep user-facing interface text configurable for future
+    localization; initially use English or Ukrainian consistently, with
+    language choice centralized.
+
+**First action:** inspect the repository, then create the implementation
+plan and decision log. Do not start implementing all features at once.
+
 
 
 

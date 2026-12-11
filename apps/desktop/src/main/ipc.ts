@@ -24,6 +24,7 @@ import {
   cvStatusSchema,
   dashboardSummarySchema,
   dbHealthSchema,
+  detectedAnalysisSchema,
   evaluationRetryInputSchema,
   applicationDryRunResultSchema,
   applicationReadinessSchema,
@@ -40,10 +41,6 @@ import {
   evaluationStartInputSchema,
   evaluationSettingsViewSchema,
   jobDetailSchema,
-  reviewAnalyzeInputSchema,
-  reviewItemSchema,
-  reviewListSchema,
-  reviewUpdateInputSchema,
   limitSettingsViewSchema,
   openDataDirResultSchema,
   openExternalInputSchema,
@@ -71,6 +68,7 @@ import {
 import { HandlerError } from './errors';
 import { logger } from './logger';
 import { getAppInfo } from './services/app-info';
+import { analyzeApplication } from './services/form-analysis';
 import { generateCoverLetterForJob, saveGeneratedCoverLetter } from './services/cover-letter';
 import {
   getCoverLetterBatchStatus,
@@ -104,7 +102,6 @@ import {
   submitApplication,
 } from './services/applications';
 import { getDashboardSummary } from './services/dashboard';
-import { analyzeApplication, getReviewQueue, updateReview } from './services/reviews';
 import {
   evaluateJob,
   getEvaluationRunStatus,
@@ -303,6 +300,9 @@ export function registerIpcHandlers(): void {
     openVacancy(input.id),
   );
   expose(IPC_CHANNELS.vacanciesClear, noInput, vacancyClearResultSchema, clearVacancyHistory);
+  expose(IPC_CHANNELS.vacanciesAnalyzeForm, vacancyIdSchema, detectedAnalysisSchema, (input) =>
+    analyzeApplication(input.id),
+  );
   expose(
     IPC_CHANNELS.vacanciesExclude,
     z.object({ id: z.string().min(1) }),
@@ -421,12 +421,6 @@ export function registerIpcHandlers(): void {
     applicationBatchStatusSchema,
     getApplicationBatchStatus,
   );
-
-  expose(IPC_CHANNELS.reviewList, noInput, reviewListSchema, getReviewQueue);
-  expose(IPC_CHANNELS.reviewAnalyze, reviewAnalyzeInputSchema, reviewItemSchema, (input) =>
-    analyzeApplication(input.jobId),
-  );
-  expose(IPC_CHANNELS.reviewUpdate, reviewUpdateInputSchema, reviewItemSchema, updateReview);
 
   expose(IPC_CHANNELS.evaluationRun, evaluationRunInputSchema, evaluationSchema, (input) =>
     evaluateJob(input.id),

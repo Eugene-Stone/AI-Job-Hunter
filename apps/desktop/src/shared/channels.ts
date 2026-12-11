@@ -52,6 +52,7 @@ export const IPC_CHANNELS = {
   vacanciesOpen: 'vacancies:open',
   vacanciesClear: 'vacancies:clear',
   vacanciesExclude: 'vacancies:exclude',
+  vacanciesAnalyzeForm: 'vacancies:analyze-form',
   applicationsCheck: 'applications:check',
   applicationsDryRun: 'applications:dryRun',
   applicationsGenerateCoverLetter: 'applications:generate-cover-letter',
@@ -71,10 +72,6 @@ export const IPC_CHANNELS = {
   availabilityStart: 'availability:start',
   availabilityStop: 'availability:stop',
   availabilityGetStatus: 'availability:get-status',
-
-  reviewList: 'review:list',
-  reviewAnalyze: 'review:analyze',
-  reviewUpdate: 'review:update',
 
   evaluationRun: 'evaluation:run',
   evaluationStart: 'evaluation:start',
