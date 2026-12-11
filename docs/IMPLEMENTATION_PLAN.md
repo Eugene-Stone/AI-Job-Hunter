@@ -596,10 +596,18 @@ CV и cover letter обновляются и валидируются. — **в�
 
 ### 9.1 Сборки и релиз
 
-- Windows installer (x64) и macOS (arm64/x64 по возможности), иконки, версионирование.
-- Backup/export, диагностический бандл без секретов.
-- Чек-лист кросс-платформенного тестирования, руководство пользователя.
-- Финальная проверка «в установщике нет секретов и профилей».
+- ✅ Две конфигурации electron-builder: `electron-builder.personal.yml` и
+  `electron-builder.production.yml` (разные appId, productName, артефакты и каталоги).
+- ✅ Иконка приложения из логотипа; команды `pnpm build:personal|production`,
+  `pnpm package:personal|production`.
+- ✅ macOS DMG собраны и проверены:
+  - `release/production/AI-Job-Hunter-0.1.0-x64.dmg`;
+  - `release/personal/AI-Job-Hunter-Personal-0.1.0-x64.dmg`.
+- ⏳ Windows installer (x64) — собрать и проверить на Windows-машине владельца.
+- ⏳ Backup/export, диагностический бандл без секретов.
+- ⏳ Чек-лист кросс-платформенного тестирования, руководство пользователя.
+- ⏳ Финальная проверка «в установщике нет секретов и профилей».
+- ⚠️ macOS-пакеты пока без подписи Developer ID; Gatekeeper может предупреждать.
 
 ### 9.2 Донат-реквизиты в релизной сборке
 

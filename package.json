@@ -22,7 +22,11 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @ai-job-hunter/database db:generate",
-    "check:production": "node scripts/check-production.mjs"
+    "check:production": "node scripts/check-production.mjs",
+    "build:personal": "pnpm --filter @ai-job-hunter/desktop build:personal",
+    "build:production": "pnpm --filter @ai-job-hunter/desktop build:production",
+    "package:personal": "pnpm --filter @ai-job-hunter/desktop package:personal",
+    "package:production": "pnpm --filter @ai-job-hunter/desktop package:production"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

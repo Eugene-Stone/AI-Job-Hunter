@@ -2,7 +2,10 @@ appId: com.ai-job-hunter.desktop
 productName: AI Job Hunter
 
 directories:
-  output: ../../release
+  output: ../../release/production
+  buildResources: resources
+
+artifactName: AI-Job-Hunter-${version}-${arch}.${ext}
 
 files:
   - out/**/*
@@ -12,16 +15,18 @@ asar: true
 
 mac:
   category: public.app-category.productivity
+  icon: resources/icon.png
   # Electron 43 — последняя официальная ветка с поддержкой macOS 12 Monterey.
-  # Не поднимать минимум выше 12.0, пока нужна Monterey (Electron 44+ требует 13).
   minimumSystemVersion: '12.0'
   target:
     - dmg
 
 win:
+  icon: resources/icon.png
   target:
     - nsis
 
 linux:
+  icon: resources/icon.png
   target:
     - AppImage

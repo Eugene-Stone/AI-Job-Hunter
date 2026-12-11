@@ -11,7 +11,11 @@
     "start": "node ../../scripts/electron-vite.mjs preview",
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "vitest run",
-    "package": "pnpm build && electron-builder"
+    "package": "pnpm package:production",
+    "build:personal": "node ../../scripts/build-edition.mjs personal",
+    "build:production": "node ../../scripts/build-edition.mjs production",
+    "package:personal": "pnpm build:personal && electron-builder --config electron-builder.personal.yml",
+    "package:production": "pnpm build:production && electron-builder --config electron-builder.production.yml"
   },
   "dependencies": {
     "@ai-job-hunter/ai": "workspace:*",

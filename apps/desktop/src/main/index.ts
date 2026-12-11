@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, session } from 'electron';
+import { APP_EDITION } from '@shared/edition';
 import { backfillAppliedAt } from '@ai-job-hunter/database';
 import { registerIpcHandlers } from './ipc';
 import { logger } from './logger';
@@ -25,7 +26,11 @@ import { createMainWindow } from './window';
 process.stdout.on('error', () => undefined);
 process.stderr.on('error', () => undefined);
 
-app.setName('AI Job Hunter');
+// В установленной Personal-редакции имя отличается, чтобы данные и single-instance
+// lock не пересекались с Production. Dev сохраняет прежний каталог данных.
+const APP_NAME =
+  APP_EDITION === 'personal' && app.isPackaged ? 'AI Job Hunter Personal' : 'AI Job Hunter';
+app.setName(APP_NAME);
 
 // Изолированный каталог данных для smoke-тестов и параллельных проверок.
 // В обычной работе переменная не задаётся, используется стандартный userData.

@@ -117,6 +117,20 @@ pnpm smoke        # собирает и запускает приложение 
   переменная экспортирована: иначе Electron стартует как Node.js и падает на `electron.app`.
   Окружение родительского процесса не меняется.
 
+## Сборка
+
+```bash
+pnpm build:personal      # сборка Personal Edition в out/
+pnpm build:production    # сборка Production Edition в out/
+pnpm package:personal    # DMG/установщик Personal → release/personal
+pnpm package:production  # DMG/установщик Production → release/production
+pnpm check:production    # проверка production-сборки после build:production
+```
+
+macOS-пакеты собираются без подписи Developer ID: при первом запуске система может
+показать предупреждение Gatekeeper. Windows-установщик собирается и проверяется на
+Windows-машине.
+
 ## Стек
 
 - Electron 43.9.1 (macOS 12+), React 19, TypeScript 5.9.3, electron-vite, electron-builder.
