@@ -382,3 +382,10 @@ ZIP-бэкап совместим между macOS и Windows: общая схе
 Донат-реквизиты подставляются через `AJH_DONATION_URL`/`AJH_DONATION_CARD`.
 Проверка релиза сканирует app bundle и app.asar на БД, CV, cookies, профиль и `.env`.
 Первый релиз — macOS; Windows-сборка ожидается после него.
+
+
+## 48. Первый релиз v0.1.0 — `done`
+
+Опубликован GitHub Release `v0.1.0` с Production DMG для macOS x64 и arm64,
+`SHA256SUMS` и описанием релиза. Репозиторий переведён в публичный. Windows-сборка
+ожидается после первого macOS-релиза.
