@@ -11,6 +11,7 @@ const api: DesktopApi = {
     getInfo: () => ipcRenderer.invoke(IPC_CHANNELS.appGetInfo),
     openDataDir: () => ipcRenderer.invoke(IPC_CHANNELS.appOpenDataDir),
     openExternal: (url) => ipcRenderer.invoke(IPC_CHANNELS.appOpenExternal, { url }),
+    copyText: (text) => ipcRenderer.invoke(IPC_CHANNELS.appCopyText, { text }),
   },
   db: {
     getHealth: () => ipcRenderer.invoke(IPC_CHANNELS.dbGetHealth),
@@ -55,6 +56,8 @@ const api: DesktopApi = {
   applications: {
     check: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsCheck, { jobId }),
     dryRun: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsDryRun, { jobId }),
+    generateCoverLetter: (jobId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.applicationsGenerateCoverLetter, { jobId }),
     submit: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsSubmit, { jobId }),
     list: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsList),
     retry: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsRetry, { jobId }),

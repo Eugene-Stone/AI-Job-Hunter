@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron';
+import { clipboard, ipcMain } from 'electron';
 import { z, type ZodType } from 'zod';
 import { BrowserError } from '@ai-job-hunter/browser';
 import { IPC_CHANNELS } from '@shared/channels';
@@ -13,6 +13,9 @@ import {
   browserSettingsViewSchema,
   browserStatusSchema,
   coverLetterSchema,
+  copyTextInputSchema,
+  copyTextResultSchema,
+  generatedCoverLetterSchema,
   coverLetterSaveInputSchema,
   cvActionSchema,
   cvStatusSchema,
@@ -65,6 +68,7 @@ import {
 import { HandlerError } from './errors';
 import { logger } from './logger';
 import { getAppInfo } from './services/app-info';
+import { generateCoverLetterForJob } from './services/cover-letter';
 import {
   closeBrowser,
   getBrowserStatus,
@@ -199,6 +203,10 @@ export function registerIpcHandlers(): void {
   expose(IPC_CHANNELS.appOpenExternal, openExternalInputSchema, openDataDirResultSchema, (input) =>
     openExternalUrl(input.url),
   );
+  expose(IPC_CHANNELS.appCopyText, copyTextInputSchema, copyTextResultSchema, (input) => {
+    clipboard.writeText(input.text);
+    return { copied: true };
+  });
   expose(IPC_CHANNELS.dbGetHealth, noInput, dbHealthSchema, getDbHealth);
   expose(IPC_CHANNELS.dashboardGetSummary, noInput, dashboardSummarySchema, getDashboardSummary);
 
@@ -325,6 +333,12 @@ export function registerIpcHandlers(): void {
     z.object({ jobId: z.string().min(1) }),
     applicationReadinessSchema,
     (input) => checkApplicationReadiness(input.jobId),
+  );
+  expose(
+    IPC_CHANNELS.applicationsGenerateCoverLetter,
+    z.object({ jobId: z.string().min(1) }),
+    generatedCoverLetterSchema,
+    (input) => generateCoverLetterForJob(input.jobId),
   );
   expose(
     IPC_CHANNELS.applicationsDryRun,

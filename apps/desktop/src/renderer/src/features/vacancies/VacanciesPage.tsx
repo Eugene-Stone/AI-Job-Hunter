@@ -215,6 +215,8 @@ export function VacanciesPage(): ReactElement {
   const [readinessBusy, setReadinessBusy] = useState(false);
   const [dryRunBusy, setDryRunBusy] = useState(false);
   const [dryRunReport, setDryRunReport] = useState<ApplicationDryRunResult | null>(null);
+  const [letterBusy, setLetterBusy] = useState(false);
+  const [letterCopied, setLetterCopied] = useState(false);
   const [submitBusy, setSubmitBusy] = useState(false);
   const [retryBusy, setRetryBusy] = useState(false);
   const [reconcileBusy, setReconcileBusy] = useState(false);
@@ -344,6 +346,7 @@ export function VacanciesPage(): ReactElement {
     setDryRunReport(null);
     setSubmitReport(null);
     setReconcileMessage('');
+    setLetterCopied(false);
     setReadiness(readinessCache[id] ?? null);
     try {
       const detail = await unwrap(window.api.vacancies.get(id));
@@ -707,6 +710,36 @@ export function VacanciesPage(): ReactElement {
       setDetailError(errorMessage(caught));
     } finally {
       setEvaluating(false);
+    }
+  };
+
+  const generateLetter = async (): Promise<void> => {
+    if (!selected) return;
+    setLetterBusy(true);
+    setDetailError('');
+    setLetterCopied(false);
+    try {
+      await unwrap(window.api.applications.generateCoverLetter(selected.id));
+      const detail = await unwrap(window.api.vacancies.get(selected.id));
+      setSelected(detail);
+    } catch (caught) {
+      setDetailError(errorMessage(caught));
+    } finally {
+      setLetterBusy(false);
+    }
+  };
+
+  const copyLetter = async (): Promise<void> => {
+    const letter = selected?.generatedCoverLetter;
+    if (!letter) return;
+    try {
+      const result = await unwrap(window.api.app.copyText(letter.text));
+      if (result.copied) {
+        setLetterCopied(true);
+        window.setTimeout(() => setLetterCopied(false), 1600);
+      }
+    } catch (caught) {
+      setDetailError(errorMessage(caught));
     }
   };
 
@@ -1717,6 +1750,45 @@ export function VacanciesPage(): ReactElement {
               <span className="field__label">{t('vacancies.description')}</span>
               <div className="preview-box vacancy-detail__description">
                 {selected.description || '—'}
+              </div>
+
+              <div className="generated-letter">
+                <div className="inline-actions">
+                  <button
+                    type="button"
+                    className="button button--small button--primary"
+                    onClick={() => void generateLetter()}
+                    disabled={letterBusy}
+                  >
+                    {letterBusy
+                      ? t('application.generatingLetter')
+                      : t('application.generateLetter')}
+                  </button>
+                  {selected.generatedCoverLetter ? (
+                    <button
+                      type="button"
+                      className="button button--small"
+                      onClick={() => void copyLetter()}
+                    >
+                      {letterCopied ? t('application.letterCopied') : t('application.copyLetter')}
+                    </button>
+                  ) : null}
+                </div>
+                <p className="muted-small">{t('application.generateLetterHint')}</p>
+
+                {selected.generatedCoverLetter ? (
+                  <div className="generated-letter__result">
+                    <div className="generated-letter__head">
+                      <span className="field__label">{t('application.generatedLetter')}</span>
+                      <span className="adapter-tag">
+                        {selected.generatedCoverLetter.text.length} / 1000
+                      </span>
+                    </div>
+                    <div className="preview-box generated-letter__text">
+                      {selected.generatedCoverLetter.text}
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </aside>
           </div>

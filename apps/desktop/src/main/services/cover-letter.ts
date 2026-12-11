@@ -1,0 +1,205 @@
+import { createHash } from 'node:crypto';
+import { getSetting, setSetting, getJob } from '@ai-job-hunter/database';
+import type { CoverLetter } from '@ai-job-hunter/domain';
+import {
+  AIError,
+  MAX_COVER_LETTER_CHARACTERS,
+  OpenAICompatibleProvider,
+  collectCoverLetterLinks,
+  finalizeCoverLetterText,
+  isOpenRouterFreeModel,
+} from '@ai-job-hunter/ai';
+import type { GeneratedCoverLetter } from '@shared/contracts';
+import { z } from 'zod';
+import { HandlerError } from '../errors';
+import { logger } from '../logger';
+import { getDatabase } from './database';
+import { extractCvTextFromPdf } from './cv-import';
+import { getCoverLetter, readCvFile } from './documents';
+import { getProfile } from './profile';
+import { getAiRuntimeConfig } from './settings';
+
+const provider = new OpenAICompatibleProvider();
+const PROVIDER_NAME = 'openai-compatible';
+const FREE_TIMEOUT_MS = 90_000;
+
+const storedCoverLetterSchema = z.object({
+  jobId: z.string(),
+  text: z.string().max(MAX_COVER_LETTER_CHARACTERS),
+  model: z.string(),
+  generatedAt: z.string(),
+  hash: z.string(),
+});
+
+type StoredCoverLetter = z.infer<typeof storedCoverLetterSchema>;
+
+const storedCoverLetterNullableSchema = storedCoverLetterSchema.nullable();
+
+function storageKey(jobId: string): string {
+  return `applications.generatedCoverLetter.${jobId}`;
+}
+
+function sha256(text: string): string {
+  return createHash('sha256').update(text).digest('hex');
+}
+
+function toDto(stored: StoredCoverLetter): GeneratedCoverLetter {
+  return {
+    jobId: stored.jobId,
+    text: stored.text,
+    model: stored.model,
+    generatedAt: stored.generatedAt,
+  };
+}
+
+/** Ранее сформированное письмо для вакансии, если оно уже сохранено. */
+export async function getSavedGeneratedCoverLetter(
+  jobId: string,
+): Promise<GeneratedCoverLetter | null> {
+  const stored = await getSetting(
+    getDatabase().db,
+    storageKey(jobId),
+    storedCoverLetterNullableSchema,
+    null,
+  );
+  return stored ? toDto(stored) : null;
+}
+
+/**
+ * Формирует индивидуальное сопроводительное письмо по вакансии, резюме,
+ * профилю и базовому письму из настроек. Результат сохраняется для вакансии
+ * и переиспользуется пробным/реальным/пакетным откликом.
+ */
+export async function generateCoverLetterForJob(jobId: string): Promise<GeneratedCoverLetter> {
+  const db = getDatabase().db;
+  const job = await getJob(db, jobId);
+  if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
+
+  const cv = await readCvFile();
+  if (!cv) {
+    throw new HandlerError(
+      'UNAVAILABLE',
+      'Резюме (CV) не загружено. Загрузите PDF в разделе «Профиль и документы».',
+    );
+  }
+
+  const base = await getCoverLetter();
+  if (base.text.trim().length === 0) {
+    throw new HandlerError(
+      'UNAVAILABLE',
+      'Сопроводительное письмо в профиле не заполнено. Оно нужно как основа для генерации.',
+    );
+  }
+
+  let cvText = '';
+  try {
+    cvText = await extractCvTextFromPdf(cv.buffer);
+  } catch (error) {
+    logger.warn('cv text extraction failed for cover letter', {
+      jobId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+
+  const profile = await getProfile();
+  const links = collectCoverLetterLinks({
+    linkedinUrl: profile.linkedinUrl,
+    githubUrl: profile.githubUrl,
+    portfolioUrl: profile.portfolioUrl,
+    cvText,
+  });
+
+  const runtimeConfig = await getAiRuntimeConfig();
+  const freeTier = isOpenRouterFreeModel(runtimeConfig.baseUrl, runtimeConfig.model);
+  const config = freeTier ? { ...runtimeConfig, timeoutMs: FREE_TIMEOUT_MS } : runtimeConfig;
+
+  let rawText: string;
+  try {
+    const result = await provider.generateCoverLetter(
+      {
+        vacancy: {
+          title: job.title,
+          company: job.company,
+          location: job.location,
+          url: job.canonicalUrl,
+          description: job.description ?? '',
+        },
+        candidate: {
+          fullName: profile.fullName,
+          location: profile.location,
+          seniority: profile.seniority,
+          yearsExperience: profile.yearsExperience,
+          englishLevel: profile.englishLevel,
+          desiredTitles: profile.desiredTitles,
+          mainTechnologies: profile.mainTechnologies,
+          additionalTechnologies: profile.additionalTechnologies,
+        },
+        cvText,
+        baseCoverLetter: base.text,
+        links,
+        maxCharacters: MAX_COVER_LETTER_CHARACTERS,
+      },
+      config,
+    );
+    rawText = result.text;
+  } catch (error) {
+    if (error instanceof AIError) {
+      if (error.code === 'RATE_LIMIT') {
+        throw new HandlerError(
+          'UNAVAILABLE',
+          'Провайдер ограничил частоту запросов (429). Повторите генерацию позже.',
+        );
+      }
+      if (
+        error.code === 'AUTH' ||
+        error.code === 'BAD_REQUEST' ||
+        error.code === 'NOT_FOUND' ||
+        error.code === 'INVALID_RESPONSE'
+      ) {
+        throw new HandlerError('UNAVAILABLE', error.message);
+      }
+      throw new HandlerError('UNAVAILABLE', `Не удалось сформировать письмо: ${error.message}`);
+    }
+    throw new HandlerError(
+      'UNAVAILABLE',
+      `Не удалось сформировать письмо: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+
+  const text = finalizeCoverLetterText(rawText, links, MAX_COVER_LETTER_CHARACTERS);
+  if (!text) {
+    throw new HandlerError('UNAVAILABLE', 'AI вернул пустое письмо. Попробуйте ещё раз.');
+  }
+
+  const stored: StoredCoverLetter = {
+    jobId,
+    text,
+    model: config.model,
+    generatedAt: new Date().toISOString(),
+    hash: sha256(text),
+  };
+  await setSetting(db, storageKey(jobId), storedCoverLetterSchema, stored);
+
+  logger.info('cover letter generated', {
+    jobId,
+    characters: text.length,
+    links: links.length,
+    provider: PROVIDER_NAME,
+  });
+
+  return toDto(stored);
+}
+
+/**
+ * Письмо для отправки отклика: сохранённое ранее или сгенерированное сейчас.
+ * Именно оно подставляется в форму вместо статичного письма из настроек.
+ */
+export async function resolveApplicationCoverLetter(jobId: string): Promise<CoverLetter> {
+  const saved = await getSavedGeneratedCoverLetter(jobId);
+  const letter = saved ?? (await generateCoverLetterForJob(jobId));
+  return {
+    text: letter.text,
+    hash: sha256(letter.text),
+    updatedAt: letter.generatedAt,
+  };
+}

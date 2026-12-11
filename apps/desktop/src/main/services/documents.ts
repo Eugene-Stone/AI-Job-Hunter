@@ -43,6 +43,15 @@ export async function getCvStatus(): Promise<CvStatus> {
   };
 }
 
+/** Читает сохранённый PDF резюме для локального анализа и генерации письма. */
+export async function readCvFile(): Promise<{ metadata: CvMetadata; buffer: Buffer } | null> {
+  const metadata = await readCvMetadata();
+  if (!metadata) return null;
+  const path = join(cvDirectory(), metadata.storedName);
+  if (!existsSync(path)) return null;
+  return { metadata, buffer: await readFile(path) };
+}
+
 export async function pickCv(): Promise<CvActionResult> {
   const selection = await dialog.showOpenDialog({
     title: 'Выберите резюме в формате PDF',

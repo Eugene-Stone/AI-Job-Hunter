@@ -1997,3 +1997,35 @@ select.input {
 .support-callout__body .panel__title {
   margin-bottom: 4px;
 }
+
+/* ---------- AI-generated cover letter ---------- */
+
+.generated-letter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.generated-letter__result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.generated-letter__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.generated-letter__text {
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.55;
+}

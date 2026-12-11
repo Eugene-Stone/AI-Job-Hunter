@@ -1,3 +1,4 @@
+export * from './cover-letter';
 export * from './decision';
 export * from './openai-compatible';
 export * from './prompt';

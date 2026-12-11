@@ -293,6 +293,13 @@ export const ru = {
   'application.readiness': 'Готовность отклика',
   'application.check': 'Проверить готовность',
   'application.checking': 'Проверяем готовность…',
+  'application.generateLetter': 'Сформировать отклик',
+  'application.generatingLetter': 'Формируем письмо…',
+  'application.generateLetterHint':
+    'ИИ проанализирует вакансию, резюме и письмо из профиля. Результат будет использован при отклике.',
+  'application.generatedLetter': 'Сопроводительное письмо (ИИ)',
+  'application.copyLetter': 'Копировать',
+  'application.letterCopied': 'Скопировано',
   'application.dryRun': 'Пробный отклик',
   'application.dryRunHint': 'Заполнить форму без отправки и показать скриншот',
   'application.dryRunFilled': 'Заполнено',

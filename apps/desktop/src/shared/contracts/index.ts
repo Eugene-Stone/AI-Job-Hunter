@@ -1,7 +1,7 @@
 import type { CoverLetter, SourceCreateInput, SourceUpdateInput } from '@ai-job-hunter/domain';
 import type { CandidateProfile } from '@ai-job-hunter/domain';
 import type { IpcResult } from './common';
-import type { AppInfo, DashboardSummary, DbHealth, OpenDataDirResult } from './app';
+import type { AppInfo, CopyTextResult, DashboardSummary, DbHealth, OpenDataDirResult } from './app';
 import type { SourceDto, SourceTestResult } from './sources';
 import type { CvActionResult, CvStatus } from './documents';
 import type { BrowserStatus } from './browser';
@@ -26,6 +26,7 @@ import type {
   Evaluation,
   VacancyClearResult,
   EvaluationRunStatus,
+  GeneratedCoverLetter,
   JobDetail,
   ScanStatus,
   VacancyListInput,
@@ -48,6 +49,7 @@ export interface DesktopApi {
     getInfo(): Promise<IpcResult<AppInfo>>;
     openDataDir(): Promise<IpcResult<OpenDataDirResult>>;
     openExternal(url: string): Promise<IpcResult<OpenDataDirResult>>;
+    copyText(text: string): Promise<IpcResult<CopyTextResult>>;
   };
   db: {
     getHealth(): Promise<IpcResult<DbHealth>>;
@@ -108,6 +110,7 @@ export interface DesktopApi {
   };
   applications: {
     check(jobId: string): Promise<IpcResult<ApplicationReadiness>>;
+    generateCoverLetter(jobId: string): Promise<IpcResult<GeneratedCoverLetter>>;
     dryRun(jobId: string): Promise<IpcResult<ApplicationDryRunResult>>;
     submit(jobId: string): Promise<IpcResult<ApplicationSubmitResult>>;
     openScreenshot(jobId: string): Promise<IpcResult<ApplicationScreenshotResult>>;

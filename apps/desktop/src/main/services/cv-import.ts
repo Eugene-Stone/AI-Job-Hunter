@@ -13,7 +13,7 @@ export interface CvImportResult {
   fields: string[];
 }
 
-async function extractPdfText(data: Uint8Array): Promise<string> {
+export async function extractCvTextFromPdf(data: Uint8Array): Promise<string> {
   // unpdf использует serverless-сборку PDF.js и не требует нативных модулей.
   const { extractText, getDocumentProxy } = await import('unpdf');
   const pdf = await getDocumentProxy(data);
@@ -27,11 +27,13 @@ async function extractPdfText(data: Uint8Array): Promise<string> {
 }
 
 /**
- * Извлекает текст PDF локально и дополняет профиль. Текст резюме не уходит
- * в LLM и не сохраняется целиком; в БД попадают только поля профиля.
+ * Извлекает текст PDF локально и дополняет профиль при импорте.
+ * Текст резюме не сохраняется целиком; в БД попадают только поля профиля.
+ * Для генерации сопроводительного письма текст читается отдельно и уходит
+ * в LLM только по явному действию пользователя.
  */
 export async function importProfileFromPdfBuffer(buffer: Uint8Array): Promise<CvImportResult> {
-  const text = await extractPdfText(buffer);
+  const text = await extractCvTextFromPdf(buffer);
   const extracted = extractResumeData(text);
   const db = getDatabase().db;
 

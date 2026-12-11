@@ -38,6 +38,7 @@ import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
 import { getCoverLetter, getCvStatus } from './documents';
+import { resolveApplicationCoverLetter } from './cover-letter';
 import { analyzeApplication } from './reviews';
 import { getLimitSettings } from './settings';
 import { getProfile } from './profile';
@@ -231,7 +232,9 @@ export async function dryRunApplication(jobId: string): Promise<ApplicationDryRu
     );
   }
 
-  const coverLetter = await getCoverLetter();
+  // Для отправки используется индивидуальное письмо, сформированное ИИ
+  // по вакансии. Если его ещё нет — генерируем перед заполнением формы.
+  const coverLetter = await resolveApplicationCoverLetter(jobId);
   if (coverLetter.text.trim().length === 0) {
     throw new HandlerError('UNAVAILABLE', 'Сопроводительное письмо не заполнено');
   }
@@ -351,7 +354,9 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
     );
   }
 
-  const coverLetter = await getCoverLetter();
+  // Для отправки используется индивидуальное письмо, сформированное ИИ
+  // по вакансии. Если его ещё нет — генерируем перед заполнением формы.
+  const coverLetter = await resolveApplicationCoverLetter(jobId);
   if (coverLetter.text.trim().length === 0) {
     throw new HandlerError('UNAVAILABLE', 'Сопроводительное письмо не заполнено');
   }

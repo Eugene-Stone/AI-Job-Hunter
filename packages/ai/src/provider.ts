@@ -1,3 +1,4 @@
+import { buildCoverLetterMessages, type CoverLetterInput } from './cover-letter';
 import { vacancyDecisionSchema, type VacancyDecision } from './decision';
 import { buildEvaluationMessages, type EvaluationProfile, type VacancyInput } from './prompt';
 import {
@@ -53,9 +54,17 @@ export interface ClassificationInput {
   profile: EvaluationProfile;
 }
 
+export interface CoverLetterResult {
+  text: string;
+  model: string;
+  latencyMs: number;
+  usage: TokenUsage | null;
+}
+
 export interface AIProvider {
   testConnection(config: AIConfig): Promise<ProviderConnectionResult>;
   classifyVacancy(input: ClassificationInput, config: AIConfig): Promise<ClassificationResult>;
+  generateCoverLetter(input: CoverLetterInput, config: AIConfig): Promise<CoverLetterResult>;
 }
 
 const DEFAULT_TIMEOUT_MS = 45_000;
@@ -251,6 +260,89 @@ export class OpenAICompatibleProvider implements AIProvider {
       return {
         decision: parsed.data,
         rawResponse: content.slice(0, MAX_RAW_RESPONSE),
+        model: config.model,
+        latencyMs: Date.now() - startedAt,
+        usage: readUsage(payload),
+      };
+    } catch (error) {
+      if (error instanceof AIError) throw error;
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new AIError('TIMEOUT', 'Превышено время ожидания ответа модели');
+      }
+      throw new AIError(
+        'NETWORK',
+        `Не удалось связаться с провайдером: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async generateCoverLetter(input: CoverLetterInput, config: AIConfig): Promise<CoverLetterResult> {
+    const baseUrl = config.baseUrl.trim().replace(/\/+$/, '');
+    if (!baseUrl || !config.apiKey.trim()) {
+      throw new AIError('AUTH', 'AI-провайдер не настроен');
+    }
+
+    const messages = buildCoverLetterMessages(input);
+    const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const startedAt = Date.now();
+
+    try {
+      const response = await this.fetchImpl(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${config.apiKey.trim()}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          model: config.model,
+          messages: [
+            { role: 'system', content: messages.system },
+            { role: 'user', content: messages.user },
+          ],
+          temperature: 0.4,
+          max_tokens: 1600,
+          stream: false,
+        }),
+        signal: controller.signal,
+      });
+
+      if (response.status === 401 || response.status === 403) {
+        throw new AIError('AUTH', 'Провайдер отклонил API-ключ');
+      }
+      if (response.status === 429) {
+        throw new AIError('RATE_LIMIT', 'Провайдер ограничил частоту запросов');
+      }
+      if (!response.ok) {
+        const detail = await readErrorMessage(response);
+        const suffix = detail ? `: ${detail}` : '';
+        if (response.status === 400) {
+          throw new AIError(
+            'BAD_REQUEST',
+            `Провайдер отклонил запрос (HTTP 400)${suffix}. Проверьте имя модели и base URL.`,
+          );
+        }
+        if (response.status === 404) {
+          throw new AIError(
+            'NOT_FOUND',
+            `Эндпоинт провайдера не найден (HTTP 404)${suffix}. Проверьте base URL.`,
+          );
+        }
+        throw new AIError('PROVIDER_ERROR', `Провайдер ответил HTTP ${response.status}${suffix}`);
+      }
+
+      const payload: unknown = await response.json();
+      const text = readContent(payload).trim();
+      if (!text) {
+        throw new AIError('INVALID_RESPONSE', 'Провайдер вернул пустое письмо');
+      }
+
+      return {
+        text: text.slice(0, MAX_RAW_RESPONSE),
         model: config.model,
         latencyMs: Date.now() - startedAt,
         usage: readUsage(payload),

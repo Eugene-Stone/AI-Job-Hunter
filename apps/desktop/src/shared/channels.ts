@@ -6,6 +6,7 @@ export const IPC_CHANNELS = {
   appGetInfo: 'app:get-info',
   appOpenDataDir: 'app:open-data-dir',
   appOpenExternal: 'app:open-external',
+  appCopyText: 'app:copy-text',
   dbGetHealth: 'db:get-health',
   dashboardGetSummary: 'dashboard:get-summary',
 
@@ -53,6 +54,7 @@ export const IPC_CHANNELS = {
   vacanciesExclude: 'vacancies:exclude',
   applicationsCheck: 'applications:check',
   applicationsDryRun: 'applications:dryRun',
+  applicationsGenerateCoverLetter: 'applications:generate-cover-letter',
   applicationsSubmit: 'applications:submit',
   applicationsList: 'applications:list',
   applicationsRetry: 'applications:retry',

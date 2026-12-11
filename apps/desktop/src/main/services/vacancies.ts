@@ -26,6 +26,7 @@ import { HandlerError } from '../errors';
 import { resetAvailabilityStatus } from './availability';
 import { getEvaluationForJob, resetEvaluationStatus } from './evaluation';
 import { getDatabase } from './database';
+import { getSavedGeneratedCoverLetter } from './cover-letter';
 import { getProfile } from './profile';
 
 function iso(value: Date | null | undefined): string | null {
@@ -234,6 +235,7 @@ export async function getVacancy(id: string): Promise<JobDetail> {
       (row.rejectionKind as 'AI' | 'HARD' | 'STACK' | 'UNAVAILABLE' | 'USER' | null) ?? null,
     appliedAt: iso(row.appliedAt),
     formClassification: parseFormAnalysis(row.formAnalysisJson)?.classification ?? null,
+    generatedCoverLetter: await getSavedGeneratedCoverLetter(row.id),
   };
 }
 

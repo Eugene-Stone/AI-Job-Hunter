@@ -56,3 +56,15 @@ export const openExternalInputSchema = z.object({
 });
 
 export type OpenExternalInput = z.infer<typeof openExternalInputSchema>;
+
+export const copyTextInputSchema = z.object({
+  text: z.string().min(1).max(20_000),
+});
+
+export type CopyTextInput = z.infer<typeof copyTextInputSchema>;
+
+export const copyTextResultSchema = z.object({
+  copied: z.boolean(),
+});
+
+export type CopyTextResult = z.infer<typeof copyTextResultSchema>;

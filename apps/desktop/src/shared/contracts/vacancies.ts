@@ -47,6 +47,15 @@ export const evaluationSchema = z.object({
 
 export type Evaluation = z.infer<typeof evaluationSchema>;
 
+export const generatedCoverLetterSchema = z.object({
+  jobId: z.string(),
+  text: z.string().max(1000),
+  model: z.string(),
+  generatedAt: z.string(),
+});
+
+export type GeneratedCoverLetter = z.infer<typeof generatedCoverLetterSchema>;
+
 export const jobDetailSchema = jobListItemSchema.extend({
   description: z.string(),
   publishedAt: z.string().nullable(),
@@ -54,6 +63,7 @@ export const jobDetailSchema = jobListItemSchema.extend({
   duplicateOfId: z.string().nullable(),
   evaluation: evaluationSchema.nullable(),
   formAnalysis: detectedAnalysisSchema.nullable().default(null),
+  generatedCoverLetter: generatedCoverLetterSchema.nullable().default(null),
 });
 
 export type JobDetail = z.infer<typeof jobDetailSchema>;
