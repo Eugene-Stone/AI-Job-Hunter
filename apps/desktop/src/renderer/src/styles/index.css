@@ -484,40 +484,6 @@ button {
 
 /* ---------- Safety banner ---------- */
 
-.safety-banner {
-  display: flex;
-  gap: 14px;
-  padding: 16px 18px;
-  border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--border));
-  border-radius: var(--radius);
-  background: var(--warning-soft);
-}
-
-.safety-banner__icon {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  flex: 0 0 24px;
-  border-radius: 50%;
-  background: var(--warning);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.safety-banner__title {
-  margin-bottom: 2px;
-  font-size: 13.5px;
-  font-weight: 650;
-}
-
-.safety-banner__text {
-  color: var(--text-muted);
-  font-size: 12.5px;
-  line-height: 1.55;
-}
-
 /* ---------- Badges / buttons ---------- */
 
 .badge {

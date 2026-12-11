@@ -64,9 +64,6 @@ export const ru = {
   'dashboard.db.file': 'Файл',
   'dashboard.db.schema': 'Версия схемы',
   'dashboard.db.migrations': 'Применено миграций',
-  'dashboard.safety.title': 'Безопасный режим по умолчанию',
-  'dashboard.safety.text':
-    'Сбор и анализ работают, автоматическая отправка откликов отключена. Сложные и неопределённые формы попадут в ручной разбор. Жёсткие исключения (например, военная тематика) блокируют отклик при любом решении модели.',
   'dashboard.action.scan': 'Запустить сканирование',
   'dashboard.action.scanHint':
     'Собирает вакансии с включённых источников (Djinni, DOU, Robota.ua и Work.ua)',
@@ -136,8 +133,6 @@ export const ru = {
   'sources.adapter.generic': 'Универсальный',
   'sources.status.ready': 'В работе',
   'sources.status.soon': 'Скоро',
-  'sources.adapterHint':
-    'Сейчас сбор работает для Djinni, DOU, Robota.ua и Work.ua. Остальные адаптеры можно открыть в браузере и проверить URL, но сканирование для них пока недоступно.',
   'sources.scanUnavailable': 'Адаптер ещё в разработке',
   'sources.scanning': 'Сканирование',
   'sources.scanningShort': 'Сканирую…',

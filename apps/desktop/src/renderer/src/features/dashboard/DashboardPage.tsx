@@ -5,7 +5,6 @@ import type { ScanStatus } from '@shared/contracts';
 import { t } from '@/i18n';
 import { Badge } from '@/components/Badge';
 import { PageHeader } from '@/components/PageHeader';
-import { SafetyBanner } from '@/components/SafetyBanner';
 import { StatCard } from '@/components/StatCard';
 import { useIpcData } from '@/app/useIpcData';
 import { errorMessage, unwrap } from '@/lib/ipc';
@@ -366,8 +365,6 @@ export function DashboardPage(): ReactElement {
           {t('dashboard.support.button')}
         </Link>
       </section>
-
-      <SafetyBanner />
     </div>
   );
 }

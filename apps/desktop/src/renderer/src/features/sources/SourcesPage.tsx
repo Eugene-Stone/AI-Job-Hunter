@@ -359,7 +359,6 @@ export function SourcesPage(): ReactElement {
         </button>
       </div>
 
-      <div className="status-line status-line--info">{t('sources.adapterHint')}</div>
       {message ? (
         <div className="status-line status-line--success">
           {message === t('sources.scanStarted') ? (

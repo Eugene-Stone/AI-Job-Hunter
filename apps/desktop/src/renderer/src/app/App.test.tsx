@@ -226,11 +226,11 @@ describe('application shell', () => {
     expect(window.api.dashboard.getSummary).toHaveBeenCalledTimes(1);
   });
 
-  it('does not show the automatic applications badge', () => {
+  it('does not show removed status badges and banners', () => {
     render(<App />);
 
     expect(screen.queryByText('Автоотклики выключены')).not.toBeInTheDocument();
-    expect(screen.getByText(/Безопасный режим по умолчанию/)).toBeInTheDocument();
+    expect(screen.queryByText(/Безопасный режим по умолчанию/)).not.toBeInTheDocument();
   });
 
   it('navigates between sections', async () => {
