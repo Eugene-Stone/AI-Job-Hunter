@@ -18,7 +18,10 @@ mac:
   icon: resources/icon.png
   minimumSystemVersion: '12.0'
   target:
-    - dmg
+    - target: dmg
+      arch:
+        - x64
+        - arm64
 
 win:
   icon: resources/icon.png

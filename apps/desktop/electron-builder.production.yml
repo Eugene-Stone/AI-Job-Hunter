@@ -19,7 +19,10 @@ mac:
   # Electron 43 — последняя официальная ветка с поддержкой macOS 12 Monterey.
   minimumSystemVersion: '12.0'
   target:
-    - dmg
+    - target: dmg
+      arch:
+        - x64
+        - arm64
 
 win:
   icon: resources/icon.png

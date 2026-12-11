@@ -600,9 +600,10 @@ CV и cover letter обновляются и валидируются. — **в�
   `electron-builder.production.yml` (разные appId, productName, артефакты и каталоги).
 - ✅ Иконка приложения из логотипа; команды `pnpm build:personal|production`,
   `pnpm package:personal|production`.
-- ✅ macOS DMG собраны и проверены:
-  - `release/production/AI-Job-Hunter-0.1.0-x64.dmg`;
-  - `release/personal/AI-Job-Hunter-Personal-0.1.0-x64.dmg`.
+- ✅ macOS DMG собраны для x64 и arm64 (Apple Silicon):
+  - `release/production/AI-Job-Hunter-0.1.0-{x64,arm64}.dmg`;
+  - `release/personal/AI-Job-Hunter-Personal-0.1.0-{x64,arm64}.dmg`.
+- ✅ `minimumSystemVersion = 12.0`; arm64-пакет содержит нативные `@libsql/darwin-arm64`.
 - ⏳ Windows installer (x64) — собрать и проверить на Windows-машине владельца.
 - ⏳ Backup/export, диагностический бандл без секретов.
 - ⏳ Чек-лист кросс-платформенного тестирования, руководство пользователя.

@@ -127,8 +127,8 @@ pnpm package:production  # DMG/установщик Production → release/produ
 pnpm check:production    # проверка production-сборки после build:production
 ```
 
-macOS-пакеты собираются без подписи Developer ID: при первом запуске система может
-показать предупреждение Gatekeeper. Windows-установщик собирается и проверяется на
+macOS-пакеты собираются для x64 и arm64 без подписи Developer ID: при первом запуске
+система может показать предупреждение Gatekeeper. Минимальная версия — macOS 12. Windows-установщик собирается и проверяется на
 Windows-машине.
 
 ## Стек

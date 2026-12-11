@@ -28,3 +28,14 @@ minimumReleaseAgeExclude:
   - '@typescript-eslint/visitor-keys@8.75.0'
   - typescript-eslint@8.75.0
   - vite@8.4.2
+
+# Нужно для сборки установщиков под обе архитектуры macOS (и Windows/Linux)
+# с одной машины: pnpm ставит платформенные optional-бинарники для всех целей.
+supportedArchitectures:
+  os:
+    - darwin
+    - win32
+    - linux
+  cpu:
+    - x64
+    - arm64
