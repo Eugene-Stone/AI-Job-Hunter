@@ -15,7 +15,6 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/', label: t('nav.dashboard'), icon: 'dashboard', end: true },
   { to: '/sources', label: t('nav.sources'), icon: 'sources' },
   { to: '/vacancies', label: t('nav.vacancies'), icon: 'vacancies' },
-  { to: '/review', label: t('nav.review'), icon: 'review' },
   { to: '/applications', label: t('nav.applications'), icon: 'applications' },
   { to: '/profile', label: t('nav.profile'), icon: 'profile' },
   { to: '/settings', label: t('nav.settings'), icon: 'settings' },
@@ -111,10 +110,6 @@ export function AppShell(): ReactElement {
               {t('shell.debugBrowser')}
             </span>
           ) : null}
-          <span className="status-pill" title={t('shell.autoApplyOffHint')}>
-            <span className="status-pill__dot" aria-hidden="true" />
-            {t('shell.autoApplyOff')}
-          </span>
         </header>
 
         <div className="workspace__content" key={location.pathname}>

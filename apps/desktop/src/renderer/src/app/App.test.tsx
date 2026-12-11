@@ -226,10 +226,10 @@ describe('application shell', () => {
     expect(window.api.dashboard.getSummary).toHaveBeenCalledTimes(1);
   });
 
-  it('shows that automatic applications are disabled', () => {
+  it('does not show the automatic applications badge', () => {
     render(<App />);
 
-    expect(screen.getAllByText('Автоотклики выключены').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Автоотклики выключены')).not.toBeInTheDocument();
     expect(screen.getByText(/Безопасный режим по умолчанию/)).toBeInTheDocument();
   });
 
@@ -275,13 +275,14 @@ describe('application shell', () => {
     expect(input).toHaveValue('Fullstack, React');
   });
 
-  it('shows the manual review queue', async () => {
+  it('navigates to the support page', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('link', { name: 'Ручной разбор' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Поддержать' }));
 
-    expect(await screen.findByRole('heading', { name: 'Ручной разбор' })).toBeInTheDocument();
-    expect(await screen.findByText('Очередь пуста')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Поддержать AI Job Hunter', level: 1 }),
+    ).toBeInTheDocument();
   });
 
   it('shows an honest empty state when no vacancies were collected', async () => {

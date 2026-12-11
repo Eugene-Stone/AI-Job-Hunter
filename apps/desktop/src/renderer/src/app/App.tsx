@@ -5,7 +5,6 @@ import { ThemeProvider } from './theme';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { SourcesPage } from '@/features/sources/SourcesPage';
 import { VacanciesPage } from '@/features/vacancies/VacanciesPage';
-import { ReviewQueuePage } from '@/features/review-queue/ReviewQueuePage';
 import { ApplicationsPage } from '@/features/applications/ApplicationsPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
@@ -33,7 +32,6 @@ export function App(): ReactElement {
             <Route index element={<DashboardPage />} />
             <Route path="sources" element={<SourcesPage />} />
             <Route path="vacancies" element={<VacanciesPage />} />
-            <Route path="review" element={<ReviewQueuePage />} />
             <Route path="applications" element={<ApplicationsPage />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="settings" element={<SettingsPage />} />
