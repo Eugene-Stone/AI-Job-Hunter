@@ -8,6 +8,7 @@ import type {
   ApplicationReadiness,
   ApplicationSubmitResult,
   AvailabilityStatus,
+  CoverLetterBatchStatus,
   CoverLetterLanguage,
   DetectedAnalysis,
   Evaluation,
@@ -219,6 +220,10 @@ export function VacanciesPage(): ReactElement {
   const [letterBusy, setLetterBusy] = useState(false);
   const [letterCopied, setLetterCopied] = useState(false);
   const [letterLanguage, setLetterLanguage] = useState<CoverLetterLanguage>('auto');
+  const [letterBatch, setLetterBatch] = useState<CoverLetterBatchStatus | null>(null);
+  const [letterBatchBusy, setLetterBatchBusy] = useState(false);
+  const [letterBatchStopping, setLetterBatchStopping] = useState(false);
+  const [hideLetterBatchPanel, setHideLetterBatchPanel] = useState(false);
   const [submitBusy, setSubmitBusy] = useState(false);
   const [retryBusy, setRetryBusy] = useState(false);
   const [reconcileBusy, setReconcileBusy] = useState(false);
@@ -441,6 +446,10 @@ export function VacanciesPage(): ReactElement {
     adapterLabelForKey(batchStatus?.currentJobAdapterKey) ??
     batchStatus?.currentJobSourceName ??
     null;
+  const letterBatchAdapterLabel =
+    adapterLabelForKey(letterBatch?.currentJobAdapterKey) ??
+    letterBatch?.currentJobSourceName ??
+    null;
   const evalAdapterLabel =
     adapterLabelForKey(evalRun?.currentJobAdapterKey) ?? evalRun?.currentJobSourceName ?? null;
   const availabilityAdapterLabel =
@@ -593,6 +602,61 @@ export function VacanciesPage(): ReactElement {
     };
   }, [reload]);
 
+  useEffect(() => {
+    let active = true;
+
+    const tick = async (): Promise<void> => {
+      try {
+        const result = await window.api.applications.coverLetterBatchStatus();
+        if (!active || !result.ok) return;
+        setLetterBatch(result.data);
+        if (result.data.running) setHideLetterBatchPanel(false);
+        else setLetterBatchStopping(false);
+      } catch {
+        // Фоновый опрос не должен ломать страницу.
+      }
+    };
+
+    void tick();
+    const timer = setInterval(() => void tick(), 2000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
+
+  const startLetterBatch = async (): Promise<void> => {
+    const count = letterBatch?.available ?? 0;
+    if (count <= 0) return;
+    if (!window.confirm(t('applications.letterBatchConfirm').replace('{count}', String(count)))) {
+      return;
+    }
+    setHideLetterBatchPanel(false);
+    setLetterBatchStopping(false);
+    setLetterBatchBusy(true);
+    setError('');
+    try {
+      setLetterBatch(await unwrap(window.api.applications.coverLetterBatchStart()));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setLetterBatchBusy(false);
+    }
+  };
+
+  const stopLetterBatch = async (): Promise<void> => {
+    setLetterBatchBusy(true);
+    setLetterBatchStopping(true);
+    try {
+      setLetterBatch(await unwrap(window.api.applications.coverLetterBatchStop()));
+    } catch (caught) {
+      setLetterBatchStopping(false);
+      setError(errorMessage(caught));
+    } finally {
+      setLetterBatchBusy(false);
+    }
+  };
+
   const startBatch = async (): Promise<void> => {
     setHideBatchPanel(false);
     setBatchStopping(false);
@@ -739,6 +803,8 @@ export function VacanciesPage(): ReactElement {
       await unwrap(window.api.applications.generateCoverLetter(selected.id, letterLanguage));
       const detail = await unwrap(window.api.vacancies.get(selected.id));
       setSelected(detail);
+      const status = await window.api.applications.coverLetterBatchStatus();
+      if (status.ok) setLetterBatch(status.data);
     } catch (caught) {
       setDetailError(errorMessage(caught));
     } finally {
@@ -1038,6 +1104,33 @@ export function VacanciesPage(): ReactElement {
                 {`${t('applications.batchStart')} (${maxPerRun})`}
               </button>
             ) : null}
+            {letterBatch?.running ? (
+              <button
+                type="button"
+                className="button button--small button--danger"
+                onClick={() => void stopLetterBatch()}
+                disabled={letterBatchBusy || letterBatchStopping}
+              >
+                {letterBatchStopping
+                  ? t('applications.letterBatchStopping')
+                  : t('applications.letterBatchStop')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="button button--small"
+                onClick={() => void startLetterBatch()}
+                disabled={
+                  letterBatchBusy ||
+                  (letterBatch?.available ?? 0) <= 0 ||
+                  evalRun?.running === true ||
+                  batchStatus?.running === true
+                }
+                title={t('applications.letterBatchHint')}
+              >
+                {`${t('applications.letterBatchStart')} (${letterBatch?.available ?? 0})`}
+              </button>
+            )}
             <button
               type="button"
               className="button button--small"
@@ -1206,6 +1299,88 @@ export function VacanciesPage(): ReactElement {
           {batchStatus.lastError ? (
             <div className="status-line status-line--error" style={{ marginTop: 8 }}>
               {batchStatus.lastError}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {letterBatch && (letterBatch.running || letterBatch.total > 0) && !hideLetterBatchPanel ? (
+        <section
+          className="panel panel--closable"
+          aria-label={t('applications.letterBatchProgress')}
+        >
+          <div className="toolbar">
+            <div className="panel-heading">
+              {letterBatch.running ? (
+                <span className="spinner spinner--small" aria-hidden="true" />
+              ) : null}
+              <h2 className="panel__title" style={{ marginBottom: 0 }}>
+                {t('applications.letterBatchProgress')}
+              </h2>
+              <span className="muted-small">
+                {t('applications.batchProcessed')}: {letterBatch.processed} / {letterBatch.total}
+              </span>
+            </div>
+            {letterBatch.running ? (
+              <button
+                type="button"
+                className="button button--small button--danger"
+                onClick={() => void stopLetterBatch()}
+                disabled={letterBatchBusy || letterBatchStopping}
+              >
+                {letterBatchStopping
+                  ? t('applications.letterBatchStopping')
+                  : t('applications.letterBatchStop')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="icon-button panel__close"
+                onClick={() => setHideLetterBatchPanel(true)}
+                title={t('common.hidePanel')}
+                aria-label={t('common.hidePanel')}
+              >
+                ×
+              </button>
+            )}
+          </div>
+          {letterBatch.currentJobTitle ? (
+            <p className="muted-small" style={{ marginTop: 6 }}>
+              {t('applications.batchCurrent')}:{' '}
+              {letterBatchAdapterLabel
+                ? `${letterBatchAdapterLabel} — ${letterBatch.currentJobTitle}`
+                : letterBatch.currentJobTitle}
+            </p>
+          ) : null}
+          {letterBatch.running ? (
+            <div
+              className="scan-progress__bar scan-progress__bar--running"
+              style={{ marginTop: 8 }}
+              aria-hidden="true"
+            >
+              <span
+                style={{
+                  width: `${
+                    letterBatch.total > 0
+                      ? Math.round((letterBatch.processed / letterBatch.total) * 100)
+                      : 0
+                  }%`,
+                }}
+              />
+            </div>
+          ) : null}
+          <div className="inline-actions" style={{ marginTop: 8 }}>
+            <Badge tone="success">
+              {`${t('applications.letterBatchGenerated')}: ${letterBatch.generated}`}
+            </Badge>
+            <Badge tone="danger">{`${t('applications.batchFailed')}: ${letterBatch.failed}`}</Badge>
+            <Badge tone="neutral">
+              {`${t('applications.letterBatchRemaining')}: ${letterBatch.available}`}
+            </Badge>
+          </div>
+          {letterBatch.lastError ? (
+            <div className="status-line status-line--error" style={{ marginTop: 8 }}>
+              {letterBatch.lastError}
             </div>
           ) : null}
         </section>

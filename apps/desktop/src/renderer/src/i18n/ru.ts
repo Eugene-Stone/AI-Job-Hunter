@@ -395,6 +395,16 @@ export const ru = {
 
   'applications.title': 'Отклики',
   'applications.subtitle': 'История отправленных откликов и их статусы',
+  'applications.letterBatchStart': 'Сформировать отклики',
+  'applications.letterBatchConfirm':
+    'Сформировать письма для {count} вакансий? Текст резюме будет отправлен AI-провайдеру.',
+  'applications.letterBatchProgress': 'Формирование сопроводительных писем',
+  'applications.letterBatchGenerated': 'Сформировано',
+  'applications.letterBatchRemaining': 'Осталось',
+  'applications.letterBatchStop': 'Остановить формирование',
+  'applications.letterBatchStopping': 'Останавливаем…',
+  'applications.letterBatchHint':
+    'Формирует письма для вакансий с простой формой без готового письма. Повторно готовые не генерируются.',
   'applications.batchStart': 'Отправить отклики',
   'applications.batchStop': 'Остановить отправку',
   'applications.batchStopping': 'Остановка…',

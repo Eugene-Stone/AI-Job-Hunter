@@ -259,6 +259,24 @@ export const applicationBatchStatusSchema = z.object({
 
 export type ApplicationBatchStatus = z.infer<typeof applicationBatchStatusSchema>;
 
+export const coverLetterBatchStatusSchema = z.object({
+  running: z.boolean(),
+  total: z.number().int().nonnegative(),
+  processed: z.number().int().nonnegative(),
+  generated: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+  available: z.number().int().nonnegative(),
+  currentJobId: z.string().nullable(),
+  currentJobTitle: z.string().nullable(),
+  currentJobSourceName: z.string().nullable(),
+  currentJobAdapterKey: z.string().nullable(),
+  startedAt: z.string().nullable(),
+  finishedAt: z.string().nullable(),
+  lastError: z.string().nullable(),
+});
+
+export type CoverLetterBatchStatus = z.infer<typeof coverLetterBatchStatusSchema>;
+
 export const applicationScreenshotResultSchema = z.object({
   opened: z.boolean(),
   message: z.string().optional(),

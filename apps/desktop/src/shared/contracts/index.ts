@@ -26,6 +26,7 @@ import type {
   Evaluation,
   VacancyClearResult,
   EvaluationRunStatus,
+  CoverLetterBatchStatus,
   CoverLetterLanguage,
   GeneratedCoverLetter,
   JobDetail,
@@ -115,6 +116,9 @@ export interface DesktopApi {
       jobId: string,
       language?: CoverLetterLanguage,
     ): Promise<IpcResult<GeneratedCoverLetter>>;
+    coverLetterBatchStart(): Promise<IpcResult<CoverLetterBatchStatus>>;
+    coverLetterBatchStop(): Promise<IpcResult<CoverLetterBatchStatus>>;
+    coverLetterBatchStatus(): Promise<IpcResult<CoverLetterBatchStatus>>;
     dryRun(jobId: string): Promise<IpcResult<ApplicationDryRunResult>>;
     submit(jobId: string): Promise<IpcResult<ApplicationSubmitResult>>;
     openScreenshot(jobId: string): Promise<IpcResult<ApplicationScreenshotResult>>;

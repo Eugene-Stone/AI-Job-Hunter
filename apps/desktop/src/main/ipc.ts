@@ -15,6 +15,7 @@ import {
   coverLetterSchema,
   copyTextInputSchema,
   copyTextResultSchema,
+  coverLetterBatchStatusSchema,
   generateCoverLetterInputSchema,
   generatedCoverLetterSchema,
   coverLetterSaveInputSchema,
@@ -70,6 +71,11 @@ import { HandlerError } from './errors';
 import { logger } from './logger';
 import { getAppInfo } from './services/app-info';
 import { generateCoverLetterForJob } from './services/cover-letter';
+import {
+  getCoverLetterBatchStatus,
+  startCoverLetterBatch,
+  stopCoverLetterBatch,
+} from './services/cover-letter-batch';
 import {
   closeBrowser,
   getBrowserStatus,
@@ -340,6 +346,24 @@ export function registerIpcHandlers(): void {
     generateCoverLetterInputSchema,
     generatedCoverLetterSchema,
     (input) => generateCoverLetterForJob(input.jobId, input.language),
+  );
+  expose(
+    IPC_CHANNELS.applicationsCoverLetterBatchStart,
+    noInput,
+    coverLetterBatchStatusSchema,
+    startCoverLetterBatch,
+  );
+  expose(
+    IPC_CHANNELS.applicationsCoverLetterBatchStop,
+    noInput,
+    coverLetterBatchStatusSchema,
+    stopCoverLetterBatch,
+  );
+  expose(
+    IPC_CHANNELS.applicationsCoverLetterBatchStatus,
+    noInput,
+    coverLetterBatchStatusSchema,
+    getCoverLetterBatchStatus,
   );
   expose(
     IPC_CHANNELS.applicationsDryRun,
