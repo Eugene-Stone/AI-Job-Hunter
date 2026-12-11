@@ -1,7 +1,14 @@
 import type { ReactElement, ReactNode } from 'react';
 
 export type NavIconName =
-  'dashboard' | 'sources' | 'vacancies' | 'review' | 'applications' | 'profile' | 'settings';
+  | 'dashboard'
+  | 'sources'
+  | 'vacancies'
+  | 'review'
+  | 'applications'
+  | 'profile'
+  | 'settings'
+  | 'support';
 
 const PATHS: Record<NavIconName, ReactNode> = {
   dashboard: (
@@ -43,6 +50,11 @@ const PATHS: Record<NavIconName, ReactNode> = {
     <>
       <circle cx="12" cy="8" r="4" />
       <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
+    </>
+  ),
+  support: (
+    <>
+      <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
     </>
   ),
   settings: (

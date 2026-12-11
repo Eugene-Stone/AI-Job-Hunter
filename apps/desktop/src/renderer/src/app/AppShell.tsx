@@ -19,6 +19,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/applications', label: t('nav.applications'), icon: 'applications' },
   { to: '/profile', label: t('nav.profile'), icon: 'profile' },
   { to: '/settings', label: t('nav.settings'), icon: 'settings' },
+  { to: '/support', label: t('nav.support'), icon: 'support' },
 ];
 
 const THEME_CYCLE: ThemeMode[] = ['system', 'light', 'dark'];

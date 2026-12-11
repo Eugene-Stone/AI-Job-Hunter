@@ -1884,3 +1884,79 @@ select.input {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Support / donation ---------- */
+
+.support-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 760px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.support-card__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.support-card__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.support-card__box {
+  width: 100%;
+  margin-top: 8px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+  text-align: left;
+}
+
+.support-card__box-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.support-card__button {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.support-callout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.support-callout__icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 50%;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 18px;
+}
+
+.support-callout__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.support-callout__body .panel__title {
+  margin-bottom: 4px;
+}

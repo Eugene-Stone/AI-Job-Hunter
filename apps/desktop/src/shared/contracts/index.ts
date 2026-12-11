@@ -47,6 +47,7 @@ export interface DesktopApi {
   app: {
     getInfo(): Promise<IpcResult<AppInfo>>;
     openDataDir(): Promise<IpcResult<OpenDataDirResult>>;
+    openExternal(url: string): Promise<IpcResult<OpenDataDirResult>>;
   };
   db: {
     getHealth(): Promise<IpcResult<DbHealth>>;

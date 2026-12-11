@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import type { ScanStatus } from '@shared/contracts';
 import { t } from '@/i18n';
@@ -352,6 +353,19 @@ export function DashboardPage(): ReactElement {
           )}
         </section>
       </div>
+
+      <section className="panel support-callout">
+        <div className="support-callout__icon" aria-hidden="true">
+          ♥
+        </div>
+        <div className="support-callout__body">
+          <h2 className="panel__title">{t('dashboard.support.title')}</h2>
+          <p className="muted-small">{t('dashboard.support.text')}</p>
+        </div>
+        <Link className="button button--small" to="/support">
+          {t('dashboard.support.button')}
+        </Link>
+      </section>
 
       <SafetyBanner />
     </div>

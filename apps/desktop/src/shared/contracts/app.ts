@@ -47,3 +47,12 @@ export const openDataDirResultSchema = z.object({
 });
 
 export type OpenDataDirResult = z.infer<typeof openDataDirResultSchema>;
+
+export const openExternalInputSchema = z.object({
+  url: z
+    .string()
+    .url()
+    .refine((value) => /^https?:\/\//i.test(value), 'Разрешены только http(s)-ссылки'),
+});
+
+export type OpenExternalInput = z.infer<typeof openExternalInputSchema>;

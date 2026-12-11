@@ -231,3 +231,15 @@ export async function openDataDirectory(): Promise<{ opened: boolean; message?: 
   const error = await shell.openPath(app.getPath('userData'));
   return error ? { opened: false, message: error } : { opened: true };
 }
+
+export async function openExternalUrl(url: string): Promise<{ opened: boolean; message?: string }> {
+  try {
+    await shell.openExternal(url);
+    return { opened: true };
+  } catch (error) {
+    return {
+      opened: false,
+      message: error instanceof Error ? error.message : 'Не удалось открыть ссылку',
+    };
+  }
+}

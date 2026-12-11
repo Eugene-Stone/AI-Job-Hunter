@@ -9,6 +9,7 @@ import { ReviewQueuePage } from '@/features/review-queue/ReviewQueuePage';
 import { ApplicationsPage } from '@/features/applications/ApplicationsPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
+import { SupportPage } from '@/features/support/SupportPage';
 import { t } from '@/i18n';
 
 function NotFoundPage(): ReactElement {
@@ -36,6 +37,7 @@ export function App(): ReactElement {
             <Route path="applications" element={<ApplicationsPage />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="settings" element={<SettingsPage />} />
+            <Route path="support" element={<SupportPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

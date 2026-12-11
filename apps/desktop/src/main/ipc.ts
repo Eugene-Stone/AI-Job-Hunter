@@ -40,6 +40,7 @@ import {
   reviewUpdateInputSchema,
   limitSettingsViewSchema,
   openDataDirResultSchema,
+  openExternalInputSchema,
   profileSchema,
   scanStartSourceInputSchema,
   scanStatusSchema,
@@ -114,6 +115,7 @@ import {
   getBrowserSettings,
   listAiModels,
   getEvaluationSettings,
+  openExternalUrl,
   getLimitSettings,
   openDataDirectory,
   saveAiSettings,
@@ -194,6 +196,9 @@ const noInput = z.undefined();
 export function registerIpcHandlers(): void {
   expose(IPC_CHANNELS.appGetInfo, noInput, appInfoSchema, getAppInfo);
   expose(IPC_CHANNELS.appOpenDataDir, noInput, openDataDirResultSchema, openDataDirectory);
+  expose(IPC_CHANNELS.appOpenExternal, openExternalInputSchema, openDataDirResultSchema, (input) =>
+    openExternalUrl(input.url),
+  );
   expose(IPC_CHANNELS.dbGetHealth, noInput, dbHealthSchema, getDbHealth);
   expose(IPC_CHANNELS.dashboardGetSummary, noInput, dashboardSummarySchema, getDashboardSummary);
 

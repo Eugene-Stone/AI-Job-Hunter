@@ -10,6 +10,7 @@ const api: DesktopApi = {
   app: {
     getInfo: () => ipcRenderer.invoke(IPC_CHANNELS.appGetInfo),
     openDataDir: () => ipcRenderer.invoke(IPC_CHANNELS.appOpenDataDir),
+    openExternal: (url) => ipcRenderer.invoke(IPC_CHANNELS.appOpenExternal, { url }),
   },
   db: {
     getHealth: () => ipcRenderer.invoke(IPC_CHANNELS.dbGetHealth),
