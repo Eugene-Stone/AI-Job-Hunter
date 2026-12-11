@@ -20,6 +20,11 @@ import { initDefaultSources } from './services/sources';
 import { pruneScreenshots } from './services/screenshots';
 import { createMainWindow } from './window';
 
+// Если приложение запущено отсоединённо и stdout/stderr закрылись, запись в них
+// не должна ронять main-процесс (EPIPE).
+process.stdout.on('error', () => undefined);
+process.stderr.on('error', () => undefined);
+
 app.setName('AI Job Hunter');
 
 // Изолированный каталог данных для smoke-тестов и параллельных проверок.

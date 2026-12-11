@@ -3,6 +3,8 @@ import {
   buildCoverLetterMessages,
   collectCoverLetterLinks,
   finalizeCoverLetterText,
+  isCyrillicLetter,
+  isCompleteCoverLetter,
   isEchoOfCoverLetter,
   isPlausibleCoverLetter,
   matchesVacancyLanguage,
@@ -197,5 +199,66 @@ describe('cover letter validation', () => {
     });
 
     expect(messages.user).toContain('previous answer was rejected');
+  });
+});
+
+describe('forced cover letter language', () => {
+  const input = {
+    vacancy: {
+      title: 'Full Stack Developer',
+      company: 'Acme',
+      location: null,
+      url: 'https://example.com/job',
+      description: 'We are looking for a Full Stack Developer with React and TypeScript.',
+    },
+    candidate: {
+      fullName: 'Eugene',
+      location: 'Kyiv',
+      seniority: 'Senior',
+      yearsExperience: 10,
+      englishLevel: 'B2',
+      desiredTitles: [],
+      mainTechnologies: ['React'],
+      additionalTechnologies: [],
+    },
+    cvText: 'CV',
+    baseCoverLetter: 'Base',
+    links: [],
+    maxCharacters: 1000,
+  };
+
+  it('asks for Ukrainian when forced', () => {
+    const messages = buildCoverLetterMessages({ ...input, language: 'uk' });
+    expect(messages.user).toContain('Write the letter in Ukrainian');
+    expect(messages.user).toContain('"language": "uk"');
+  });
+
+  it('detects a Cyrillic letter', () => {
+    expect(isCyrillicLetter('Вітаю! Понад десять років досвіду у веброзробці.')).toBe(true);
+    expect(isCyrillicLetter('Dear team, I have ten years of experience.')).toBe(false);
+  });
+});
+
+describe('cover letter completeness', () => {
+  it('rejects a cut-off answer', () => {
+    expect(
+      isCompleteCoverLetter(
+        'Вітаю! Маю понад 10 років досвіду у веброзробці, з них 3+ роки з React, Next.js і TypeScript',
+      ),
+    ).toBe(false);
+    expect(isCompleteCoverLetter('Коротко.')).toBe(false);
+  });
+
+  it('accepts a finished letter', () => {
+    expect(
+      isCompleteCoverLetter(
+        'Вітаю! Маю понад 10 років досвіду у веброзробці та React. Буду радий долучитися до вашої команди. З повагою, Євген.',
+      ),
+    ).toBe(true);
+    expect(
+      isCompleteCoverLetter(
+        'Вітаю! Маю понад 10 років досвіду у веброзробці та React. Буду радий долучитися до вашої команди.\n\nЗ повагою,\nЄвген Каменєв',
+      ),
+    ).toBe(true);
   });
 });

@@ -5,8 +5,11 @@ import {
   AIError,
   MAX_COVER_LETTER_CHARACTERS,
   OpenAICompatibleProvider,
+  type CoverLetterLanguage,
   collectCoverLetterLinks,
   finalizeCoverLetterText,
+  isCyrillicLetter,
+  isCompleteCoverLetter,
   isEchoOfCoverLetter,
   isOpenRouterFreeModel,
   isPlausibleCoverLetter,
@@ -75,7 +78,10 @@ export async function getSavedGeneratedCoverLetter(
  * профилю и базовому письму из настроек. Результат сохраняется для вакансии
  * и переиспользуется пробным/реальным/пакетным откликом.
  */
-export async function generateCoverLetterForJob(jobId: string): Promise<GeneratedCoverLetter> {
+export async function generateCoverLetterForJob(
+  jobId: string,
+  language: CoverLetterLanguage = 'auto',
+): Promise<GeneratedCoverLetter> {
   const db = getDatabase().db;
   const job = await getJob(db, jobId);
   if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
@@ -151,15 +157,21 @@ export async function generateCoverLetterForJob(jobId: string): Promise<Generate
           links,
           maxCharacters: MAX_COVER_LETTER_CHARACTERS,
           attempt,
+          language,
         },
         config,
       );
 
       const candidate = finalizeCoverLetterText(result.text, links, MAX_COVER_LETTER_CHARACTERS);
+      const languageMatches =
+        language === 'uk'
+          ? isCyrillicLetter(candidate)
+          : matchesVacancyLanguage(candidate, job.description ?? '');
       const valid =
         isPlausibleCoverLetter(candidate) &&
+        isCompleteCoverLetter(result.text) &&
         !isEchoOfCoverLetter(candidate, baseText) &&
-        matchesVacancyLanguage(candidate, job.description ?? '');
+        languageMatches;
 
       if (valid) {
         text = candidate;
@@ -216,6 +228,7 @@ export async function generateCoverLetterForJob(jobId: string): Promise<Generate
     characters: text.length,
     links: links.length,
     provider: PROVIDER_NAME,
+    language,
   });
 
   return toDto(stored);

@@ -8,6 +8,7 @@ import type {
   ApplicationReadiness,
   ApplicationSubmitResult,
   AvailabilityStatus,
+  CoverLetterLanguage,
   DetectedAnalysis,
   Evaluation,
   EvaluationRunStatus,
@@ -217,6 +218,7 @@ export function VacanciesPage(): ReactElement {
   const [dryRunReport, setDryRunReport] = useState<ApplicationDryRunResult | null>(null);
   const [letterBusy, setLetterBusy] = useState(false);
   const [letterCopied, setLetterCopied] = useState(false);
+  const [letterLanguage, setLetterLanguage] = useState<CoverLetterLanguage>('auto');
   const [submitBusy, setSubmitBusy] = useState(false);
   const [retryBusy, setRetryBusy] = useState(false);
   const [reconcileBusy, setReconcileBusy] = useState(false);
@@ -347,6 +349,7 @@ export function VacanciesPage(): ReactElement {
     setSubmitReport(null);
     setReconcileMessage('');
     setLetterCopied(false);
+    setLetterLanguage('auto');
     setReadiness(readinessCache[id] ?? null);
     try {
       const detail = await unwrap(window.api.vacancies.get(id));
@@ -733,7 +736,7 @@ export function VacanciesPage(): ReactElement {
     setDetailError('');
     setLetterCopied(false);
     try {
-      await unwrap(window.api.applications.generateCoverLetter(selected.id));
+      await unwrap(window.api.applications.generateCoverLetter(selected.id, letterLanguage));
       const detail = await unwrap(window.api.vacancies.get(selected.id));
       setSelected(detail);
     } catch (caught) {
@@ -1776,6 +1779,18 @@ export function VacanciesPage(): ReactElement {
                   {selectedCanGenerateLetter ? (
                     <>
                       <div className="inline-actions">
+                        <select
+                          className="input generated-letter__language"
+                          aria-label={t('application.letterLanguage')}
+                          value={letterLanguage}
+                          onChange={(event) =>
+                            setLetterLanguage(event.target.value as CoverLetterLanguage)
+                          }
+                          disabled={letterBusy}
+                        >
+                          <option value="auto">{t('application.letterLanguageAuto')}</option>
+                          <option value="uk">{t('application.letterLanguageUk')}</option>
+                        </select>
                         <button
                           type="button"
                           className="button button--small button--primary"

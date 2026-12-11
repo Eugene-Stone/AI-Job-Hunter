@@ -15,6 +15,7 @@ import {
   coverLetterSchema,
   copyTextInputSchema,
   copyTextResultSchema,
+  generateCoverLetterInputSchema,
   generatedCoverLetterSchema,
   coverLetterSaveInputSchema,
   cvActionSchema,
@@ -336,9 +337,9 @@ export function registerIpcHandlers(): void {
   );
   expose(
     IPC_CHANNELS.applicationsGenerateCoverLetter,
-    z.object({ jobId: z.string().min(1) }),
+    generateCoverLetterInputSchema,
     generatedCoverLetterSchema,
-    (input) => generateCoverLetterForJob(input.jobId),
+    (input) => generateCoverLetterForJob(input.jobId, input.language),
   );
   expose(
     IPC_CHANNELS.applicationsDryRun,

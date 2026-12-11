@@ -56,8 +56,8 @@ const api: DesktopApi = {
   applications: {
     check: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsCheck, { jobId }),
     dryRun: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsDryRun, { jobId }),
-    generateCoverLetter: (jobId) =>
-      ipcRenderer.invoke(IPC_CHANNELS.applicationsGenerateCoverLetter, { jobId }),
+    generateCoverLetter: (jobId, language) =>
+      ipcRenderer.invoke(IPC_CHANNELS.applicationsGenerateCoverLetter, { jobId, language }),
     submit: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsSubmit, { jobId }),
     list: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsList),
     retry: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsRetry, { jobId }),

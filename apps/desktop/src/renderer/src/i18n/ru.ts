@@ -294,6 +294,9 @@ export const ru = {
   'application.check': 'Проверить готовность',
   'application.checking': 'Проверяем готовность…',
   'application.generateLetter': 'Сформировать отклик',
+  'application.letterLanguage': 'Язык письма',
+  'application.letterLanguageAuto': 'Как в вакансии',
+  'application.letterLanguageUk': 'Украинский',
   'application.generatingLetter': 'Формируем письмо…',
   'application.generateLetterHint':
     'ИИ проанализирует вакансию, резюме и письмо из профиля. Результат будет использован при отклике.',
