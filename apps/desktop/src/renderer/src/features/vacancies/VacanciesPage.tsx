@@ -1361,11 +1361,11 @@ export function VacanciesPage(): ReactElement {
               {!selectedIsArchived ? (
                 <button
                   type="button"
-                  className="button"
+                  className="button button--success"
                   onClick={() => void markApplied()}
                   title={t('vacancies.markAppliedHint')}
                 >
-                  {t('vacancies.markApplied')}
+                  <span aria-hidden="true">✓</span> {t('vacancies.markApplied')}
                 </button>
               ) : null}
               <button

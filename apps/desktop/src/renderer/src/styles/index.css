@@ -822,6 +822,17 @@ select.input {
   background: var(--danger-soft);
 }
 
+.button--success {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 700;
+}
+
+.button--success:hover {
+  background: color-mix(in srgb, var(--success) 24%, transparent);
+}
+
 .button--small {
   padding: 5px 9px;
   font-size: 12px;
