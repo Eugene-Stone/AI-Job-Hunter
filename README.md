@@ -128,7 +128,9 @@ pnpm check:production    # проверка production-сборки после b
 ```
 
 macOS-пакеты собираются для x64 и arm64 без подписи Developer ID: при первом запуске
-система может показать предупреждение Gatekeeper. Минимальная версия — macOS 12. Windows-установщик собирается и проверяется на
+система может показать предупреждение Gatekeeper. Минимальная версия — macOS 12.
+Первый публичный релиз — macOS. Windows-сборка и проверка выполняются после него,
+на Windows-машине. Windows-установщик собирается и проверяется на
 Windows-машине.
 
 ## Первый запуск без подписи
@@ -186,6 +188,7 @@ scripts/        smoke и вспомогательные скрипты
 | [`docs/BACKLOG.md`](docs/BACKLOG.md)                                 | список реализованных и будущих правок      |
 | [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md)                           | руководство пользователя                   |
 | [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md)             | чек-лист релиза                            |
+| [`docs/RELEASE.md`](docs/RELEASE.md)                                 | локальный релиз Production                 |
 | [`docs/adapters/`](docs/adapters/)                                   | совместимость и поведение адаптеров        |
 
 ## Ограничения

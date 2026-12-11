@@ -19,6 +19,12 @@ const EDITION_DEFINE = {
   __APP_EDITION__: JSON.stringify(EDITION),
 };
 
+// Реквизиты доната подставляются только в renderer и только на этапе сборки.
+const DONATION_DEFINE = {
+  __DONATION_URL__: JSON.stringify(process.env.AJH_DONATION_URL ?? ''),
+  __DONATION_CARD__: JSON.stringify(process.env.AJH_DONATION_CARD ?? ''),
+};
+
 const WORKSPACE_PACKAGES = [
   '@ai-job-hunter/ai',
   '@ai-job-hunter/browser',
@@ -105,7 +111,7 @@ export default defineConfig({
   },
   renderer: {
     base: './',
-    define: EDITION_DEFINE,
+    define: { ...EDITION_DEFINE, ...DONATION_DEFINE },
     resolve: {
       alias: {
         '@': resolve('src/renderer/src'),

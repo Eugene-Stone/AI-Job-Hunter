@@ -1,0 +1,59 @@
+import { existsSync, readdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const asar = require('@electron/asar');
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const releaseRoot = resolve(repoRoot, 'release/production');
+
+const forbidden = [
+  'data/app.db',
+  'app.db',
+  'browser-profiles',
+  'files/cv',
+  'Cookies',
+  'Local Storage',
+  'Network Persistent State',
+];
+
+function fail(message) {
+  console.error(`[release-check] FAIL: ${message}`);
+  process.exitCode = 1;
+}
+
+if (!existsSync(releaseRoot)) fail('release/production does not exist');
+
+let checked = 0;
+for (const directory of readdirSync(releaseRoot)) {
+  if (!directory.startsWith('mac')) continue;
+  const appDir = join(releaseRoot, directory);
+  const app = readdirSync(appDir).find((name) => name.endsWith('.app'));
+  if (!app) continue;
+  checked += 1;
+  const resources = join(appDir, app, 'Contents', 'Resources');
+  for (const name of ['app.db', 'browser-profiles', 'files']) {
+    if (existsSync(join(resources, name))) fail(`${name} found in ${app}`);
+  }
+  const asarPath = join(resources, 'app.asar');
+  if (existsSync(asarPath)) {
+    const entries = asar.listPackage(asarPath);
+    for (const entry of entries) {
+      const normalized = entry.replace(/\\/g, '/');
+      if (forbidden.some((item) => normalized.endsWith(item))) {
+        fail(`forbidden entry in app.asar: ${normalized}`);
+      }
+    }
+  }
+}
+
+const dmgFiles = readdirSync(releaseRoot).filter((file) => file.endsWith('.dmg'));
+if (dmgFiles.length === 0) fail('no DMG artifacts found');
+if (checked === 0) fail('no packaged .app directories found');
+if (process.exitCode !== 1) {
+  console.log(
+    `[release-check] OK: ${dmgFiles.length} DMG artifact(s), ${checked} app bundle(s) checked`,
+  );
+  console.log(`[release-check] ${dmgFiles.map((file) => `release/production/${file}`).join(', ')}`);
+}

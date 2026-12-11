@@ -375,3 +375,10 @@ Production-артефакте, что ссылка открывается, но�
 ZIP-бэкап совместим между macOS и Windows: общая схема SQLite, CV и скриншоты.
 При восстановлении абсолютные пути скриншотов из другой ОС переписываются на текущий
 каталог `files/screenshots`. File URL для libsql нормализуется для Windows.
+
+## 47. Релизный процесс Production — `done`
+
+Добавлены `pnpm release:production`, `pnpm check:release`, `docs/RELEASE.md`.
+Донат-реквизиты подставляются через `AJH_DONATION_URL`/`AJH_DONATION_CARD`.
+Проверка релиза сканирует app bundle и app.asar на БД, CV, cookies, профиль и `.env`.
+Первый релиз — macOS; Windows-сборка ожидается после него.
