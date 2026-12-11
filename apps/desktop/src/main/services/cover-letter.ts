@@ -191,15 +191,18 @@ export async function generateCoverLetterForJob(jobId: string): Promise<Generate
 }
 
 /**
- * Письмо для отправки отклика: сохранённое ранее или сгенерированное сейчас.
- * Именно оно подставляется в форму вместо статичного письма из настроек.
+ * Письмо для отправки отклика. Если для вакансии уже сформировано
+ * индивидуальное письмо — используется оно, иначе берётся письмо из настроек
+ * профиля. Автоматическая генерация здесь не выполняется.
  */
 export async function resolveApplicationCoverLetter(jobId: string): Promise<CoverLetter> {
   const saved = await getSavedGeneratedCoverLetter(jobId);
-  const letter = saved ?? (await generateCoverLetterForJob(jobId));
-  return {
-    text: letter.text,
-    hash: sha256(letter.text),
-    updatedAt: letter.generatedAt,
-  };
+  if (saved) {
+    return {
+      text: saved.text,
+      hash: sha256(saved.text),
+      updatedAt: saved.generatedAt,
+    };
+  }
+  return getCoverLetter();
 }

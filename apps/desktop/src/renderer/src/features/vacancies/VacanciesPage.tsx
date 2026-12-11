@@ -420,6 +420,13 @@ export function VacanciesPage(): ReactElement {
   const selectedCanExclude = selected
     ? ['DISCOVERED', 'MATCH', 'REVIEW'].includes(selected.status)
     : false;
+  // Новое письмо можно формировать только в основном списке и «Сложных формах».
+  // В аккордеонах «Уже откликались», «Недоступные» и «Отклонённые» — только
+  // показываем сохранённое письмо, если оно уже было сформировано.
+  const selectedCanGenerateLetter = selected
+    ? items.some((item) => item.id === selected.id) ||
+      complexItems.some((item) => item.id === selected.id)
+    : false;
   const batchAdapterLabel =
     adapterLabelForKey(batchStatus?.currentJobAdapterKey) ??
     batchStatus?.currentJobSourceName ??
@@ -1752,44 +1759,63 @@ export function VacanciesPage(): ReactElement {
                 {selected.description || '—'}
               </div>
 
-              <div className="generated-letter">
-                <div className="inline-actions">
-                  <button
-                    type="button"
-                    className="button button--small button--primary"
-                    onClick={() => void generateLetter()}
-                    disabled={letterBusy}
-                  >
-                    {letterBusy
-                      ? t('application.generatingLetter')
-                      : t('application.generateLetter')}
-                  </button>
+              {selectedCanGenerateLetter || selected.generatedCoverLetter ? (
+                <div className="generated-letter">
+                  {selectedCanGenerateLetter ? (
+                    <>
+                      <div className="inline-actions">
+                        <button
+                          type="button"
+                          className="button button--small button--primary"
+                          onClick={() => void generateLetter()}
+                          disabled={letterBusy}
+                        >
+                          {letterBusy
+                            ? t('application.generatingLetter')
+                            : t('application.generateLetter')}
+                        </button>
+                        {selected.generatedCoverLetter ? (
+                          <button
+                            type="button"
+                            className="button button--small"
+                            onClick={() => void copyLetter()}
+                          >
+                            {letterCopied
+                              ? t('application.letterCopied')
+                              : t('application.copyLetter')}
+                          </button>
+                        ) : null}
+                      </div>
+                      <p className="muted-small">{t('application.generateLetterHint')}</p>
+                    </>
+                  ) : null}
+
                   {selected.generatedCoverLetter ? (
-                    <button
-                      type="button"
-                      className="button button--small"
-                      onClick={() => void copyLetter()}
-                    >
-                      {letterCopied ? t('application.letterCopied') : t('application.copyLetter')}
-                    </button>
+                    <div className="generated-letter__result">
+                      <div className="generated-letter__head">
+                        <span className="field__label">{t('application.generatedLetter')}</span>
+                        <span className="adapter-tag">
+                          {selected.generatedCoverLetter.text.length} / 1000
+                        </span>
+                        {!selectedCanGenerateLetter ? (
+                          <button
+                            type="button"
+                            className="button button--small"
+                            onClick={() => void copyLetter()}
+                          >
+                            {letterCopied
+                              ? t('application.letterCopied')
+                              : t('application.copyLetter')}
+                          </button>
+                        ) : null}
+                      </div>
+                      <div className="preview-box generated-letter__text">
+                        {selected.generatedCoverLetter.text}
+                      </div>
+                    </div>
                   ) : null}
                 </div>
-                <p className="muted-small">{t('application.generateLetterHint')}</p>
-
-                {selected.generatedCoverLetter ? (
-                  <div className="generated-letter__result">
-                    <div className="generated-letter__head">
-                      <span className="field__label">{t('application.generatedLetter')}</span>
-                      <span className="adapter-tag">
-                        {selected.generatedCoverLetter.text.length} / 1000
-                      </span>
-                    </div>
-                    <div className="preview-box generated-letter__text">
-                      {selected.generatedCoverLetter.text}
-                    </div>
-                  </div>
-                ) : null}
-              </div>
+              ) : null}
             </aside>
           </div>
         </Modal>

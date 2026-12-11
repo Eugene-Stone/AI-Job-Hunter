@@ -232,8 +232,8 @@ export async function dryRunApplication(jobId: string): Promise<ApplicationDryRu
     );
   }
 
-  // Для отправки используется индивидуальное письмо, сформированное ИИ
-  // по вакансии. Если его ещё нет — генерируем перед заполнением формы.
+  // Если для вакансии сформировано индивидуальное письмо ИИ — используем его,
+  // иначе берём сопроводительное письмо из настроек профиля.
   const coverLetter = await resolveApplicationCoverLetter(jobId);
   if (coverLetter.text.trim().length === 0) {
     throw new HandlerError('UNAVAILABLE', 'Сопроводительное письмо не заполнено');
@@ -354,8 +354,8 @@ export async function submitApplication(jobId: string): Promise<ApplicationSubmi
     );
   }
 
-  // Для отправки используется индивидуальное письмо, сформированное ИИ
-  // по вакансии. Если его ещё нет — генерируем перед заполнением формы.
+  // Если для вакансии сформировано индивидуальное письмо ИИ — используем его,
+  // иначе берём сопроводительное письмо из настроек профиля.
   const coverLetter = await resolveApplicationCoverLetter(jobId);
   if (coverLetter.text.trim().length === 0) {
     throw new HandlerError('UNAVAILABLE', 'Сопроводительное письмо не заполнено');
