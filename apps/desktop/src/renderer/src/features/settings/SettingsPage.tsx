@@ -460,7 +460,12 @@ export function SettingsPage(): ReactElement {
       </section>
 
       <section className="panel">
-        <h2 className="panel__title">{t('settings.evaluation.title')}</h2>
+        <div className="panel-heading">
+          <h2 className="panel__title" style={{ marginBottom: 0 }}>
+            {t('settings.evaluation.title')}
+          </h2>
+          <span className="adapter-tag">{t('settings.evaluation.scopeBadge')}</span>
+        </div>
         <p className="muted-small">{t('settings.evaluation.hint')}</p>
 
         <div className="section-stack" style={{ marginTop: 12 }}>
@@ -616,67 +621,86 @@ export function SettingsPage(): ReactElement {
 
       <section className="panel">
         <h2 className="panel__title">{t('settings.limits.title')}</h2>
+        <p className="muted-small">{t('settings.limits.hint')}</p>
 
         <div className="section-stack" style={{ marginTop: 12 }}>
-          <div className="form-grid">
-            <TextField
-              label={t('settings.limits.perRun')}
-              type="number"
-              min={0}
-              max={50}
-              value={limits.maxApplicationsPerRun}
-              onChange={(value) => setLimits({ ...limits, maxApplicationsPerRun: value })}
-            />
-            <TextField
-              label={t('settings.limits.perDay')}
-              type="number"
-              min={0}
-              max={200}
-              value={limits.maxApplicationsPerDay}
-              onChange={(value) => setLimits({ ...limits, maxApplicationsPerDay: value })}
-            />
-            <TextField
-              label={t('settings.limits.delayMin')}
-              type="number"
-              min={1}
-              max={600}
-              step={1}
-              value={limits.minActionDelaySec}
-              onChange={(value) => setLimits({ ...limits, minActionDelaySec: value })}
-            />
-            <TextField
-              label={t('settings.limits.delayMax')}
-              type="number"
-              min={1}
-              max={600}
-              step={1}
-              value={limits.maxActionDelaySec}
-              onChange={(value) => setLimits({ ...limits, maxActionDelaySec: value })}
-              hint={t('settings.limits.delayHint')}
-            />
-            <TextField
-              label={t('settings.limits.cooldown')}
-              type="number"
-              min={1}
-              max={1440}
-              value={limits.sourceCooldownMinutes}
-              onChange={(value) => setLimits({ ...limits, sourceCooldownMinutes: value })}
-            />
-            <TextField
-              label={t('settings.limits.pages')}
-              type="number"
-              min={1}
-              max={100}
-              value={limits.maxPagesPerSource}
-              onChange={(value) => setLimits({ ...limits, maxPagesPerSource: value })}
+          <div className="settings-group">
+            <div className="panel-heading">
+              <h3 className="settings-group__title">{t('settings.limits.applicationsTitle')}</h3>
+              <span className="adapter-tag">{t('settings.limits.applicationsBadge')}</span>
+            </div>
+            <p className="muted-small">{t('settings.limits.applicationsHint')}</p>
+            <div className="form-grid">
+              <TextField
+                label={t('settings.limits.perRun')}
+                type="number"
+                min={0}
+                max={50}
+                value={limits.maxApplicationsPerRun}
+                onChange={(value) => setLimits({ ...limits, maxApplicationsPerRun: value })}
+              />
+              <TextField
+                label={t('settings.limits.perDay')}
+                type="number"
+                min={0}
+                max={200}
+                value={limits.maxApplicationsPerDay}
+                onChange={(value) => setLimits({ ...limits, maxApplicationsPerDay: value })}
+              />
+              <TextField
+                label={t('settings.limits.delayMin')}
+                type="number"
+                min={1}
+                max={600}
+                step={1}
+                value={limits.minActionDelaySec}
+                onChange={(value) => setLimits({ ...limits, minActionDelaySec: value })}
+              />
+              <TextField
+                label={t('settings.limits.delayMax')}
+                type="number"
+                min={1}
+                max={600}
+                step={1}
+                value={limits.maxActionDelaySec}
+                onChange={(value) => setLimits({ ...limits, maxActionDelaySec: value })}
+                hint={t('settings.limits.delayHint')}
+              />
+            </div>
+            <CheckboxField
+              label={t('settings.limits.allowRealSubmission')}
+              checked={limits.allowRealSubmission}
+              onChange={(checked) => setLimits({ ...limits, allowRealSubmission: checked })}
+              hint={t('settings.limits.allowRealSubmissionHint')}
             />
           </div>
-          <CheckboxField
-            label={t('settings.limits.allowRealSubmission')}
-            checked={limits.allowRealSubmission}
-            onChange={(checked) => setLimits({ ...limits, allowRealSubmission: checked })}
-            hint={t('settings.limits.allowRealSubmissionHint')}
-          />
+
+          <div className="settings-group">
+            <div className="panel-heading">
+              <h3 className="settings-group__title">{t('settings.limits.scanTitle')}</h3>
+              <span className="adapter-tag">{t('settings.limits.scanBadge')}</span>
+            </div>
+            <p className="muted-small">{t('settings.limits.scanHint')}</p>
+            <div className="form-grid">
+              <TextField
+                label={t('settings.limits.cooldown')}
+                type="number"
+                min={1}
+                max={1440}
+                value={limits.sourceCooldownMinutes}
+                onChange={(value) => setLimits({ ...limits, sourceCooldownMinutes: value })}
+              />
+              <TextField
+                label={t('settings.limits.pages')}
+                type="number"
+                min={1}
+                max={100}
+                value={limits.maxPagesPerSource}
+                onChange={(value) => setLimits({ ...limits, maxPagesPerSource: value })}
+              />
+            </div>
+          </div>
+
           <div className="inline-actions">
             <button
               type="button"

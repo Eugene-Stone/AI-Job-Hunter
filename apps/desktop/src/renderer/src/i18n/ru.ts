@@ -588,6 +588,16 @@ export const ru = {
   'settings.browser.profilePath': 'Профиль (cookies и сессии)',
   'settings.browser.lastError': 'Последняя ошибка',
   'settings.limits.title': 'Лимиты и темп',
+  'settings.limits.hint':
+    'Настройки разделены по назначению: отклики относятся к автоматизации, сканирование — к сбору вакансий.',
+  'settings.limits.applicationsTitle': 'Отклики',
+  'settings.limits.applicationsBadge': 'автоматизация',
+  'settings.limits.applicationsHint':
+    'Лимиты и паузы для автоматических и полуавтоматических откликов. Доступны только в Personal Edition.',
+  'settings.limits.scanTitle': 'Сканирование',
+  'settings.limits.scanBadge': 'приложение',
+  'settings.limits.scanHint':
+    'Настройки сбора вакансий. Не зависят от AI и остаются в обеих редакциях.',
   'settings.limits.perRun': 'Максимум откликов за прогон',
   'settings.limits.allowRealSubmission': 'Разрешить реальную отправку откликов',
   'settings.limits.allowRealSubmissionHint':
@@ -606,8 +616,9 @@ export const ru = {
   'settings.data.hint':
     'CV, профиль, настройки, cookies браузера и БД хранятся только здесь и не попадают в Git.',
   'settings.evaluation.title': 'Пороги AI-оценки',
+  'settings.evaluation.scopeBadge': 'работа AI',
   'settings.evaluation.hint':
-    'Пороги применяются поверх ответа модели. Даже при MATCH автоотклик остаётся выключенным до Phase 7.',
+    'Пороги относятся к работе AI: они применяются к решениям при оценке вакансий и не отправляют отклики.',
   'settings.evaluation.minScore': 'Минимальный score для MATCH',
   'settings.evaluation.minConfidence': 'Минимальная уверенность (0–1)',
   'settings.evaluation.saved': 'Пороги сохранены',

@@ -1146,19 +1146,16 @@ read-only information about the external site; the readiness checklist
 (“Проверить готовность”) belongs to Personal because it exists only to prepare
 submission.
 
-### 23.8 Open decisions before Phase 9
+### 23.8 Decisions taken for Phase 9
 
-- Owner screenshots mark the manual evaluation buttons (“Оценка от AI”) and the
-  “Пороги AI-оценки” settings for removal in Production, while the product
-  requirements keep AI analysis and classification in both editions. A decision
-  is required:
-  - keep AI evaluation and its buttons/thresholds in Production; or
-  - evaluate vacancies automatically after scanning and use fixed thresholds in
-    Production.
-  Until decided, AI evaluation remains common and manual.
-- The limits block mixes common scanning settings (source cooldown, pages per
-  source) with Personal-only application limits and delays. In Production only
-  the scanning-related fields should remain; the rest must be absent.
+- Manual AI evaluation remains in both editions: the “Оценка от AI” buttons and
+  the “Пороги AI-оценки” settings are common.
+- The limits settings are split in the UI into “Отклики” (Personal) and
+  “Сканирование” (common). Production keeps only the source cooldown and the
+  maximum pages per source; application limits, delays and the real-submission
+  switch are absent.
+- Settings are visibly labelled as “работа AI”, “автоматизация” or “приложение”
+  so the scope of each parameter is explicit.
 
 
 ### 23.4 Separation levels

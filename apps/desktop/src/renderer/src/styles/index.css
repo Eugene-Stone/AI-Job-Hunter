@@ -2011,3 +2011,23 @@ select.input {
   font-size: 13px;
   line-height: 1.55;
 }
+
+/* ---------- Settings groups ---------- */
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-group + .settings-group {
+  margin-top: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-group__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
