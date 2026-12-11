@@ -567,18 +567,23 @@ CV и cover letter обновляются и валидируются. — **в�
 
 1. ✅ `shared/edition.ts`: compile-time `AJH_EDITION` (`personal`/`production`), тип
    `AppEdition`, `isPersonalEdition`.
-2. ⏳ Разделить `main/ipc.ts` на общий и personal-регистратор; разделить `DesktopApi`.
-3. ⏳ Разделить preload на общий и personal-entry.
+2. ✅ Разделить IPC: общие обработчики в `ipc.ts`, personal — в `ipc-personal.ts`;
+   `DesktopApi` разделён на `CommonDesktopApi` и `PersonalDesktopApi`.
+3. ✅ Разделить preload: `preload/common.ts` и `preload/personal.ts`; в Production
+   `window.api.applications` отсутствует, personal IPC не регистрируется.
 4. ⏳ Вынести personal-блоки карточки вакансии и панели прогресса в отдельные компоненты.
 5. ⏳ Разделить настройки лимитов: общие (сканирование) и personal (отклики/задержки).
 6. ⏳ Скрыть в Production счётчик отправленных откликов; пункт «Отклики» и маршрут
    уже скрываются по edition-константе.
-7. ⏳ Добавить edition-aware тесты и проверку отсутствия personal IPC в Production-бандле.
+7. ⏳ Добавить автоматическую проверку отсутствия personal IPC в Production-бандле.
 8. ✅ Удалить неиспользуемую очередь ручного разбора (`reviews` IPC/UI); анализ формы
    вынесен в `form-analysis.ts`.
 9. ✅ Добавить `edition` в `app.getInfo()` и показывать редакцию на Обзоре.
 10. ✅ Проверить сборку `AJH_EDITION=production`: константа подставляется, пункт
-    «Отклики» скрывается. Полная изоляция personal-функций ещё не завершена.
+    «Отклики» скрывается, `window.api.applications` отсутствует, personal IPC не
+    регистрируется. Полная изоляция personal-функций ещё не завершена: карточка
+    вакансии всё ещё содержит personal-блоки, поэтому Production-сборка пока не готова
+    к релизу.
 9. Учесть решения: ручная AI-оценка и пороги остаются в обеих редакциях; в Production
    из блока лимитов остаются только cooldown источника и страницы выдачи.
 10. Добавить в настройках пометки принадлежности: «работа AI», «автоматизация»,

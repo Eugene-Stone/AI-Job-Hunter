@@ -1,7 +1,7 @@
-import { clipboard, ipcMain } from 'electron';
-import { z, type ZodType } from 'zod';
-import { BrowserError } from '@ai-job-hunter/browser';
+import { clipboard } from 'electron';
+import { z } from 'zod';
 import { IPC_CHANNELS } from '@shared/channels';
+import { isPersonalEdition } from '@shared/edition';
 import {
   aiConnectionResultSchema,
   aiListModelsInputSchema,
@@ -15,10 +15,6 @@ import {
   coverLetterSchema,
   copyTextInputSchema,
   copyTextResultSchema,
-  coverLetterBatchStatusSchema,
-  generateCoverLetterInputSchema,
-  generatedCoverLetterSchema,
-  saveCoverLetterInputSchema,
   coverLetterSaveInputSchema,
   cvActionSchema,
   cvStatusSchema,
@@ -26,14 +22,6 @@ import {
   dbHealthSchema,
   detectedAnalysisSchema,
   evaluationRetryInputSchema,
-  applicationDryRunResultSchema,
-  applicationReadinessSchema,
-  applicationBatchStatusSchema,
-  applicationListSchema,
-  applicationReconcileResultSchema,
-  applicationRetryResultSchema,
-  applicationScreenshotResultSchema,
-  applicationSubmitResultSchema,
   availabilityStatusSchema,
   evaluationRunInputSchema,
   evaluationRunStatusSchema,
@@ -62,19 +50,11 @@ import {
   vacancyClearResultSchema,
   vacancyExcludeResultSchema,
   vacancyOpenResultSchema,
-  type IpcErrorCode,
-  type IpcResult,
 } from '@shared/contracts';
 import { HandlerError } from './errors';
 import { logger } from './logger';
 import { getAppInfo } from './services/app-info';
 import { analyzeApplication } from './services/form-analysis';
-import { generateCoverLetterForJob, saveGeneratedCoverLetter } from './services/cover-letter';
-import {
-  getCoverLetterBatchStatus,
-  startCoverLetterBatch,
-  stopCoverLetterBatch,
-} from './services/cover-letter-batch';
 import {
   closeBrowser,
   getBrowserStatus,
@@ -87,20 +67,6 @@ import {
   startAvailabilityCheck,
   stopAvailabilityCheck,
 } from './services/availability';
-import {
-  getApplicationBatchStatus,
-  startApplicationBatch,
-  stopApplicationBatch,
-} from './services/application-batch';
-import {
-  checkApplicationReadiness,
-  dryRunApplication,
-  getApplicationHistory,
-  openApplicationScreenshot,
-  reconcileUnconfirmedApplication,
-  retryUnconfirmedApplication,
-  submitApplication,
-} from './services/applications';
 import { getDashboardSummary } from './services/dashboard';
 import {
   evaluateJob,
@@ -149,60 +115,9 @@ import {
   openVacancy,
 } from './services/vacancies';
 
-function failure<T>(code: IpcErrorCode, message: string): IpcResult<T> {
-  return { ok: false, error: { code, message } };
-}
+import { expose, noInput } from './ipc-shared';
 
-/**
- * Оборачивает обработчик: валидирует вход и выход Zod-схемами, ловит исключения
- * и всегда возвращает дискриминированный результат. Renderer не получает
- * stack trace или произвольный текст системных ошибок.
- */
-function expose<TIn, TOut>(
-  channel: string,
-  inputSchema: ZodType<TIn>,
-  outputSchema: ZodType<TOut>,
-  handler: (input: TIn) => TOut | Promise<TOut>,
-): void {
-  ipcMain.handle(channel, async (_event, rawInput: unknown): Promise<IpcResult<TOut>> => {
-    const parsedInput = inputSchema.safeParse(rawInput);
-    if (!parsedInput.success) {
-      logger.warn('ipc input validation failed', { channel });
-      return failure('VALIDATION_ERROR', 'Некорректные данные запроса');
-    }
-
-    try {
-      const value = await handler(parsedInput.data);
-      const parsedOutput = outputSchema.safeParse(value);
-
-      if (!parsedOutput.success) {
-        logger.error('ipc response failed validation', {
-          channel,
-          issues: parsedOutput.error.issues,
-        });
-        return failure('INTERNAL_ERROR', 'Внутренняя ошибка: неверный формат данных');
-      }
-
-      return { ok: true, data: parsedOutput.data };
-    } catch (error) {
-      if (error instanceof HandlerError) {
-        return failure(error.code, error.message);
-      }
-      if (error instanceof BrowserError) {
-        return failure('UNAVAILABLE', error.message);
-      }
-      logger.error('ipc handler failed', {
-        channel,
-        error: error instanceof Error ? error.message : String(error),
-      });
-      return failure('INTERNAL_ERROR', 'Внутренняя ошибка приложения');
-    }
-  });
-}
-
-const noInput = z.undefined();
-
-export function registerIpcHandlers(): void {
+export async function registerIpcHandlers(): Promise<void> {
   expose(IPC_CHANNELS.appGetInfo, noInput, appInfoSchema, getAppInfo);
   expose(IPC_CHANNELS.appOpenDataDir, noInput, openDataDirResultSchema, openDataDirectory);
   expose(IPC_CHANNELS.appOpenExternal, openExternalInputSchema, openDataDirResultSchema, (input) =>
@@ -336,92 +251,6 @@ export function registerIpcHandlers(): void {
     getAvailabilityStatus,
   );
 
-  expose(
-    IPC_CHANNELS.applicationsCheck,
-    z.object({ jobId: z.string().min(1) }),
-    applicationReadinessSchema,
-    (input) => checkApplicationReadiness(input.jobId),
-  );
-  expose(
-    IPC_CHANNELS.applicationsGenerateCoverLetter,
-    generateCoverLetterInputSchema,
-    generatedCoverLetterSchema,
-    (input) => generateCoverLetterForJob(input.jobId, input.language),
-  );
-  expose(
-    IPC_CHANNELS.applicationsSaveCoverLetter,
-    saveCoverLetterInputSchema,
-    generatedCoverLetterSchema,
-    (input) => saveGeneratedCoverLetter(input.jobId, input.text),
-  );
-  expose(
-    IPC_CHANNELS.applicationsCoverLetterBatchStart,
-    noInput,
-    coverLetterBatchStatusSchema,
-    startCoverLetterBatch,
-  );
-  expose(
-    IPC_CHANNELS.applicationsCoverLetterBatchStop,
-    noInput,
-    coverLetterBatchStatusSchema,
-    stopCoverLetterBatch,
-  );
-  expose(
-    IPC_CHANNELS.applicationsCoverLetterBatchStatus,
-    noInput,
-    coverLetterBatchStatusSchema,
-    getCoverLetterBatchStatus,
-  );
-  expose(
-    IPC_CHANNELS.applicationsDryRun,
-    z.object({ jobId: z.string().min(1) }),
-    applicationDryRunResultSchema,
-    (input) => dryRunApplication(input.jobId),
-  );
-  expose(
-    IPC_CHANNELS.applicationsSubmit,
-    z.object({ jobId: z.string().min(1) }),
-    applicationSubmitResultSchema,
-    (input) => submitApplication(input.jobId),
-  );
-  expose(
-    IPC_CHANNELS.applicationsOpenScreenshot,
-    z.object({ jobId: z.string().min(1) }),
-    applicationScreenshotResultSchema,
-    (input) => openApplicationScreenshot(input.jobId),
-  );
-  expose(IPC_CHANNELS.applicationsList, noInput, applicationListSchema, getApplicationHistory);
-  expose(
-    IPC_CHANNELS.applicationsRetry,
-    z.object({ jobId: z.string().min(1) }),
-    applicationRetryResultSchema,
-    (input) => retryUnconfirmedApplication(input.jobId),
-  );
-  expose(
-    IPC_CHANNELS.applicationsReconcile,
-    z.object({ jobId: z.string().min(1) }),
-    applicationReconcileResultSchema,
-    (input) => reconcileUnconfirmedApplication(input.jobId),
-  );
-  expose(
-    IPC_CHANNELS.applicationsBatchStart,
-    noInput,
-    applicationBatchStatusSchema,
-    startApplicationBatch,
-  );
-  expose(
-    IPC_CHANNELS.applicationsBatchStop,
-    noInput,
-    applicationBatchStatusSchema,
-    stopApplicationBatch,
-  );
-  expose(
-    IPC_CHANNELS.applicationsBatchStatus,
-    noInput,
-    applicationBatchStatusSchema,
-    getApplicationBatchStatus,
-  );
-
   expose(IPC_CHANNELS.evaluationRun, evaluationRunInputSchema, evaluationSchema, (input) =>
     evaluateJob(input.id),
   );
@@ -441,6 +270,11 @@ export function registerIpcHandlers(): void {
     evaluationRunStatusSchema,
     getEvaluationRunStatus,
   );
+
+  if (isPersonalEdition) {
+    const { registerPersonalIpcHandlers } = await import('./ipc-personal');
+    registerPersonalIpcHandlers();
+  }
 
   logger.info('ipc handlers registered', { count: Object.keys(IPC_CHANNELS).length });
 }

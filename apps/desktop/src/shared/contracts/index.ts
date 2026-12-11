@@ -46,7 +46,7 @@ export * from './settings';
 export * from './sources';
 export * from './vacancies';
 
-export interface DesktopApi {
+export interface CommonDesktopApi {
   app: {
     getInfo(): Promise<IpcResult<AppInfo>>;
     openDataDir(): Promise<IpcResult<OpenDataDirResult>>;
@@ -111,6 +111,23 @@ export interface DesktopApi {
     exclude(id: string): Promise<IpcResult<{ ok: boolean; message: string }>>;
     analyzeForm(id: string): Promise<IpcResult<DetectedAnalysis>>;
   };
+  availability: {
+    start(limit?: number): Promise<IpcResult<AvailabilityStatus>>;
+    stop(): Promise<IpcResult<AvailabilityStatus>>;
+    getStatus(): Promise<IpcResult<AvailabilityStatus>>;
+  };
+  evaluation: {
+    run(id: string): Promise<IpcResult<Evaluation>>;
+    retry(id: string): Promise<IpcResult<Evaluation>>;
+    start(limit?: number): Promise<IpcResult<EvaluationRunStatus>>;
+    stop(): Promise<IpcResult<EvaluationRunStatus>>;
+    getStatus(): Promise<IpcResult<EvaluationRunStatus>>;
+    getSettings(): Promise<IpcResult<EvaluationSettingsView>>;
+    saveSettings(input: EvaluationSettingsView): Promise<IpcResult<EvaluationSettingsView>>;
+  };
+}
+
+export interface PersonalDesktopApi {
   applications: {
     check(jobId: string): Promise<IpcResult<ApplicationReadiness>>;
     generateCoverLetter(
@@ -133,18 +150,6 @@ export interface DesktopApi {
     batchStop(): Promise<IpcResult<ApplicationBatchStatus>>;
     batchStatus(): Promise<IpcResult<ApplicationBatchStatus>>;
   };
-  availability: {
-    start(limit?: number): Promise<IpcResult<AvailabilityStatus>>;
-    stop(): Promise<IpcResult<AvailabilityStatus>>;
-    getStatus(): Promise<IpcResult<AvailabilityStatus>>;
-  };
-  evaluation: {
-    run(id: string): Promise<IpcResult<Evaluation>>;
-    retry(id: string): Promise<IpcResult<Evaluation>>;
-    start(limit?: number): Promise<IpcResult<EvaluationRunStatus>>;
-    stop(): Promise<IpcResult<EvaluationRunStatus>>;
-    getStatus(): Promise<IpcResult<EvaluationRunStatus>>;
-    getSettings(): Promise<IpcResult<EvaluationSettingsView>>;
-    saveSettings(input: EvaluationSettingsView): Promise<IpcResult<EvaluationSettingsView>>;
-  };
 }
+
+export type DesktopApi = CommonDesktopApi & PersonalDesktopApi;

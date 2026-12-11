@@ -127,7 +127,7 @@ if (!hasInstanceLock) {
         return;
       }
 
-      registerIpcHandlers();
+      await registerIpcHandlers();
 
       openMainWindow();
 
