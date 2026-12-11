@@ -110,6 +110,7 @@ export interface CommonDesktopApi {
     clearHistory(): Promise<IpcResult<VacancyClearResult>>;
     exclude(id: string): Promise<IpcResult<{ ok: boolean; message: string }>>;
     analyzeForm(id: string): Promise<IpcResult<DetectedAnalysis>>;
+    markApplied(id: string): Promise<IpcResult<{ ok: boolean; message: string }>>;
   };
   coverLetters: {
     generate(

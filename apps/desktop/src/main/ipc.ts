@@ -53,6 +53,7 @@ import {
   vacancyClearResultSchema,
   vacancyExcludeResultSchema,
   vacancyOpenResultSchema,
+  vacancyMarkAppliedResultSchema,
 } from '@shared/contracts';
 import { HandlerError } from './errors';
 import { logger } from './logger';
@@ -121,6 +122,7 @@ import {
   excludeVacancy,
   getVacancy,
   listVacancies,
+  markVacancyApplied,
   openVacancy,
 } from './services/vacancies';
 
@@ -226,6 +228,12 @@ export async function registerIpcHandlers(): Promise<void> {
   expose(IPC_CHANNELS.vacanciesClear, noInput, vacancyClearResultSchema, clearVacancyHistory);
   expose(IPC_CHANNELS.vacanciesAnalyzeForm, vacancyIdSchema, detectedAnalysisSchema, (input) =>
     analyzeApplication(input.id),
+  );
+  expose(
+    IPC_CHANNELS.vacanciesMarkApplied,
+    vacancyIdSchema,
+    vacancyMarkAppliedResultSchema,
+    (input) => markVacancyApplied(input.id),
   );
   expose(
     IPC_CHANNELS.vacanciesExclude,

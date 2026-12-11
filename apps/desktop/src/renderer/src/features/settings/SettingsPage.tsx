@@ -507,7 +507,7 @@ export function SettingsPage(): ReactElement {
 
       <section className="panel">
         <h2 className="panel__title">{t('settings.limits.title')}</h2>
-        <p className="muted-small">{t('settings.limits.hint')}</p>
+        {isPersonalEdition ? <p className="muted-small">{t('settings.limits.hint')}</p> : null}
 
         <div className="section-stack" style={{ marginTop: 12 }}>
           {isPersonalEdition ? (

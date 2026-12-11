@@ -90,5 +90,6 @@ export const commonApi: CommonDesktopApi = {
     clearHistory: () => ipcRenderer.invoke(IPC_CHANNELS.vacanciesClear),
     exclude: (id) => ipcRenderer.invoke(IPC_CHANNELS.vacanciesExclude, { id }),
     analyzeForm: (id) => ipcRenderer.invoke(IPC_CHANNELS.vacanciesAnalyzeForm, { id }),
+    markApplied: (id) => ipcRenderer.invoke(IPC_CHANNELS.vacanciesMarkApplied, { id }),
   },
 };

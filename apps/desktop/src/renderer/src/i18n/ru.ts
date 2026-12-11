@@ -156,6 +156,10 @@ export const ru = {
   'applications.total': 'Всего откликов',
   'applications.openOriginalHint': 'Открыть вакансию в системном браузере',
   'vacancies.openOriginal': 'Открыть оригинал',
+  'vacancies.markApplied': 'Откликнулся',
+  'vacancies.markAppliedHint': 'Отметить, что отклик отправлен вручную на сайте вакансии',
+  'vacancies.markAppliedConfirm':
+    'Отметить вакансию как «Откликнулся»? Она переместится в «Уже откликались».',
   'vacancies.description': 'Описание',
   'vacancies.discovered': 'Найдена',
   'vacancies.published': 'Опубликована',

@@ -345,6 +345,19 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
+  const markApplied = async (): Promise<void> => {
+    if (!selected) return;
+    if (!window.confirm(t('vacancies.markAppliedConfirm'))) return;
+    try {
+      const result = await unwrap(window.api.vacancies.markApplied(selected.id));
+      setSelected(null);
+      setMessage(result.message);
+      await reload();
+    } catch (caught) {
+      setDetailError(errorMessage(caught));
+    }
+  };
+
   const openOriginal = async (): Promise<void> => {
     if (!selected) return;
     const result = await unwrap(window.api.vacancies.open(selected.id));
@@ -1344,6 +1357,16 @@ export function VacanciesPage(): ReactElement {
                     {evaluating ? t('vacancies.evaluating') : t('evaluation.retry')}
                   </button>
                 )
+              ) : null}
+              {!selectedIsArchived ? (
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => void markApplied()}
+                  title={t('vacancies.markAppliedHint')}
+                >
+                  {t('vacancies.markApplied')}
+                </button>
               ) : null}
               <button
                 type="button"

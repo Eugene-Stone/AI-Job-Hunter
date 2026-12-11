@@ -8,6 +8,7 @@ import {
   clearJobHistory,
   getJob,
   getReviewItemByJob,
+  markJobAppliedExternally,
   listJobs,
   listLatestEvaluations,
   listReviewItemsForJobs,
@@ -23,6 +24,7 @@ import type {
   VacancyListResult,
 } from '@shared/contracts';
 import { HandlerError } from '../errors';
+import { logger } from '../logger';
 import { resetAvailabilityStatus } from './availability';
 import { getEvaluationForJob, resetEvaluationStatus } from './evaluation';
 import { getDatabase } from './database';
@@ -237,6 +239,23 @@ export async function getVacancy(id: string): Promise<JobDetail> {
     formClassification: parseFormAnalysis(row.formAnalysisJson)?.classification ?? null,
     generatedCoverLetter: await getSavedGeneratedCoverLetter(row.id),
   };
+}
+
+/**
+ * Ручная отметка «Откликнулся»: вакансия уходит в аккаунт уже откликнувшихся.
+ * Используется в обеих редакциях.
+ */
+export async function markVacancyApplied(id: string): Promise<{ ok: boolean; message: string }> {
+  const db = getDatabase().db;
+  const row = await getJob(db, id);
+  if (!row) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
+  if (!['DISCOVERED', 'MATCH', 'REVIEW'].includes(row.status)) {
+    throw new HandlerError('UNAVAILABLE', 'Вакансию нельзя отметить как отклик в текущем статусе');
+  }
+
+  await markJobAppliedExternally(db, id);
+  logger.info('vacancy marked as applied manually', { jobId: id });
+  return { ok: true, message: 'Вакансия отмечена как «Откликнулся»' };
 }
 
 export async function openVacancy(id: string): Promise<{ opened: boolean; message?: string }> {

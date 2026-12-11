@@ -109,6 +109,11 @@ export type VacancyListResult = z.infer<typeof vacancyListResultSchema>;
 
 export const vacancyIdSchema = z.object({ id: z.string().min(1) });
 
+export const vacancyMarkAppliedResultSchema = z.object({
+  ok: z.boolean(),
+  message: z.string(),
+});
+
 export const vacancyOpenResultSchema = z.object({
   opened: z.boolean(),
   message: z.string().optional(),

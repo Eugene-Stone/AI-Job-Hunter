@@ -53,6 +53,7 @@ export const IPC_CHANNELS = {
   vacanciesClear: 'vacancies:clear',
   vacanciesExclude: 'vacancies:exclude',
   vacanciesAnalyzeForm: 'vacancies:analyze-form',
+  vacanciesMarkApplied: 'vacancies:mark-applied',
   applicationsCheck: 'applications:check',
   applicationsDryRun: 'applications:dryRun',
   applicationsGenerateCoverLetter: 'applications:generate-cover-letter',
