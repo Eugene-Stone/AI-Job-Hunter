@@ -26,34 +26,46 @@ function fail(message) {
 if (!existsSync(releaseRoot)) fail('release/production does not exist');
 
 let checked = 0;
-for (const directory of readdirSync(releaseRoot)) {
-  if (!directory.startsWith('mac')) continue;
-  const appDir = join(releaseRoot, directory);
-  const app = readdirSync(appDir).find((name) => name.endsWith('.app'));
-  if (!app) continue;
-  checked += 1;
-  const resources = join(appDir, app, 'Contents', 'Resources');
+
+function checkResources(label, resources) {
   for (const name of ['app.db', 'browser-profiles', 'files']) {
-    if (existsSync(join(resources, name))) fail(`${name} found in ${app}`);
+    if (existsSync(join(resources, name))) fail(`${name} found in ${label}`);
   }
   const asarPath = join(resources, 'app.asar');
-  if (existsSync(asarPath)) {
-    const entries = asar.listPackage(asarPath);
-    for (const entry of entries) {
-      const normalized = entry.replace(/\\/g, '/');
-      if (forbidden.some((item) => normalized.endsWith(item))) {
-        fail(`forbidden entry in app.asar: ${normalized}`);
-      }
+  if (!existsSync(asarPath)) return;
+  const entries = asar.listPackage(asarPath);
+  for (const entry of entries) {
+    const normalized = entry.replace(/\\/g, '/');
+    if (forbidden.some((item) => normalized.endsWith(item))) {
+      fail(`forbidden entry in app.asar (${label}): ${normalized}`);
     }
   }
 }
 
-const dmgFiles = readdirSync(releaseRoot).filter((file) => file.endsWith('.dmg'));
-if (dmgFiles.length === 0) fail('no DMG artifacts found');
-if (checked === 0) fail('no packaged .app directories found');
+for (const directory of readdirSync(releaseRoot)) {
+  const appDir = join(releaseRoot, directory);
+  if (directory.startsWith('mac')) {
+    const app = readdirSync(appDir).find((name) => name.endsWith('.app'));
+    if (!app) continue;
+    checked += 1;
+    checkResources(app, join(appDir, app, 'Contents', 'Resources'));
+  }
+  if (directory === 'win-unpacked') {
+    checked += 1;
+    checkResources('win-unpacked', join(appDir, 'resources'));
+  }
+}
+
+const artifacts = readdirSync(releaseRoot).filter(
+  (file) => (file.endsWith('.dmg') || file.endsWith('.exe')) && !file.includes('blockmap'),
+);
+if (artifacts.length === 0) fail('no DMG or EXE artifacts found');
+if (checked === 0) fail('no packaged app directories found');
 if (process.exitCode !== 1) {
   console.log(
-    `[release-check] OK: ${dmgFiles.length} DMG artifact(s), ${checked} app bundle(s) checked`,
+    `[release-check] OK: ${artifacts.length} artifact(s), ${checked} app bundle(s) checked`,
   );
-  console.log(`[release-check] ${dmgFiles.map((file) => `release/production/${file}`).join(', ')}`);
+  console.log(
+    `[release-check] ${artifacts.map((file) => `release/production/${file}`).join(', ')}`,
+  );
 }
