@@ -505,121 +505,6 @@ export function SettingsPage(): ReactElement {
       </section>
 
       <section className="panel">
-        <h2 className="panel__title">{t('settings.browser.title')}</h2>
-
-        <div className="section-stack" style={{ marginTop: 12 }}>
-          <dl className="details-list">
-            <div className="details-list__row">
-              <dt>{t('settings.browser.status')}</dt>
-              <dd>
-                <Badge tone={phaseTone(browserStatus.phase)}>
-                  {BROWSER_PHASE_LABELS[browserStatus.phase]}
-                </Badge>
-              </dd>
-            </div>
-            <div className="details-list__row">
-              <dt>{t('settings.browser.version')}</dt>
-              <dd>{browserStatus.version ?? '—'}</dd>
-            </div>
-            <div className="details-list__row details-list__row--wide">
-              <dt>{t('settings.browser.installDir')}</dt>
-              <dd className="mono">{browserStatus.installDir || '—'}</dd>
-            </div>
-            <div className="details-list__row details-list__row--wide">
-              <dt>{t('settings.browser.profilePath')}</dt>
-              <dd className="mono">{browserStatus.profilePath}</dd>
-            </div>
-            {browserStatus.lastError ? (
-              <div className="details-list__row details-list__row--wide">
-                <dt>{t('settings.browser.lastError')}</dt>
-                <dd className="error-text">{browserStatus.lastError}</dd>
-              </div>
-            ) : null}
-          </dl>
-
-          <div className="inline-actions">
-            {!browserStatus.installed ? (
-              <button
-                type="button"
-                className="button button--primary"
-                onClick={() => void runBrowserAction('install')}
-                disabled={browserAction !== null}
-              >
-                {browserAction === 'install'
-                  ? t('settings.browser.installing')
-                  : t('settings.browser.install')}
-              </button>
-            ) : null}
-            {browserStatus.installed ? (
-              <button
-                type="button"
-                className="button button--primary"
-                onClick={() => void runBrowserAction('open')}
-                disabled={browserAction !== null}
-              >
-                {browserAction === 'open'
-                  ? t('settings.browser.opening')
-                  : t('settings.browser.open')}
-              </button>
-            ) : null}
-            {browserStatus.running ? (
-              <button
-                type="button"
-                className="button"
-                onClick={() => void runBrowserAction('close')}
-                disabled={browserAction !== null}
-              >
-                {browserAction === 'close'
-                  ? t('settings.browser.closing')
-                  : t('settings.browser.close')}
-              </button>
-            ) : null}
-          </div>
-
-          {!browserStatus.installed ? (
-            <p className="muted-small">{t('settings.browser.installHint')}</p>
-          ) : null}
-
-          <SelectField
-            label={t('settings.browser.engine')}
-            value={browser.engine}
-            onChange={(value) =>
-              setBrowser({ ...browser, engine: value as BrowserSettings['engine'] })
-            }
-            options={[
-              { value: 'camoufox', label: t('settings.browser.camoufox') },
-              { value: 'chromium', label: t('settings.browser.chromium') },
-            ]}
-          />
-          <CheckboxField
-            label={t('settings.browser.headless')}
-            checked={browser.headless}
-            onChange={(checked) => setBrowser({ ...browser, headless: checked })}
-            hint={t('settings.browser.headlessHint')}
-          />
-          <CheckboxField
-            label={t('settings.browser.debugWindow')}
-            checked={browser.showBackgroundWindow}
-            onChange={(checked) => setBrowser({ ...browser, showBackgroundWindow: checked })}
-            hint={t('settings.browser.debugWindowHint')}
-          />
-          <div className="inline-actions">
-            <button
-              type="button"
-              className="button button--primary"
-              onClick={() => void saveBrowser()}
-              disabled={browserBusy}
-            >
-              {browserBusy ? t('common.saving') : t('common.save')}
-            </button>
-          </div>
-          {browserMessage ? (
-            <div className="status-line status-line--success">{browserMessage}</div>
-          ) : null}
-        </div>
-      </section>
-
-      <section className="panel">
         <h2 className="panel__title">{t('settings.limits.title')}</h2>
         <p className="muted-small">{t('settings.limits.hint')}</p>
 
@@ -731,6 +616,121 @@ export function SettingsPage(): ReactElement {
               {t('settings.data.open')}
             </button>
           </div>
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2 className="panel__title">{t('settings.browser.title')}</h2>
+
+        <div className="section-stack" style={{ marginTop: 12 }}>
+          <dl className="details-list">
+            <div className="details-list__row">
+              <dt>{t('settings.browser.status')}</dt>
+              <dd>
+                <Badge tone={phaseTone(browserStatus.phase)}>
+                  {BROWSER_PHASE_LABELS[browserStatus.phase]}
+                </Badge>
+              </dd>
+            </div>
+            <div className="details-list__row">
+              <dt>{t('settings.browser.version')}</dt>
+              <dd>{browserStatus.version ?? '—'}</dd>
+            </div>
+            <div className="details-list__row details-list__row--wide">
+              <dt>{t('settings.browser.installDir')}</dt>
+              <dd className="mono">{browserStatus.installDir || '—'}</dd>
+            </div>
+            <div className="details-list__row details-list__row--wide">
+              <dt>{t('settings.browser.profilePath')}</dt>
+              <dd className="mono">{browserStatus.profilePath}</dd>
+            </div>
+            {browserStatus.lastError ? (
+              <div className="details-list__row details-list__row--wide">
+                <dt>{t('settings.browser.lastError')}</dt>
+                <dd className="error-text">{browserStatus.lastError}</dd>
+              </div>
+            ) : null}
+          </dl>
+
+          <div className="inline-actions">
+            {!browserStatus.installed ? (
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => void runBrowserAction('install')}
+                disabled={browserAction !== null}
+              >
+                {browserAction === 'install'
+                  ? t('settings.browser.installing')
+                  : t('settings.browser.install')}
+              </button>
+            ) : null}
+            {browserStatus.installed ? (
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => void runBrowserAction('open')}
+                disabled={browserAction !== null}
+              >
+                {browserAction === 'open'
+                  ? t('settings.browser.opening')
+                  : t('settings.browser.open')}
+              </button>
+            ) : null}
+            {browserStatus.running ? (
+              <button
+                type="button"
+                className="button"
+                onClick={() => void runBrowserAction('close')}
+                disabled={browserAction !== null}
+              >
+                {browserAction === 'close'
+                  ? t('settings.browser.closing')
+                  : t('settings.browser.close')}
+              </button>
+            ) : null}
+          </div>
+
+          {!browserStatus.installed ? (
+            <p className="muted-small">{t('settings.browser.installHint')}</p>
+          ) : null}
+
+          <SelectField
+            label={t('settings.browser.engine')}
+            value={browser.engine}
+            onChange={(value) =>
+              setBrowser({ ...browser, engine: value as BrowserSettings['engine'] })
+            }
+            options={[
+              { value: 'camoufox', label: t('settings.browser.camoufox') },
+              { value: 'chromium', label: t('settings.browser.chromium') },
+            ]}
+          />
+          <CheckboxField
+            label={t('settings.browser.headless')}
+            checked={browser.headless}
+            onChange={(checked) => setBrowser({ ...browser, headless: checked })}
+            hint={t('settings.browser.headlessHint')}
+          />
+          <CheckboxField
+            label={t('settings.browser.debugWindow')}
+            checked={browser.showBackgroundWindow}
+            onChange={(checked) => setBrowser({ ...browser, showBackgroundWindow: checked })}
+            hint={t('settings.browser.debugWindowHint')}
+          />
+          <div className="inline-actions">
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={() => void saveBrowser()}
+              disabled={browserBusy}
+            >
+              {browserBusy ? t('common.saving') : t('common.save')}
+            </button>
+          </div>
+          {browserMessage ? (
+            <div className="status-line status-line--success">{browserMessage}</div>
+          ) : null}
         </div>
       </section>
 

@@ -593,11 +593,10 @@ export const ru = {
   'settings.limits.applicationsTitle': 'Отклики',
   'settings.limits.applicationsBadge': 'автоматизация',
   'settings.limits.applicationsHint':
-    'Лимиты и паузы для автоматических и полуавтоматических откликов. Доступны только в Personal Edition.',
+    'Лимиты и паузы для автоматических и полуавтоматических откликов.',
   'settings.limits.scanTitle': 'Сканирование',
   'settings.limits.scanBadge': 'приложение',
-  'settings.limits.scanHint':
-    'Настройки сбора вакансий. Не зависят от AI и остаются в обеих редакциях.',
+  'settings.limits.scanHint': 'Настройки сбора вакансий. Не зависят от AI.',
   'settings.limits.perRun': 'Максимум откликов за прогон',
   'settings.limits.allowRealSubmission': 'Разрешить реальную отправку откликов',
   'settings.limits.allowRealSubmissionHint':
