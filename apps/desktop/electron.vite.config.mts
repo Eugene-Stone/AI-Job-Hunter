@@ -1,4 +1,6 @@
-import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
 import type { Plugin } from 'vite';
@@ -19,10 +21,42 @@ const EDITION_DEFINE = {
   __APP_EDITION__: JSON.stringify(EDITION),
 };
 
+/**
+ * Локальные реквизиты доната читаются из gitignored `.env.local` в корне
+ * репозитория. В CI/Windows-сборке их можно передать через AJH_DONATION_URL/CARD.
+ */
+function readLocalEnv(): Record<string, string> {
+  const file = resolve(dirname(fileURLToPath(import.meta.url)), '../../.env.local');
+  try {
+    const result: Record<string, string> = {};
+    for (const rawLine of readFileSync(file, 'utf8').split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const separator = line.indexOf('=');
+      if (separator <= 0) continue;
+      const key = line.slice(0, separator).trim();
+      const value = line
+        .slice(separator + 1)
+        .trim()
+        .replace(/^['"]|['"]$/g, '');
+      if (key) result[key] = value;
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+const LOCAL_ENV = readLocalEnv();
+
 // Реквизиты доната подставляются только в renderer и только на этапе сборки.
 const DONATION_DEFINE = {
-  __DONATION_URL__: JSON.stringify(process.env.AJH_DONATION_URL ?? ''),
-  __DONATION_CARD__: JSON.stringify(process.env.AJH_DONATION_CARD ?? ''),
+  __DONATION_URL__: JSON.stringify(
+    process.env.AJH_DONATION_URL ?? LOCAL_ENV['AJH_DONATION_URL'] ?? '',
+  ),
+  __DONATION_CARD__: JSON.stringify(
+    process.env.AJH_DONATION_CARD ?? LOCAL_ENV['AJH_DONATION_CARD'] ?? '',
+  ),
 };
 
 const WORKSPACE_PACKAGES = [

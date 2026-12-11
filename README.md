@@ -128,6 +128,10 @@ pnpm smoke        # собирает и запускает приложение 
 
 ## Сборка
 
+Реквизиты доната для локальной/релизной сборки можно положить в gitignored
+`.env.local` (см. `.env.example`) или передать через `AJH_DONATION_URL` и
+`AJH_DONATION_CARD`; в Git они не попадают.
+
 ```bash
 pnpm build:personal      # сборка Personal Edition в out/
 pnpm build:production    # сборка Production Edition в out/
