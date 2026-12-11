@@ -7,7 +7,10 @@ import {
   OpenAICompatibleProvider,
   collectCoverLetterLinks,
   finalizeCoverLetterText,
+  isEchoOfCoverLetter,
   isOpenRouterFreeModel,
+  isPlausibleCoverLetter,
+  matchesVacancyLanguage,
 } from '@ai-job-hunter/ai';
 import type { GeneratedCoverLetter } from '@shared/contracts';
 import { z } from 'zod';
@@ -62,7 +65,9 @@ export async function getSavedGeneratedCoverLetter(
     storedCoverLetterNullableSchema,
     null,
   );
-  return stored ? toDto(stored) : null;
+  // Защита от старых «писем», в которые попал текст промпта или инструкции:
+  // такое письмо нельзя показывать и тем более отправлять.
+  return stored && isPlausibleCoverLetter(stored.text) ? toDto(stored) : null;
 }
 
 /**
@@ -101,6 +106,10 @@ export async function generateCoverLetterForJob(jobId: string): Promise<Generate
     });
   }
 
+  // Если в базовом письме оказались инструкции/заметки вместо текста, не
+  // отправляем их модели: иначе она отвечает эхом вместо письма.
+  const baseText = isPlausibleCoverLetter(base.text) ? base.text : '';
+
   const profile = await getProfile();
   const links = collectCoverLetterLinks({
     linkedinUrl: profile.linkedinUrl,
@@ -113,35 +122,55 @@ export async function generateCoverLetterForJob(jobId: string): Promise<Generate
   const freeTier = isOpenRouterFreeModel(runtimeConfig.baseUrl, runtimeConfig.model);
   const config = freeTier ? { ...runtimeConfig, timeoutMs: FREE_TIMEOUT_MS } : runtimeConfig;
 
-  let rawText: string;
+  let text: string | null = null;
   try {
-    const result = await provider.generateCoverLetter(
-      {
-        vacancy: {
-          title: job.title,
-          company: job.company,
-          location: job.location,
-          url: job.canonicalUrl,
-          description: job.description ?? '',
+    // До двух попыток: модель иногда отвечает эхом промпта/инструкций или
+    // не на языке вакансии. Такой ответ не сохраняем и не отправляем.
+    for (let attempt = 0; attempt < 2 && !text; attempt += 1) {
+      const result = await provider.generateCoverLetter(
+        {
+          vacancy: {
+            title: job.title,
+            company: job.company,
+            location: job.location,
+            url: job.canonicalUrl,
+            description: job.description ?? '',
+          },
+          candidate: {
+            fullName: profile.fullName,
+            location: profile.location,
+            seniority: profile.seniority,
+            yearsExperience: profile.yearsExperience,
+            englishLevel: profile.englishLevel,
+            desiredTitles: profile.desiredTitles,
+            mainTechnologies: profile.mainTechnologies,
+            additionalTechnologies: profile.additionalTechnologies,
+          },
+          cvText,
+          baseCoverLetter: baseText,
+          links,
+          maxCharacters: MAX_COVER_LETTER_CHARACTERS,
+          attempt,
         },
-        candidate: {
-          fullName: profile.fullName,
-          location: profile.location,
-          seniority: profile.seniority,
-          yearsExperience: profile.yearsExperience,
-          englishLevel: profile.englishLevel,
-          desiredTitles: profile.desiredTitles,
-          mainTechnologies: profile.mainTechnologies,
-          additionalTechnologies: profile.additionalTechnologies,
-        },
-        cvText,
-        baseCoverLetter: base.text,
-        links,
-        maxCharacters: MAX_COVER_LETTER_CHARACTERS,
-      },
-      config,
-    );
-    rawText = result.text;
+        config,
+      );
+
+      const candidate = finalizeCoverLetterText(result.text, links, MAX_COVER_LETTER_CHARACTERS);
+      const valid =
+        isPlausibleCoverLetter(candidate) &&
+        !isEchoOfCoverLetter(candidate, baseText) &&
+        matchesVacancyLanguage(candidate, job.description ?? '');
+
+      if (valid) {
+        text = candidate;
+      } else {
+        logger.warn('cover letter rejected by validation', {
+          jobId,
+          attempt,
+          characters: candidate.length,
+        });
+      }
+    }
   } catch (error) {
     if (error instanceof AIError) {
       if (error.code === 'RATE_LIMIT') {
@@ -166,9 +195,11 @@ export async function generateCoverLetterForJob(jobId: string): Promise<Generate
     );
   }
 
-  const text = finalizeCoverLetterText(rawText, links, MAX_COVER_LETTER_CHARACTERS);
   if (!text) {
-    throw new HandlerError('UNAVAILABLE', 'AI вернул пустое письмо. Попробуйте ещё раз.');
+    throw new HandlerError(
+      'UNAVAILABLE',
+      'AI вернул текст инструкции или ответ не на языке вакансии. Попробуйте сформировать письмо ещё раз.',
+    );
   }
 
   const stored: StoredCoverLetter = {

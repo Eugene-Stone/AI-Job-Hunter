@@ -3,6 +3,9 @@ import {
   buildCoverLetterMessages,
   collectCoverLetterLinks,
   finalizeCoverLetterText,
+  isEchoOfCoverLetter,
+  isPlausibleCoverLetter,
+  matchesVacancyLanguage,
   MAX_COVER_LETTER_CHARACTERS,
 } from './cover-letter';
 
@@ -126,5 +129,73 @@ describe('cover letter finalizer', () => {
     const result = finalizeCoverLetterText(text, links, MAX_COVER_LETTER_CHARACTERS);
 
     expect(result).toBe(text);
+  });
+});
+
+describe('cover letter validation', () => {
+  const good =
+    'Вітаю!\n\nПонад 10 років працюю з React, TypeScript і Next.js, створюю REST API та інтеграції. Готовий долучитися до вашої команди.\n\nЗ повагою,\nЄвген';
+
+  it('accepts a normal letter', () => {
+    expect(isPlausibleCoverLetter(good)).toBe(true);
+  });
+
+  it('rejects prompt echoes and task instructions', () => {
+    expect(
+      isPlausibleCoverLetter(
+        'We need write Ukrainian letter, <=1000 chars incl links. Must be based on CV, no inventing. Candidate has React.',
+      ),
+    ).toBe(false);
+    expect(isPlausibleCoverLetter('```text\nhello\n```')).toBe(false);
+  });
+
+  it('detects copying of the reference letter', () => {
+    const base = 'Вітаю! Маю понад десять років досвіду у веброзробці та фронтенді. '.repeat(4);
+    expect(isEchoOfCoverLetter(base + ' Додатковий текст.', base)).toBe(true);
+    expect(isEchoOfCoverLetter(good, base)).toBe(false);
+  });
+
+  it('requires the letter language to match a Cyrillic vacancy', () => {
+    expect(matchesVacancyLanguage(good, 'Шукаємо розробника. Вимоги: React, TypeScript.')).toBe(
+      true,
+    );
+    expect(matchesVacancyLanguage(good, 'We are looking for a developer. React, TypeScript.')).toBe(
+      true,
+    );
+    expect(
+      matchesVacancyLanguage(
+        'Dear team, I would like to apply for this role and contribute to your product.',
+        'Шукаємо розробника. Вимоги: React, TypeScript, досвід роботи понад три роки.',
+      ),
+    ).toBe(false);
+  });
+
+  it('asks for a clean retry after a rejected answer', () => {
+    const messages = buildCoverLetterMessages({
+      vacancy: {
+        title: 'Developer',
+        company: 'Acme',
+        location: null,
+        url: 'https://example.com/job',
+        description: 'React',
+      },
+      candidate: {
+        fullName: 'Eugene',
+        location: 'Kyiv',
+        seniority: 'Senior',
+        yearsExperience: 10,
+        englishLevel: 'B2',
+        desiredTitles: [],
+        mainTechnologies: ['React'],
+        additionalTechnologies: [],
+      },
+      cvText: 'CV',
+      baseCoverLetter: 'Base',
+      links: [],
+      maxCharacters: 1000,
+      attempt: 1,
+    });
+
+    expect(messages.user).toContain('previous answer was rejected');
   });
 });
