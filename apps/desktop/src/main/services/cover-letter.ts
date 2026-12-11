@@ -167,11 +167,10 @@ export async function generateCoverLetterForJob(
         language === 'uk'
           ? isCyrillicLetter(candidate)
           : matchesVacancyLanguage(candidate, job.description ?? '');
-      const valid =
-        isPlausibleCoverLetter(candidate) &&
-        isCompleteCoverLetter(result.text) &&
-        !isEchoOfCoverLetter(candidate, baseText) &&
-        languageMatches;
+      const plausible = isPlausibleCoverLetter(candidate);
+      const complete = isCompleteCoverLetter(result.text);
+      const echo = isEchoOfCoverLetter(candidate, baseText);
+      const valid = plausible && complete && !echo && languageMatches;
 
       if (valid) {
         text = candidate;
@@ -180,6 +179,10 @@ export async function generateCoverLetterForJob(
           jobId,
           attempt,
           characters: candidate.length,
+          plausible,
+          complete,
+          echo,
+          languageMatches,
         });
       }
     }

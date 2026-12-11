@@ -1127,7 +1127,8 @@ export function VacanciesPage(): ReactElement {
                   !realSubmissionEnabled ||
                   maxPerRun <= 0 ||
                   evalRun?.running === true ||
-                  availability?.running === true
+                  availability?.running === true ||
+                  letterBatch?.running === true
                 }
                 title={
                   realSubmissionEnabled

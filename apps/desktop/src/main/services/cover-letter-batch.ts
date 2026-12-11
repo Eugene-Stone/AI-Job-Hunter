@@ -4,6 +4,7 @@ import {
   listJobsForApplicationBatch,
 } from '@ai-job-hunter/database';
 import { isRoleRelevant } from '@ai-job-hunter/domain';
+import { isOpenRouterFreeModel } from '@ai-job-hunter/ai';
 import { like } from 'drizzle-orm';
 import type { CoverLetterBatchStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
@@ -17,6 +18,7 @@ import { getAiRuntimeConfig } from './settings';
 
 const GENERATED_KEY_PREFIX = 'applications.generatedCoverLetter.';
 const DELAY_BETWEEN_LETTERS_MS = 1200;
+const FREE_DELAY_BETWEEN_LETTERS_MS = 3200;
 
 function idleStatus(available = 0): CoverLetterBatchStatus {
   return {
@@ -103,7 +105,10 @@ export async function startCoverLetterBatch(): Promise<CoverLetterBatchStatus> {
   }
 
   // Явная проверка ключа: иначе каждая вакансия завершится одной и той же ошибкой.
-  await getAiRuntimeConfig();
+  const runtime = await getAiRuntimeConfig();
+  const delayMs = isOpenRouterFreeModel(runtime.baseUrl, runtime.model)
+    ? FREE_DELAY_BETWEEN_LETTERS_MS
+    : DELAY_BETWEEN_LETTERS_MS;
 
   const candidates = await buildCandidates();
   if (candidates.length === 0) {
@@ -118,13 +123,14 @@ export async function startCoverLetterBatch(): Promise<CoverLetterBatchStatus> {
     startedAt: new Date().toISOString(),
   };
 
-  void runBatch(candidates, controller.signal);
+  void runBatch(candidates, controller.signal, delayMs);
   return getCoverLetterBatchStatus();
 }
 
 async function runBatch(
   jobs: Array<{ id: string; title: string; sourceName: string | null; adapterKey: string | null }>,
   signal: AbortSignal,
+  delayMs: number,
 ): Promise<void> {
   for (const [index, job] of jobs.entries()) {
     if (signal.aborted) break;
@@ -158,7 +164,7 @@ async function runBatch(
     }
 
     if (index < jobs.length - 1 && !signal.aborted) {
-      await new Promise((resolve) => setTimeout(resolve, DELAY_BETWEEN_LETTERS_MS));
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
 

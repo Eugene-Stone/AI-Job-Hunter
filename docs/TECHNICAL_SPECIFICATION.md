@@ -353,6 +353,11 @@ pacing and site stability only.
 
 ## 8. Manual review queue
 
+> **Implementation note (2026-12-11).** This dedicated queue was removed as unused:
+> all actions are performed from the vacancy card in the main list. Form analysis
+> remains (`services/form-analysis.ts`). Complex and unsupported forms stay in the
+> “Сложные формы” accordion and are never submitted automatically. See D-034.
+
 Create a dedicated review queue with statuses:
 
 -   `NEEDS_REVIEW`
@@ -797,7 +802,10 @@ stop controls
 
 ### 15.4 Manual review
 
--   Dedicated queue.
+> **Implementation note (2026-12-11).** The dedicated queue was removed; form
+> analysis and complex-form handling are available from the vacancy card.
+
+-   Dedicated queue (superseded, see note above).
 -   Display why the item requires review.
 -   Show form questions and fields detected.
 -   Open the browser at the relevant application page.
@@ -1031,8 +1039,9 @@ model responses never result in auto-application.
 -   Capture question labels and form evidence.
 -   Build review queue and manual completion actions.
 
-**Acceptance:** questionnaire and unknown forms are routed to review
-without submitting.
+**Acceptance (current):** questionnaire and unknown forms are never submitted
+automatically; they remain visible in the vacancy list. The dedicated review
+queue was removed (D-034).
 
 ### Phase 7 --- Controlled application submission
 
@@ -1086,8 +1095,9 @@ URLs. - User can configure candidate profile, CV, and one fixed cover
 letter. - Browser profile persists securely. - At least Djinni
 collection and analysis work reliably. - Duplicate vacancies are
 suppressed. - AI decisions are structured, explainable, and stored. -
-Complex forms go to manual review. - Simple applications are submitted
-only where permitted and verified. - Application history reflects
+Complex forms are never submitted automatically and remain visible in the
+vacancy list. - Simple applications are submitted only where permitted and
+verified. - AI cover letters can be generated, edited and batch-generated. - Application history reflects
 confirmed outcomes only. - User can pause/stop automation. - Logs and
 diagnostics do not expose secrets. - Build, test, and setup instructions
 are documented.

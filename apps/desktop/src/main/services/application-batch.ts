@@ -81,10 +81,15 @@ export async function startApplicationBatch(): Promise<ApplicationBatchStatus> {
     );
   }
 
-  const [evaluation, availability] = await Promise.all([
+  const { getCoverLetterBatchStatus } = await import('./cover-letter-batch');
+  const [evaluation, availability, letters] = await Promise.all([
     getEvaluationRunStatus(),
     getAvailabilityStatus(),
+    getCoverLetterBatchStatus(),
   ]);
+  if (letters.running) {
+    throw new HandlerError('UNAVAILABLE', 'Дождитесь завершения формирования писем');
+  }
   if (evaluation.running || availability.running) {
     throw new HandlerError(
       'UNAVAILABLE',
