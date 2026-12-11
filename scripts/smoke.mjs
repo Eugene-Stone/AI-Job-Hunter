@@ -11,6 +11,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import electronPath from 'electron';
+import { electronEnv } from './electron-env.mjs';
 
 const READY_MARKER = 'smoke test: dashboard received IPC data';
 const TIMEOUT_MS = 60_000;
@@ -22,11 +23,10 @@ console.log(`[smoke] user data: ${userDataDirectory}`);
 
 const child = spawn(electronPath, [entry], {
   stdio: ['ignore', 'pipe', 'pipe'],
-  env: {
-    ...process.env,
+  env: electronEnv({
     AJH_SMOKE_TEST: '1',
     AJH_USER_DATA_DIR: userDataDirectory,
-  },
+  }),
 });
 
 let sawReady = false;
