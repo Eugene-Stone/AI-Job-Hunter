@@ -84,6 +84,15 @@ Windows-тестирование — на машине владельца поз
   `docs/DECISIONS.md` (D-032).
 - API-ключи не логируются и не отдаются в renderer после сохранения.
 
+## Установка (Production)
+
+Готовые сборки публикуются в [GitHub Releases](https://github.com/Eugene-Stone/AI-Job-Hunter/releases/latest):
+
+- macOS: DMG для **Apple Silicon (arm64)** и **Intel (x64)**, минимум macOS 12;
+- Windows: установщик появится после первого macOS-релиза.
+
+Первый запуск без подписи Developer ID описан ниже.
+
 ## Быстрый старт (macOS)
 
 ```bash
