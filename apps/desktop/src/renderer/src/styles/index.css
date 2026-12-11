@@ -1747,9 +1747,13 @@ select.input {
 }
 
 .hidden-lists summary {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 24px;
+  padding-left: 30px;
+  overflow: visible;
   list-style: none;
 }
 
@@ -1758,25 +1762,34 @@ select.input {
 }
 
 .hidden-lists summary::before {
-  content: '›';
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  flex: 0 0 24px;
-  margin-left: -8px;
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 22px;
+  height: 22px;
   box-sizing: border-box;
   border: 1px solid var(--border);
   border-radius: 50%;
   background: var(--surface-muted);
-  color: var(--accent);
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1;
+  transform: translateY(-50%);
   transition:
-    transform var(--dur) var(--ease-out),
     background-color var(--dur-fast) var(--ease-standard),
     border-color var(--dur-fast) var(--ease-standard);
+}
+
+.hidden-lists summary::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  box-sizing: border-box;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transform: translateY(-50%) rotate(-45deg);
+  transition: transform var(--dur) var(--ease-out);
 }
 
 .hidden-lists summary:hover::before {
@@ -1785,8 +1798,11 @@ select.input {
 }
 
 .hidden-lists details[open] summary::before {
-  transform: rotate(90deg);
   background: var(--accent-soft);
+}
+
+.hidden-lists details[open] summary::after {
+  transform: translateY(-50%) rotate(45deg);
 }
 
 .hidden-lists details[open] > *:not(summary) {
