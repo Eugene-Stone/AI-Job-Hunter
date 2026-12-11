@@ -818,11 +818,6 @@ export function SettingsPage(): ReactElement {
           ) : null}
         </div>
       </section>
-
-      <section className="panel">
-        <h2 className="panel__title">{t('settings.later.title')}</h2>
-        <p className="muted">{t('settings.later.text')}</p>
-      </section>
     </div>
   );
 }

@@ -634,9 +634,6 @@ export const ru = {
   'settings.evaluation.minScore': 'Минимальный score для MATCH',
   'settings.evaluation.minConfidence': 'Минимальная уверенность (0–1)',
   'settings.evaluation.saved': 'Пороги сохранены',
-  'settings.later.title': 'Появятся в следующих фазах',
-  'settings.later.text':
-    'Экспорт и резервное копирование, диагностический бандл, тонкая настройка хранения появятся в Phase 9.',
 
   'support.title': 'Поддержать AI Job Hunter',
   'support.subtitle': 'Приложение бесплатное. Поддержка помогает его развивать.',
