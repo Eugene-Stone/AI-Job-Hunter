@@ -1066,10 +1066,17 @@ verified.
 -   Add backup/export and diagnostics.
 -   Run cross-platform test checklist.
 -   Write user setup guide.
+-   Implement the Personal/Production build split described in section 23.
+-   Ship only Production artifacts to GitHub Releases; Personal is private.
+-   Verify that Production has no application automation in UI, preload, main
+    IPC or bundle, and that direct personal IPC calls fail.
+-   Verify that Production still performs collection, filtering, history,
+    duplicates and AI evaluation.
 
 **Acceptance:** clean installation and launch on both OSes; no secrets
 or profile data included in installer/repository; recovery and backup
-instructions work.
+instructions work; Production and Personal installers are built from the same
+branch, and Production contains no application-automation surface.
 
 ## 22. Definition of done
 
@@ -1085,7 +1092,7 @@ confirmed outcomes only. - User can pause/stop automation. - Logs and
 diagnostics do not expose secrets. - Build, test, and setup instructions
 are documented.
 
-## 23. Instructions to OpenCode
+## 24. Instructions to OpenCode
 
 You are the engineering agent implementing AI Job Hunter.
 
@@ -1129,6 +1136,102 @@ You are the engineering agent implementing AI Job Hunter.
 
 **First action:** inspect the repository, then create the implementation
 plan and decision log. Do not start implementing all features at once.
+
+## 23. Edition split: Personal and Production
+
+### 23.1 Purpose
+
+Two installable editions must be produced from one source tree and one main branch:
+
+- **Personal Edition** — full functionality, including application submission,
+  form filling, batch sending, delays, limits, application history and
+  cover-letter generation. Intended for the owner only.
+- **Production Edition** — public job-search application distributed through
+  GitHub Releases. It must keep collection, filtering, sorting, duplicate
+  detection, AI evaluation, profile, browser and vacancy review, but must not
+  contain any application-automation capability.
+
+The editions must not duplicate business logic. The edition is fixed at build
+time and cannot be changed by the user at runtime.
+
+### 23.2 Build-time edition constant
+
+- The build reads `AJH_EDITION` (`personal` or `production`) and injects it as a
+  compile-time constant into main, preload and renderer bundles.
+- Runtime environment variables, user settings, hidden menu items or CSS-only
+  hiding are not acceptable edition mechanisms.
+- Development builds default to `personal`; release scripts must set the edition
+  explicitly and fail if it is missing or unknown.
+- `app.getInfo()` exposes the edition read-only for diagnostics and tests.
+
+### 23.3 Production Edition exclusions
+
+The following must not exist in the Production build — not in the UI, not in
+preload, not in main and, where possible, not in the shipped bundle:
+
+- application readiness checks, dry-run, real submission, retry/reconcile;
+- batch and mass application sending, progress panels and send buttons;
+- automatic or assisted form filling and pre-submit screenshots;
+- application limits, delays between actions, daily/run limits and the
+  “allow real submission” setting;
+- application history page, navigation entry and IPC handlers;
+- AI cover-letter generation, editing, storage and the related vacancy-modal
+  blocks, because they exist only to support applications;
+- application-related IPC channels, preload methods, renderer handlers and
+  automation-only settings fields.
+
+Production keeps the complete job-search workflow: sources, scanning,
+availability checks, vacancy list/filter/sort/search, duplicate handling,
+history of vacancies, AI evaluation/classification, profile, CV import,
+browser setup, themes and support page.
+
+### 23.4 Separation levels
+
+Edition separation must be enforced at all levels, not only visually:
+
+1. **UI** — personal routes, navigation items, buttons, panels and settings are
+   not rendered.
+2. **Renderer logic** — personal components and handlers are not imported into
+   the Production entry graph.
+3. **Preload** — the Production bridge exposes only common methods; application
+   methods are absent.
+4. **Main process** — personal IPC handlers are not registered; direct
+   invocation from a compromised renderer must fail.
+5. **Build** — personal modules should be excluded from the Production bundle by
+   entry-point selection and tree-shaking, not merely guarded at runtime.
+
+### 23.5 Build configuration
+
+- Two build configurations (Personal, Production) produce separate installers.
+- Different `appId`, product name and artifact names allow side-by-side
+  installation and unambiguous release assets.
+- Separate preload entry points and separate personal IPC registration modules
+  are selected by the build configuration.
+- `electron-builder` configuration is edition-specific; output directories are
+  separate (`release/personal`, `release/production`).
+- macOS and Windows targets remain available in both configurations.
+- GitHub Releases contain only Production artifacts. The release workflow is
+  manual and must verify the edition before uploading.
+
+### 23.6 Database compatibility
+
+Both editions share the same schema and migrations. Production simply never
+writes application records. No edition-specific destructive migrations are
+allowed. A database created by Personal must open correctly in Production and
+vice versa; personal tables may be empty in Production. Settings added for
+Personal must remain optional and backward compatible.
+
+### 23.7 Acceptance criteria
+
+- A Production build contains no application actions in UI, preload or main IPC;
+  invoking a personal channel directly fails.
+- A Production build still collects vacancies, evaluates them and shows history,
+  filters and originals.
+- A Personal build retains all current functionality.
+- An automated check verifies the edition marker and the absence of personal IPC
+  names in the Production bundle.
+- Release artifacts for Windows and macOS are built from the Production
+  configuration only.
 
 
 
