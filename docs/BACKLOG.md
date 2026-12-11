@@ -315,3 +315,9 @@ Production-артефакте, что ссылка открывается, но�
 `applicationLimitSettingsSchema` (Personal); в Production personal-поля нельзя изменить
 через прямой IPC. Preload собирается из отдельного entry для каждой редакции, а
 `ipc-personal` исключён из production-main.
+
+## 38. Автопроверка Production-сборки — `done`
+
+Добавлен `pnpm check:production` (`scripts/check-production.mjs`): проверяет редакцию,
+отсутствие `ipc-personal` chunk, `window.api.applications`, пункта «Отклики» и кнопок
+отправки в карточке вакансии. Запускается после `AJH_EDITION=production pnpm build`.

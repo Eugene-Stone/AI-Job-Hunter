@@ -21,7 +21,8 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:generate": "pnpm --filter @ai-job-hunter/database db:generate"
+    "db:generate": "pnpm --filter @ai-job-hunter/database db:generate",
+    "check:production": "node scripts/check-production.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
