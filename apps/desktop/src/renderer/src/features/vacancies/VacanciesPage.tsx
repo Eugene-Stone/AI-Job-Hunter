@@ -420,12 +420,19 @@ export function VacanciesPage(): ReactElement {
   const selectedCanExclude = selected
     ? ['DISCOVERED', 'MATCH', 'REVIEW'].includes(selected.status)
     : false;
+  // Вакансии из архивных аккордеонов: по ним уже всё решено, поэтому
+  // проверка формы, готовности и повторная оценка AI там не нужны.
+  const selectedIsArchived = selected
+    ? appliedItems.some((item) => item.id === selected.id) ||
+      unavailableItems.some((item) => item.id === selected.id) ||
+      rejectedItems.some((item) => item.id === selected.id)
+    : false;
   // Новое письмо можно формировать только в основном списке и «Сложных формах».
-  // В аккордеонах «Уже откликались», «Недоступные» и «Отклонённые» — только
-  // показываем сохранённое письмо, если оно уже было сформировано.
+  // В архивных аккордеонах показываем только сохранённое письмо.
   const selectedCanGenerateLetter = selected
-    ? items.some((item) => item.id === selected.id) ||
-      complexItems.some((item) => item.id === selected.id)
+    ? !selectedIsArchived &&
+      (items.some((item) => item.id === selected.id) ||
+        complexItems.some((item) => item.id === selected.id))
     : false;
   const batchAdapterLabel =
     adapterLabelForKey(batchStatus?.currentJobAdapterKey) ??
@@ -1490,25 +1497,27 @@ export function VacanciesPage(): ReactElement {
               <button type="button" className="button" onClick={() => setSelected(null)}>
                 {t('common.close')}
               </button>
-              {!selected.evaluation ? (
-                <button
-                  type="button"
-                  className="button"
-                  onClick={() => void evaluateSelected()}
-                  disabled={evaluating}
-                >
-                  {evaluating ? t('vacancies.evaluating') : t('vacancies.evaluate')}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="button"
-                  onClick={() => void retrySelected()}
-                  disabled={evaluating}
-                >
-                  {evaluating ? t('vacancies.evaluating') : t('evaluation.retry')}
-                </button>
-              )}
+              {!selectedIsArchived ? (
+                !selected.evaluation ? (
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => void evaluateSelected()}
+                    disabled={evaluating}
+                  >
+                    {evaluating ? t('vacancies.evaluating') : t('vacancies.evaluate')}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => void retrySelected()}
+                    disabled={evaluating}
+                  >
+                    {evaluating ? t('vacancies.evaluating') : t('evaluation.retry')}
+                  </button>
+                )
+              ) : null}
               <button
                 type="button"
                 className="button button--primary"
@@ -1569,7 +1578,8 @@ export function VacanciesPage(): ReactElement {
               ) : null}
 
               <div className="inline-actions">
-                {['DISCOVERED', 'MATCH', 'REVIEW', 'REJECTED'].includes(selected.status) ? (
+                {!selectedIsArchived &&
+                ['DISCOVERED', 'MATCH', 'REVIEW', 'REJECTED'].includes(selected.status) ? (
                   <button
                     type="button"
                     className="button button--small"
@@ -1579,14 +1589,16 @@ export function VacanciesPage(): ReactElement {
                     {analysisBusy ? t('common.loading') : t('vacancies.inspectForm')}
                   </button>
                 ) : null}
-                <button
-                  type="button"
-                  className="button button--small"
-                  onClick={() => void checkReadiness()}
-                  disabled={readinessBusy}
-                >
-                  {readinessBusy ? t('common.loading') : t('application.check')}
-                </button>
+                {!selectedIsArchived ? (
+                  <button
+                    type="button"
+                    className="button button--small"
+                    onClick={() => void checkReadiness()}
+                    disabled={readinessBusy}
+                  >
+                    {readinessBusy ? t('common.loading') : t('application.check')}
+                  </button>
+                ) : null}
                 {selected.formAnalysis?.classification === 'SIMPLE' &&
                 ['DISCOVERED', 'MATCH', 'REVIEW'].includes(selected.status) ? (
                   <>
