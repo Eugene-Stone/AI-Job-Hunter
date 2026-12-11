@@ -619,6 +619,10 @@ export const ru = {
   'settings.data.path': 'Каталог данных',
   'settings.data.open': 'Открыть каталог',
   'settings.data.export': 'Экспортировать данные',
+  'settings.data.diagnostics': 'Сохранить диагностику',
+  'settings.data.restore': 'Восстановить из ZIP',
+  'settings.data.restoreConfirm':
+    'Восстановить данные из ZIP? Текущая база и файлы будут заменены, приложение перезапустится.',
   'settings.data.exportHint':
     'ZIP с резервной копией: база без API-ключа, CV и скриншоты. Профиль браузера и cookies не включаются.',
   'settings.data.hint':

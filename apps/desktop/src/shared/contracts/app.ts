@@ -78,3 +78,10 @@ export const dataExportResultSchema = z.object({
 });
 
 export type DataExportResult = z.infer<typeof dataExportResultSchema>;
+
+export const dataRestoreResultSchema = z.object({
+  prepared: z.boolean(),
+  message: z.string(),
+});
+
+export type DataRestoreResult = z.infer<typeof dataRestoreResultSchema>;

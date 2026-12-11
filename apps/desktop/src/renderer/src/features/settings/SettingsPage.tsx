@@ -85,6 +85,8 @@ export function SettingsPage(): ReactElement {
   const [dataPath, setDataPath] = useState('');
   const [exportBusy, setExportBusy] = useState(false);
   const [exportMessage, setExportMessage] = useState('');
+  const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
+  const [restoreBusy, setRestoreBusy] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [aiBusy, setAiBusy] = useState(false);
@@ -320,6 +322,39 @@ export function SettingsPage(): ReactElement {
       if (!result.opened) setGlobalError(result.message ?? t('common.error'));
     } catch (caught) {
       setGlobalError(errorMessage(caught));
+    }
+  };
+
+  const exportDiagnostics = async (): Promise<void> => {
+    setDiagnosticsBusy(true);
+    setExportMessage('');
+    try {
+      const result = await unwrap(window.api.app.exportDiagnostics());
+      if (result.exported) setExportMessage(result.message);
+      else if (result.message && !result.message.includes('отменён'))
+        setGlobalError(result.message);
+    } catch (caught) {
+      setGlobalError(errorMessage(caught));
+    } finally {
+      setDiagnosticsBusy(false);
+    }
+  };
+
+  const restoreData = async (): Promise<void> => {
+    if (!window.confirm(t('settings.data.restoreConfirm'))) return;
+    setRestoreBusy(true);
+    setExportMessage('');
+    try {
+      const result = await unwrap(window.api.app.restoreData());
+      if (result.prepared) {
+        setExportMessage(result.message);
+      } else if (result.message && !result.message.includes('отменено')) {
+        setGlobalError(result.message);
+      }
+    } catch (caught) {
+      setGlobalError(errorMessage(caught));
+    } finally {
+      setRestoreBusy(false);
     }
   };
 
@@ -644,6 +679,22 @@ export function SettingsPage(): ReactElement {
               disabled={exportBusy}
             >
               {exportBusy ? t('common.loading') : t('settings.data.export')}
+            </button>
+            <button
+              type="button"
+              className="button"
+              onClick={() => void exportDiagnostics()}
+              disabled={diagnosticsBusy}
+            >
+              {diagnosticsBusy ? t('common.loading') : t('settings.data.diagnostics')}
+            </button>
+            <button
+              type="button"
+              className="button button--danger"
+              onClick={() => void restoreData()}
+              disabled={restoreBusy}
+            >
+              {restoreBusy ? t('common.loading') : t('settings.data.restore')}
             </button>
           </div>
           <p className="muted-small">{t('settings.data.exportHint')}</p>

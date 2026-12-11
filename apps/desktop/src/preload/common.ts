@@ -10,6 +10,8 @@ export const commonApi: CommonDesktopApi = {
     openExternal: (url) => ipcRenderer.invoke(IPC_CHANNELS.appOpenExternal, { url }),
     copyText: (text) => ipcRenderer.invoke(IPC_CHANNELS.appCopyText, { text }),
     exportData: () => ipcRenderer.invoke(IPC_CHANNELS.appExportData),
+    exportDiagnostics: () => ipcRenderer.invoke(IPC_CHANNELS.appExportDiagnostics),
+    restoreData: () => ipcRenderer.invoke(IPC_CHANNELS.appRestoreData),
   },
   db: {
     getHealth: () => ipcRenderer.invoke(IPC_CHANNELS.dbGetHealth),

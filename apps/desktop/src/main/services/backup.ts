@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -103,5 +104,159 @@ export async function exportUserData(): Promise<DataExportResult> {
     };
   } finally {
     await rm(temporary, { recursive: true, force: true });
+  }
+}
+
+const RESTORE_MARKER = 'restore-pending.json';
+
+export interface RestoreResult {
+  prepared: boolean;
+  message: string;
+}
+
+function isSafeEntry(entryName: string): boolean {
+  const normalized = entryName.replace(/\\/g, '/');
+  return (
+    !normalized.startsWith('/') &&
+    !normalized.includes('../') &&
+    normalized !== '..' &&
+    !normalized.includes('..\\')
+  );
+}
+
+async function validateRestoreDatabase(file: string): Promise<boolean> {
+  const client = createClient({ url: `file:${file}` });
+  try {
+    const result = await client.execute(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('app_settings','__app_migrations')",
+    );
+    return result.rows.length === 2;
+  } catch {
+    return false;
+  } finally {
+    client.close();
+  }
+}
+
+/** Подготавливает восстановление и перезапускает приложение. */
+export async function prepareRestoreFromZip(): Promise<RestoreResult> {
+  const selection = await dialog.showOpenDialog({
+    title: 'Восстановление данных AI Job Hunter',
+    properties: ['openFile'],
+    filters: [{ name: 'ZIP', extensions: ['zip'] }],
+  });
+
+  if (selection.canceled || !selection.filePaths[0]) {
+    return { prepared: false, message: 'Восстановление отменено' };
+  }
+
+  const userData = app.getPath('userData');
+  const staging = join(userData, 'restore-staging');
+  const marker = join(userData, RESTORE_MARKER);
+
+  try {
+    const zip = new AdmZip(selection.filePaths[0]);
+    for (const entry of zip.getEntries()) {
+      if (!isSafeEntry(entry.entryName)) {
+        return { prepared: false, message: 'Архив содержит недопустимые пути' };
+      }
+    }
+
+    await rm(staging, { recursive: true, force: true });
+    await mkdir(staging, { recursive: true });
+    zip.extractAllTo(staging, true);
+
+    const stagedDatabase = join(staging, 'data', 'app.db');
+    if (!existsSync(stagedDatabase) || !(await validateRestoreDatabase(stagedDatabase))) {
+      await rm(staging, { recursive: true, force: true });
+      return { prepared: false, message: 'В архиве нет корректной базы данных' };
+    }
+
+    await writeFile(
+      marker,
+      JSON.stringify({ staging, createdAt: new Date().toISOString() }, null, 2),
+      'utf8',
+    );
+    logger.info('restore prepared', { staging });
+
+    // Даём IPC-ответу дойти до renderer и перезапускаем приложение.
+    setTimeout(() => {
+      app.relaunch();
+      app.exit(0);
+    }, 1200);
+
+    return {
+      prepared: true,
+      message: 'Данные подготовлены. Приложение перезапустится для восстановления.',
+    };
+  } catch (error) {
+    await rm(staging, { recursive: true, force: true }).catch(() => undefined);
+    logger.error('restore preparation failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return {
+      prepared: false,
+      message: `Не удалось подготовить восстановление: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    };
+  }
+}
+
+/**
+ * Применяет подготовленное восстановление до открытия БД.
+ * Вызывается при старте приложения.
+ */
+export async function applyPendingRestore(): Promise<void> {
+  const userData = app.getPath('userData');
+  const marker = join(userData, RESTORE_MARKER);
+  if (!existsSync(marker)) return;
+
+  let staging = '';
+  try {
+    const raw = JSON.parse(await readFile(marker, 'utf8')) as {
+      staging?: unknown;
+    };
+    staging = typeof raw.staging === 'string' ? raw.staging : '';
+    if (!staging || !existsSync(join(staging, 'data', 'app.db'))) {
+      throw new Error('staging database not found');
+    }
+
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const dataDir = join(userData, 'data');
+    await mkdir(dataDir, { recursive: true, mode: 0o700 });
+
+    const currentDb = join(dataDir, 'app.db');
+    if (existsSync(currentDb)) {
+      await copyFile(currentDb, join(dataDir, `app.db.bak-${stamp}`));
+    }
+    await copyFile(join(staging, 'data', 'app.db'), currentDb);
+    for (const suffix of ['-wal', '-shm']) {
+      await rm(`${currentDb}${suffix}`, { force: true }).catch(() => undefined);
+    }
+
+    const restoreDirectory = async (relative: string): Promise<void> => {
+      const source = join(staging, relative);
+      if (!existsSync(source)) return;
+      const target = join(userData, relative);
+      if (existsSync(target)) {
+        const backup = `${target}.bak-${stamp}`;
+        if (existsSync(backup)) await rm(backup, { recursive: true, force: true });
+        await rename(target, backup);
+      }
+      await mkdir(join(target, '..'), { recursive: true, mode: 0o700 });
+      await rename(source, target);
+    };
+
+    await restoreDirectory('files/cv');
+    await restoreDirectory('files/screenshots');
+    await rm(staging, { recursive: true, force: true });
+    await rm(marker, { force: true });
+    logger.info('restore applied', { stamp });
+  } catch (error) {
+    logger.error('restore apply failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    await rename(marker, `${marker}.failed`).catch(() => undefined);
   }
 }

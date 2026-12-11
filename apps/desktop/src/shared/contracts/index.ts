@@ -7,6 +7,7 @@ import type {
   CopyTextResult,
   DashboardSummary,
   DataExportResult,
+  DataRestoreResult,
   DbHealth,
   OpenDataDirResult,
 } from './app';
@@ -60,6 +61,8 @@ export interface CommonDesktopApi {
     openExternal(url: string): Promise<IpcResult<OpenDataDirResult>>;
     copyText(text: string): Promise<IpcResult<CopyTextResult>>;
     exportData(): Promise<IpcResult<DataExportResult>>;
+    exportDiagnostics(): Promise<IpcResult<DataExportResult>>;
+    restoreData(): Promise<IpcResult<DataRestoreResult>>;
   };
   db: {
     getHealth(): Promise<IpcResult<DbHealth>>;

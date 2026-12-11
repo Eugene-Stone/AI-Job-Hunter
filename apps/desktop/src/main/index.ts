@@ -3,6 +3,7 @@ import { APP_EDITION } from '@shared/edition';
 import { backfillAppliedAt } from '@ai-job-hunter/database';
 import { registerIpcHandlers } from './ipc';
 import { logger } from './logger';
+import { applyPendingRestore } from './services/backup';
 import { closeBrowser, closeBrowserOnQuit, openBrowser } from './services/browser';
 import {
   backfillRejectionKinds,
@@ -100,6 +101,7 @@ if (!hasInstanceLock) {
       session.defaultSession.setPermissionCheckHandler(() => false);
 
       try {
+        await applyPendingRestore();
         await initDatabase();
         await initDefaultSources();
         await recoverInterruptedApplications();
