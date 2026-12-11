@@ -11,6 +11,9 @@
       "@shared/*": ["src/shared/*"],
       "@edition/batch-controls": [
         "src/renderer/src/features/vacancies/edition/BatchControls.personal.tsx"
+      ],
+      "@edition/vacancy-tools": [
+        "src/renderer/src/features/vacancies/edition/VacancyApplicationTools.personal.tsx"
       ]
     }
   },

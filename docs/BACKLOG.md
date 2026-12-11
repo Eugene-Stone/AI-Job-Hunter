@@ -327,3 +327,10 @@ Production-артефакте, что ссылка открывается, но�
 Компонент пакетной отправки и её прогресса вынесен в
 `features/vacancies/edition/BatchControls.personal.tsx`. В Production через alias
 подключается пустая заглушка, поэтому personal-код не попадает в renderer-бандл.
+
+## 40. Personal-инструменты карточки вакансии вынесены — `done`
+
+Готовность, dry-run, реальная отправка и восстановление после `SUBMISSION_UNCONFIRMED`
+вынесены в `VacancyApplicationTools.personal.tsx`. В Production через alias подключается
+пустая заглушка, поэтому personal-код не попадает в renderer-граф. Архитектурная
+подготовка редакций (9.0) завершена.

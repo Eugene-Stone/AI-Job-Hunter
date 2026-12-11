@@ -14,6 +14,9 @@ export default defineConfig({
       '@edition/batch-controls': resolve(
         'src/renderer/src/features/vacancies/edition/BatchControls.personal.tsx',
       ),
+      '@edition/vacancy-tools': resolve(
+        'src/renderer/src/features/vacancies/edition/VacancyApplicationTools.personal.tsx',
+      ),
     },
   },
   test: {

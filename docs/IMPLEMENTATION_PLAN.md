@@ -563,7 +563,7 @@ CV и cover letter обновляются и валидируются. — **в�
 
 **Статус:** не начата. Перед реализацией требуется отдельное согласование.
 
-### 9.0 Архитектурная подготовка редакций (в работе)
+### 9.0 Архитектурная подготовка редакций (завершена)
 
 1. ✅ `shared/edition.ts`: compile-time `AJH_EDITION` (`personal`/`production`), тип
    `AppEdition`, `isPersonalEdition`.
@@ -571,9 +571,9 @@ CV и cover letter обновляются и валидируются. — **в�
    `DesktopApi` разделён на `CommonDesktopApi` и `PersonalDesktopApi`.
 3. ✅ Разделить preload: `preload/common.ts` и `preload/personal.ts`; в Production
    `window.api.applications` отсутствует, personal IPC не регистрируется.
-4. ⏳ Вынести personal-блоки карточки вакансии в отдельный edition-компонент.
-   Пакетная отправка уже вынесена в `BatchControls.personal.tsx` через alias и не
-   попадает в production-renderer; карточка вакансии пока скрыта по edition-константе.
+4. ✅ Вынести personal-блоки карточки вакансии в отдельный edition-компонент.
+   Готовность, dry-run, отправка и восстановление вынесены в
+   `VacancyApplicationTools.personal.tsx`; в Production подключается заглушка.
 5. ✅ Разделить настройки лимитов: `scanLimitSettingsSchema` и
    `applicationLimitSettingsSchema`; в Production personal-поля нельзя изменить даже
    прямым IPC-вызовом (сохраняются прежние значения).
@@ -585,11 +585,10 @@ CV и cover letter обновляются и валидируются. — **в�
 9. ✅ Добавить `edition` в `app.getInfo()` и показывать редакцию на Обзоре.
 10. ✅ Проверить сборку `AJH_EDITION=production`: константа подставляется, пункт
     «Отклики» скрывается, `window.api.applications` отсутствует, personal IPC не
-    регистрируется. Полная изоляция personal-функций ещё не завершена: карточка
-    вакансии всё ещё содержит personal-блоки, поэтому Production-сборка пока не готова
-    к релизу. Генерация и редактирование писем вынесены в общий API `coverLetters`.
-    `ipc-personal` не попадает в production-main; preload собирается из отдельного
-    production-entry.
+    регистрируется, personal-компоненты не попадают в renderer-граф. Генерация и
+    редактирование писем вынесены в общий API `coverLetters`. `ipc-personal` не
+    попадает в production-main; preload собирается из отдельного production-entry.
+11. ✅ `pnpm check:production` автоматически проверяет чистоту Production-сборки.
 9. Учесть решения: ручная AI-оценка и пороги остаются в обеих редакциях; в Production
    из блока лимитов остаются только cooldown источника и страницы выдачи.
 10. Добавить в настройках пометки принадлежности: «работа AI», «автоматизация»,

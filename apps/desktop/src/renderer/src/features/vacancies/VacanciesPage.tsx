@@ -3,9 +3,6 @@ import { Link } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import { JOB_STATUSES, type JobStatus } from '@ai-job-hunter/domain';
 import type {
-  ApplicationDryRunResult,
-  ApplicationReadiness,
-  ApplicationSubmitResult,
   AvailabilityStatus,
   CoverLetterBatchStatus,
   CoverLetterLanguage,
@@ -23,9 +20,9 @@ import { Badge } from '@/components/Badge';
 import { Modal } from '@/components/Modal';
 import { SelectField, TextField } from '@/components/Form';
 import { t, type MessageKey } from '@/i18n';
-import { isPersonalEdition } from '@shared/edition';
 import { errorMessage, unwrap } from '@/lib/ipc';
 import { ApplicationBatchControls } from '@edition/batch-controls';
+import { VacancyApplicationTools } from '@edition/vacancy-tools';
 
 const STATUS_OPTIONS = [
   { value: '', label: t('vacancies.allStatuses') },
@@ -213,11 +210,6 @@ export function VacanciesPage(): ReactElement {
   const [evaluating, setEvaluating] = useState(false);
   const [analysisBusy, setAnalysisBusy] = useState(false);
   const [analysisMessage, setAnalysisMessage] = useState('');
-  const [readiness, setReadiness] = useState<ApplicationReadiness | null>(null);
-  const [readinessCache, setReadinessCache] = useState<Record<string, ApplicationReadiness>>({});
-  const [readinessBusy, setReadinessBusy] = useState(false);
-  const [dryRunBusy, setDryRunBusy] = useState(false);
-  const [dryRunReport, setDryRunReport] = useState<ApplicationDryRunResult | null>(null);
   const [letterBusy, setLetterBusy] = useState(false);
   const [letterCopied, setLetterCopied] = useState(false);
   const [letterLanguage, setLetterLanguage] = useState<CoverLetterLanguage>('auto');
@@ -228,11 +220,6 @@ export function VacanciesPage(): ReactElement {
   const [letterBatchBusy, setLetterBatchBusy] = useState(false);
   const [letterBatchStopping, setLetterBatchStopping] = useState(false);
   const [hideLetterBatchPanel, setHideLetterBatchPanel] = useState(false);
-  const [submitBusy, setSubmitBusy] = useState(false);
-  const [retryBusy, setRetryBusy] = useState(false);
-  const [reconcileBusy, setReconcileBusy] = useState(false);
-  const [reconcileMessage, setReconcileMessage] = useState('');
-  const [submitReport, setSubmitReport] = useState<ApplicationSubmitResult | null>(null);
   const [realSubmissionEnabled, setRealSubmissionEnabled] = useState(false);
   const [maxPerRun, setMaxPerRun] = useState(0);
   const [evalBusy, setEvalBusy] = useState(false);
@@ -270,26 +257,6 @@ export function VacanciesPage(): ReactElement {
       active = false;
       window.removeEventListener('ajh:limits-changed', onChange);
     };
-  }, []);
-
-  const refreshReadiness = useCallback(async (jobId: string): Promise<void> => {
-    if (!isPersonalEdition) return;
-    try {
-      const result = await unwrap(window.api.applications.check(jobId));
-      setReadiness(result);
-      setReadinessCache((prev) => ({ ...prev, [jobId]: result }));
-
-      // Проверка могла сохранить разбор формы — обновляем карточку,
-      // чтобы блок «Форма отклика» появился сразу.
-      try {
-        const detail = await unwrap(window.api.vacancies.get(jobId));
-        setSelected((prev) => (prev?.id === jobId ? detail : prev));
-      } catch {
-        // Если карточку закрыли, ничего не делаем.
-      }
-    } catch {
-      // Автоматическое обновление не должно показывать ошибку поверх карточки.
-    }
   }, []);
 
   const reload = useCallback(async (): Promise<void> => {
@@ -349,33 +316,13 @@ export function VacanciesPage(): ReactElement {
   const openDetail = async (id: string): Promise<void> => {
     setDetailError('');
     setAnalysisMessage('');
-    setDryRunReport(null);
-    setSubmitReport(null);
-    setReconcileMessage('');
     setLetterCopied(false);
     setLetterLanguage('auto');
     setLetterEditing(false);
     setLetterDraft('');
-    setReadiness(readinessCache[id] ?? null);
     try {
       const detail = await unwrap(window.api.vacancies.get(id));
       setSelected(detail);
-
-      // Готовность считаем сразу при открытии, если после сканирования уже есть
-      // доступность и разбор формы. Это локальный расчёт без AI и без лишнего клика.
-      const canAutoCheck =
-        detail.applicationAvailable !== null &&
-        (detail.formAnalysis !== null || detail.evaluation !== null) &&
-        (detail.status === 'DISCOVERED' || detail.status === 'MATCH' || detail.status === 'REVIEW');
-
-      if (isPersonalEdition && !readinessCache[id] && canAutoCheck) {
-        setReadinessBusy(true);
-        try {
-          await refreshReadiness(id);
-        } finally {
-          setReadinessBusy(false);
-        }
-      }
     } catch (caught) {
       setDetailError(errorMessage(caught));
     }
@@ -472,16 +419,6 @@ export function VacanciesPage(): ReactElement {
             try {
               const detail = await unwrap(window.api.vacancies.get(current.id));
               setSelected(detail);
-              if (detail.status === 'MATCH' || detail.status === 'REVIEW') {
-                await refreshReadiness(detail.id);
-              } else {
-                setReadiness(null);
-                setReadinessCache((prev) => {
-                  const next = { ...prev };
-                  delete next[detail.id];
-                  return next;
-                });
-              }
             } catch {
               // Карточка могла быть закрыта или вакансия удалена.
             }
@@ -499,7 +436,7 @@ export function VacanciesPage(): ReactElement {
       active = false;
       clearInterval(timer);
     };
-  }, [reload, refreshReadiness]);
+  }, [reload]);
 
   useEffect(() => {
     let active = true;
@@ -665,16 +602,6 @@ export function VacanciesPage(): ReactElement {
       await unwrap(window.api.evaluation.run(selected.id));
       const detail = await unwrap(window.api.vacancies.get(selected.id));
       setSelected(detail);
-      if (detail.status === 'MATCH' || detail.status === 'REVIEW') {
-        await refreshReadiness(detail.id);
-      } else {
-        setReadiness(null);
-        setReadinessCache((prev) => {
-          const next = { ...prev };
-          delete next[detail.id];
-          return next;
-        });
-      }
       await reload();
     } catch (caught) {
       setDetailError(errorMessage(caught));
@@ -691,16 +618,6 @@ export function VacanciesPage(): ReactElement {
       await unwrap(window.api.evaluation.retry(selected.id));
       const detail = await unwrap(window.api.vacancies.get(selected.id));
       setSelected(detail);
-      if (detail.status === 'MATCH' || detail.status === 'REVIEW') {
-        await refreshReadiness(detail.id);
-      } else {
-        setReadiness(null);
-        setReadinessCache((prev) => {
-          const next = { ...prev };
-          delete next[detail.id];
-          return next;
-        });
-      }
       await reload();
     } catch (caught) {
       setDetailError(errorMessage(caught));
@@ -770,96 +687,6 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
-  const runDryRun = async (): Promise<void> => {
-    if (!selected) return;
-    setDryRunBusy(true);
-    setDetailError('');
-    setDryRunReport(null);
-    try {
-      setDryRunReport(await unwrap(window.api.applications.dryRun(selected.id)));
-    } catch (caught) {
-      setDetailError(errorMessage(caught));
-    } finally {
-      setDryRunBusy(false);
-    }
-  };
-
-  const runSubmit = async (): Promise<void> => {
-    if (!selected) return;
-    if (!window.confirm(t('application.submitConfirm'))) return;
-    setSubmitBusy(true);
-    setDetailError('');
-    setSubmitReport(null);
-    try {
-      const result = await unwrap(window.api.applications.submit(selected.id));
-      setSubmitReport(result);
-      if (result.status === 'SUBMITTED') {
-        setReadiness(null);
-        setReadinessCache((prev) => {
-          const next = { ...prev };
-          delete next[selected.id];
-          return next;
-        });
-      }
-      const detail = await unwrap(window.api.vacancies.get(selected.id));
-      setSelected(detail);
-      await reload();
-    } catch (caught) {
-      setDetailError(errorMessage(caught));
-    } finally {
-      setSubmitBusy(false);
-    }
-  };
-
-  const openDryRunScreenshot = async (): Promise<void> => {
-    if (!selected) return;
-    try {
-      const result = await unwrap(window.api.applications.openScreenshot(selected.id));
-      if (!result.opened) setDetailError(result.message ?? t('common.error'));
-    } catch (caught) {
-      setDetailError(errorMessage(caught));
-    }
-  };
-
-  const reconcileUnconfirmed = async (): Promise<void> => {
-    if (!selected) return;
-    setReconcileBusy(true);
-    setDetailError('');
-    setReconcileMessage('');
-    try {
-      const result = await unwrap(window.api.applications.reconcile(selected.id));
-      setReconcileMessage(result.message);
-      if (result.status === 'APPLIED') {
-        const detail = await unwrap(window.api.vacancies.get(selected.id));
-        setSelected(detail);
-        setSubmitReport(null);
-        await reload();
-      }
-    } catch (caught) {
-      setDetailError(errorMessage(caught));
-    } finally {
-      setReconcileBusy(false);
-    }
-  };
-
-  const retryUnconfirmed = async (): Promise<void> => {
-    if (!selected) return;
-    if (!window.confirm(t('application.retryConfirm'))) return;
-    setRetryBusy(true);
-    setDetailError('');
-    try {
-      await unwrap(window.api.applications.retry(selected.id));
-      const detail = await unwrap(window.api.vacancies.get(selected.id));
-      setSelected(detail);
-      setSubmitReport(null);
-      await reload();
-    } catch (caught) {
-      setDetailError(errorMessage(caught));
-    } finally {
-      setRetryBusy(false);
-    }
-  };
-
   const inspectForm = async (): Promise<void> => {
     if (!selected) return;
     setAnalysisBusy(true);
@@ -875,9 +702,6 @@ export function VacanciesPage(): ReactElement {
             : t('vacancies.formAdded'),
       );
 
-      // Анализ формы мог изменить доступность/статус. Пересчитываем готовность
-      // и оставляем чек-лист на экране, а не скрываем его.
-      await refreshReadiness(selected.id);
       setSelected(await unwrap(window.api.vacancies.get(selected.id)));
       await reload();
     } catch (caught) {
@@ -903,31 +727,13 @@ export function VacanciesPage(): ReactElement {
       setSelected(null);
       setAnalysisMessage('');
       setDetailError('');
-      setReadiness(null);
       setEvalRun(null);
       setAvailability(null);
       setHideEvalPanel(false);
       setHideAvailabilityPanel(false);
-      setReadinessCache({});
       setMessage(`${t('vacancies.cleared')} (${result.jobsDeleted})`);
     } catch (caught) {
       setError(errorMessage(caught));
-    }
-  };
-
-  const checkReadiness = async (): Promise<void> => {
-    if (!selected) return;
-    setReadinessBusy(true);
-    setDetailError('');
-    try {
-      const result = await unwrap(window.api.applications.check(selected.id));
-      setReadiness(result);
-      setReadinessCache((prev) => ({ ...prev, [selected.id]: result }));
-      await reload();
-    } catch (caught) {
-      setDetailError(errorMessage(caught));
-    } finally {
-      setReadinessBusy(false);
     }
   };
 
@@ -1610,174 +1416,21 @@ export function VacanciesPage(): ReactElement {
                     {analysisBusy ? t('common.loading') : t('vacancies.inspectForm')}
                   </button>
                 ) : null}
-                {isPersonalEdition && !selectedIsArchived ? (
-                  <button
-                    type="button"
-                    className="button button--small"
-                    onClick={() => void checkReadiness()}
-                    disabled={readinessBusy}
-                  >
-                    {readinessBusy ? t('common.loading') : t('application.check')}
-                  </button>
-                ) : null}
-                {isPersonalEdition &&
-                selected.formAnalysis?.classification === 'SIMPLE' &&
-                ['DISCOVERED', 'MATCH', 'REVIEW'].includes(selected.status) ? (
-                  <>
-                    <button
-                      type="button"
-                      className="button button--small"
-                      onClick={() => void runDryRun()}
-                      disabled={dryRunBusy}
-                      title={t('application.dryRunHint')}
-                    >
-                      {dryRunBusy ? t('common.loading') : t('application.dryRun')}
-                    </button>
-                    <button
-                      type="button"
-                      className="button button--small button--primary"
-                      onClick={() => void runSubmit()}
-                      disabled={submitBusy || !realSubmissionEnabled}
-                      title={
-                        realSubmissionEnabled
-                          ? t('application.submitHint')
-                          : t('application.submitDisabled')
-                      }
-                    >
-                      {submitBusy ? t('common.loading') : t('application.submit')}
-                    </button>
-                  </>
-                ) : null}
-                {isPersonalEdition && selected.status === 'SUBMISSION_UNCONFIRMED' ? (
-                  <>
-                    <button
-                      type="button"
-                      className="button button--small button--primary"
-                      onClick={() => void reconcileUnconfirmed()}
-                      disabled={reconcileBusy}
-                    >
-                      {reconcileBusy ? t('common.loading') : t('application.reconcile')}
-                    </button>
-                    <button
-                      type="button"
-                      className="button button--small"
-                      onClick={() => void retryUnconfirmed()}
-                      disabled={retryBusy}
-                    >
-                      {retryBusy ? t('common.loading') : t('application.retryUnconfirmed')}
-                    </button>
-                  </>
-                ) : null}
+                <span id="vacancy-application-actions-slot" />
               </div>
 
-              {reconcileMessage ? (
-                <div className="status-line status-line--info">{reconcileMessage}</div>
-              ) : null}
-
-              {submitReport ? (
-                <div
-                  className={
-                    submitReport.status === 'SUBMITTED'
-                      ? 'status-line status-line--success dry-run-report'
-                      : submitReport.status === 'UNCONFIRMED'
-                        ? 'status-line status-line--info dry-run-report'
-                        : 'status-line status-line--error dry-run-report'
-                  }
-                >
-                  <strong>{submitReport.message}</strong>
-                  {submitReport.filled.length > 0 ? (
-                    <span>
-                      {t('application.dryRunFilled')}: {submitReport.filled.join('; ')}
-                    </span>
-                  ) : null}
-                  {submitReport.skipped.length > 0 ? (
-                    <span>
-                      {t('application.dryRunSkipped')}: {submitReport.skipped.join('; ')}
-                    </span>
-                  ) : null}
-                  {submitReport.screenshotPath ? (
-                    <button
-                      type="button"
-                      className="button button--small"
-                      onClick={() => void openDryRunScreenshot()}
-                    >
-                      {t('application.dryRunScreenshot')}
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {dryRunReport ? (
-                <div
-                  className={
-                    dryRunReport.ok
-                      ? 'status-line status-line--success dry-run-report'
-                      : 'status-line status-line--error dry-run-report'
-                  }
-                >
-                  <strong>{dryRunReport.message}</strong>
-                  {dryRunReport.filled.length > 0 ? (
-                    <span>
-                      {t('application.dryRunFilled')}: {dryRunReport.filled.join('; ')}
-                    </span>
-                  ) : null}
-                  {dryRunReport.skipped.length > 0 ? (
-                    <span>
-                      {t('application.dryRunSkipped')}: {dryRunReport.skipped.join('; ')}
-                    </span>
-                  ) : null}
-                  {dryRunReport.screenshotPath ? (
-                    <button
-                      type="button"
-                      className="button button--small"
-                      onClick={() => void openDryRunScreenshot()}
-                    >
-                      {t('application.dryRunScreenshot')}
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {readinessBusy && !readiness ? (
-                <p className="muted-small">{t('application.checking')}</p>
-              ) : null}
+              <VacancyApplicationTools
+                key={selected.id}
+                selected={selected}
+                archived={selectedIsArchived}
+                realSubmissionEnabled={realSubmissionEnabled}
+                onDetailChanged={setSelected}
+                onReload={reload}
+                onError={setDetailError}
+              />
 
               {analysisMessage ? (
                 <div className="status-line status-line--success">{analysisMessage}</div>
-              ) : null}
-
-              {isPersonalEdition && readiness ? (
-                <div>
-                  <div className="inline-actions">
-                    <span className="field__label">{t('application.readiness')}</span>
-                    <Badge tone={readiness.ready ? 'success' : 'warning'}>
-                      {readiness.ready ? t('application.ready') : t('application.notReady')}
-                    </Badge>
-                  </div>
-                  <ul className="check-list check-list--two">
-                    {readiness.checks.map((check) => {
-                      const state = check.ok ? 'ok' : check.pending ? 'pending' : 'fail';
-                      return (
-                        <li
-                          key={check.id}
-                          className={
-                            state === 'ok'
-                              ? 'check-list__ok'
-                              : state === 'pending'
-                                ? 'muted-small'
-                                : 'check-list__fail'
-                          }
-                        >
-                          <span aria-hidden="true">
-                            {state === 'ok' ? '✓' : state === 'pending' ? '—' : '✗'}
-                          </span>{' '}
-                          {t(`application.check.${check.id}` as MessageKey)}
-                          {state === 'pending' ? ` (${t('application.notChecked')})` : ''}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
               ) : null}
 
               {selected.evaluation ? (

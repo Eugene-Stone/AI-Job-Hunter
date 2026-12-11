@@ -115,6 +115,11 @@ export default defineConfig({
             ? 'src/renderer/src/features/vacancies/edition/BatchControls.production.tsx'
             : 'src/renderer/src/features/vacancies/edition/BatchControls.personal.tsx',
         ),
+        '@edition/vacancy-tools': resolve(
+          EDITION === 'production'
+            ? 'src/renderer/src/features/vacancies/edition/VacancyApplicationTools.production.tsx'
+            : 'src/renderer/src/features/vacancies/edition/VacancyApplicationTools.personal.tsx',
+        ),
       },
     },
     server: {
