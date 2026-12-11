@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { PageHeader } from '@/components/PageHeader';
-import { DONATION_URL } from '@/config/donation';
+import { DONATION_CARD, DONATION_URL } from '@/config/donation';
 import { t } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
 
@@ -24,8 +24,13 @@ function HeartIcon(): ReactElement {
   );
 }
 
+function formatCardNumber(value: string): string {
+  return value.replace(/(\d{4})(?=\d)/g, '$1 ');
+}
+
 export function SupportPage(): ReactElement {
   const [error, setError] = useState('');
+  const [cardCopied, setCardCopied] = useState(false);
 
   const openDonation = async (): Promise<void> => {
     if (!DONATION_URL) return;
@@ -33,6 +38,20 @@ export function SupportPage(): ReactElement {
     try {
       const result = await unwrap(window.api.app.openExternal(DONATION_URL));
       if (!result.opened) setError(result.message ?? t('common.error'));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  };
+
+  const copyCard = async (): Promise<void> => {
+    if (!DONATION_CARD) return;
+    setError('');
+    try {
+      const result = await unwrap(window.api.app.copyText(DONATION_CARD));
+      if (result.copied) {
+        setCardCopied(true);
+        window.setTimeout(() => setCardCopied(false), 1600);
+      }
     } catch (caught) {
       setError(errorMessage(caught));
     }
@@ -62,6 +81,23 @@ export function SupportPage(): ReactElement {
             {DONATION_URL ? t('support.open') : t('support.pending')}
           </button>
           {!DONATION_URL ? <p className="muted-small">{t('support.linkPending')}</p> : null}
+
+          {DONATION_CARD ? (
+            <div className="support-card__card">
+              <span className="field__label">{t('support.cardLabel')}</span>
+              <div className="support-card__card-row">
+                <code className="support-card__card-number">{formatCardNumber(DONATION_CARD)}</code>
+                <button
+                  type="button"
+                  className="button button--small"
+                  onClick={() => void copyCard()}
+                >
+                  {cardCopied ? t('support.cardCopied') : t('support.cardCopy')}
+                </button>
+              </div>
+              <p className="muted-small">{t('support.cardHint')}</p>
+            </div>
+          ) : null}
         </div>
 
         {error ? <div className="status-line status-line--error">{error}</div> : null}
