@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import type { ScanStatus } from '@shared/contracts';
 import { t } from '@/i18n';
+import { isPersonalEdition } from '@shared/edition';
 import { Badge } from '@/components/Badge';
 import { PageHeader } from '@/components/PageHeader';
 import { StatCard } from '@/components/StatCard';
@@ -122,10 +123,12 @@ export function DashboardPage(): ReactElement {
           label={t('dashboard.stat.review')}
           value={summary.status === 'ready' ? summary.data.reviewPending : '—'}
         />
-        <StatCard
-          label={t('dashboard.stat.applications')}
-          value={summary.status === 'ready' ? summary.data.applicationsSubmitted : '—'}
-        />
+        {isPersonalEdition ? (
+          <StatCard
+            label={t('dashboard.stat.applications')}
+            value={summary.status === 'ready' ? summary.data.applicationsSubmitted : '—'}
+          />
+        ) : null}
         <StatCard
           label={t('dashboard.stat.sources')}
           value={

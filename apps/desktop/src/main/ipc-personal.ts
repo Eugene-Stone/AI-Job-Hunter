@@ -9,10 +9,6 @@ import {
   applicationRetryResultSchema,
   applicationScreenshotResultSchema,
   applicationSubmitResultSchema,
-  coverLetterBatchStatusSchema,
-  generateCoverLetterInputSchema,
-  generatedCoverLetterSchema,
-  saveCoverLetterInputSchema,
 } from '@shared/contracts';
 import { noInput, expose } from './ipc-shared';
 import {
@@ -29,12 +25,6 @@ import {
   retryUnconfirmedApplication,
   submitApplication,
 } from './services/applications';
-import { generateCoverLetterForJob, saveGeneratedCoverLetter } from './services/cover-letter';
-import {
-  getCoverLetterBatchStatus,
-  startCoverLetterBatch,
-  stopCoverLetterBatch,
-} from './services/cover-letter-batch';
 
 /**
  * Personal-only IPC: отклики, письма и пакетные операции. В Production этот
@@ -46,36 +36,6 @@ export function registerPersonalIpcHandlers(): void {
     z.object({ jobId: z.string().min(1) }),
     applicationReadinessSchema,
     (input) => checkApplicationReadiness(input.jobId),
-  );
-  expose(
-    IPC_CHANNELS.applicationsGenerateCoverLetter,
-    generateCoverLetterInputSchema,
-    generatedCoverLetterSchema,
-    (input) => generateCoverLetterForJob(input.jobId, input.language),
-  );
-  expose(
-    IPC_CHANNELS.applicationsSaveCoverLetter,
-    saveCoverLetterInputSchema,
-    generatedCoverLetterSchema,
-    (input) => saveGeneratedCoverLetter(input.jobId, input.text),
-  );
-  expose(
-    IPC_CHANNELS.applicationsCoverLetterBatchStart,
-    noInput,
-    coverLetterBatchStatusSchema,
-    startCoverLetterBatch,
-  );
-  expose(
-    IPC_CHANNELS.applicationsCoverLetterBatchStop,
-    noInput,
-    coverLetterBatchStatusSchema,
-    stopCoverLetterBatch,
-  );
-  expose(
-    IPC_CHANNELS.applicationsCoverLetterBatchStatus,
-    noInput,
-    coverLetterBatchStatusSchema,
-    getCoverLetterBatchStatus,
   );
   expose(
     IPC_CHANNELS.applicationsDryRun,

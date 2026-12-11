@@ -16,6 +16,10 @@ import {
   copyTextInputSchema,
   copyTextResultSchema,
   coverLetterSaveInputSchema,
+  coverLetterBatchStatusSchema,
+  generateCoverLetterInputSchema,
+  generatedCoverLetterSchema,
+  saveCoverLetterInputSchema,
   cvActionSchema,
   cvStatusSchema,
   dashboardSummarySchema,
@@ -54,6 +58,12 @@ import {
 import { HandlerError } from './errors';
 import { logger } from './logger';
 import { getAppInfo } from './services/app-info';
+import { generateCoverLetterForJob, saveGeneratedCoverLetter } from './services/cover-letter';
+import {
+  getCoverLetterBatchStatus,
+  startCoverLetterBatch,
+  stopCoverLetterBatch,
+} from './services/cover-letter-batch';
 import { analyzeApplication } from './services/form-analysis';
 import {
   closeBrowser,
@@ -237,6 +247,37 @@ export async function registerIpcHandlers(): Promise<void> {
     evaluationSettingsViewSchema,
     saveEvaluationSettings,
   );
+  expose(
+    IPC_CHANNELS.applicationsGenerateCoverLetter,
+    generateCoverLetterInputSchema,
+    generatedCoverLetterSchema,
+    (input) => generateCoverLetterForJob(input.jobId, input.language),
+  );
+  expose(
+    IPC_CHANNELS.applicationsSaveCoverLetter,
+    saveCoverLetterInputSchema,
+    generatedCoverLetterSchema,
+    (input) => saveGeneratedCoverLetter(input.jobId, input.text),
+  );
+  expose(
+    IPC_CHANNELS.applicationsCoverLetterBatchStart,
+    noInput,
+    coverLetterBatchStatusSchema,
+    startCoverLetterBatch,
+  );
+  expose(
+    IPC_CHANNELS.applicationsCoverLetterBatchStop,
+    noInput,
+    coverLetterBatchStatusSchema,
+    stopCoverLetterBatch,
+  );
+  expose(
+    IPC_CHANNELS.applicationsCoverLetterBatchStatus,
+    noInput,
+    coverLetterBatchStatusSchema,
+    getCoverLetterBatchStatus,
+  );
+
   expose(
     IPC_CHANNELS.availabilityStart,
     evaluationStartInputSchema,

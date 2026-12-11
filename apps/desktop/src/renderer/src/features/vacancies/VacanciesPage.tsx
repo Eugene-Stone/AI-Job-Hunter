@@ -24,6 +24,7 @@ import { Badge } from '@/components/Badge';
 import { Modal } from '@/components/Modal';
 import { SelectField, TextField } from '@/components/Form';
 import { t, type MessageKey } from '@/i18n';
+import { isPersonalEdition } from '@shared/edition';
 import { errorMessage, unwrap } from '@/lib/ipc';
 
 const STATUS_OPTIONS = [
@@ -278,6 +279,7 @@ export function VacanciesPage(): ReactElement {
   }, []);
 
   const refreshReadiness = useCallback(async (jobId: string): Promise<void> => {
+    if (!isPersonalEdition) return;
     try {
       const result = await unwrap(window.api.applications.check(jobId));
       setReadiness(result);
@@ -372,7 +374,7 @@ export function VacanciesPage(): ReactElement {
         (detail.formAnalysis !== null || detail.evaluation !== null) &&
         (detail.status === 'DISCOVERED' || detail.status === 'MATCH' || detail.status === 'REVIEW');
 
-      if (!readinessCache[id] && canAutoCheck) {
+      if (isPersonalEdition && !readinessCache[id] && canAutoCheck) {
         setReadinessBusy(true);
         try {
           await refreshReadiness(id);
@@ -559,6 +561,7 @@ export function VacanciesPage(): ReactElement {
   }, [reload]);
 
   useEffect(() => {
+    if (!isPersonalEdition) return;
     let active = true;
     let reloadInFlight = false;
 
@@ -612,7 +615,7 @@ export function VacanciesPage(): ReactElement {
 
     const tick = async (): Promise<void> => {
       try {
-        const result = await window.api.applications.coverLetterBatchStatus();
+        const result = await window.api.coverLetters.batchStatus();
         if (!active || !result.ok) return;
         setLetterBatch(result.data);
         if (result.data.running) setHideLetterBatchPanel(false);
@@ -641,7 +644,7 @@ export function VacanciesPage(): ReactElement {
     setLetterBatchBusy(true);
     setError('');
     try {
-      setLetterBatch(await unwrap(window.api.applications.coverLetterBatchStart()));
+      setLetterBatch(await unwrap(window.api.coverLetters.batchStart()));
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -653,7 +656,7 @@ export function VacanciesPage(): ReactElement {
     setLetterBatchBusy(true);
     setLetterBatchStopping(true);
     try {
-      setLetterBatch(await unwrap(window.api.applications.coverLetterBatchStop()));
+      setLetterBatch(await unwrap(window.api.coverLetters.batchStop()));
     } catch (caught) {
       setLetterBatchStopping(false);
       setError(errorMessage(caught));
@@ -805,10 +808,10 @@ export function VacanciesPage(): ReactElement {
     setDetailError('');
     setLetterCopied(false);
     try {
-      await unwrap(window.api.applications.generateCoverLetter(selected.id, letterLanguage));
+      await unwrap(window.api.coverLetters.generate(selected.id, letterLanguage));
       const detail = await unwrap(window.api.vacancies.get(selected.id));
       setSelected(detail);
-      const status = await window.api.applications.coverLetterBatchStatus();
+      const status = await window.api.coverLetters.batchStatus();
       if (status.ok) setLetterBatch(status.data);
     } catch (caught) {
       setDetailError(errorMessage(caught));
@@ -848,7 +851,7 @@ export function VacanciesPage(): ReactElement {
     setLetterSaving(true);
     setDetailError('');
     try {
-      await unwrap(window.api.applications.saveCoverLetter(selected.id, letterDraft));
+      await unwrap(window.api.coverLetters.save(selected.id, letterDraft));
       const detail = await unwrap(window.api.vacancies.get(selected.id));
       setSelected(detail);
       setLetterEditing(false);
@@ -1108,36 +1111,38 @@ export function VacanciesPage(): ReactElement {
                 {evalBusy ? t('evaluation.starting') : t('evaluation.run')}
               </button>
             ) : null}
-            {batchStatus?.running ? (
-              <button
-                type="button"
-                className="button button--small button--danger"
-                onClick={() => void stopBatch()}
-                disabled={batchBusy || batchStopping}
-              >
-                {batchStopping ? t('applications.batchStopping') : t('applications.batchStop')}
-              </button>
-            ) : totalAll > 0 ? (
-              <button
-                type="button"
-                className="button button--small button--primary"
-                onClick={() => void startBatch()}
-                disabled={
-                  batchBusy ||
-                  !realSubmissionEnabled ||
-                  maxPerRun <= 0 ||
-                  evalRun?.running === true ||
-                  availability?.running === true ||
-                  letterBatch?.running === true
-                }
-                title={
-                  realSubmissionEnabled
-                    ? t('applications.batchHint')
-                    : t('applications.batchNeedSetting')
-                }
-              >
-                {`${t('applications.batchStart')} (${maxPerRun})`}
-              </button>
+            {isPersonalEdition ? (
+              batchStatus?.running ? (
+                <button
+                  type="button"
+                  className="button button--small button--danger"
+                  onClick={() => void stopBatch()}
+                  disabled={batchBusy || batchStopping}
+                >
+                  {batchStopping ? t('applications.batchStopping') : t('applications.batchStop')}
+                </button>
+              ) : totalAll > 0 ? (
+                <button
+                  type="button"
+                  className="button button--small button--primary"
+                  onClick={() => void startBatch()}
+                  disabled={
+                    batchBusy ||
+                    !realSubmissionEnabled ||
+                    maxPerRun <= 0 ||
+                    evalRun?.running === true ||
+                    availability?.running === true ||
+                    letterBatch?.running === true
+                  }
+                  title={
+                    realSubmissionEnabled
+                      ? t('applications.batchHint')
+                      : t('applications.batchNeedSetting')
+                  }
+                >
+                  {`${t('applications.batchStart')} (${maxPerRun})`}
+                </button>
+              ) : null
             ) : null}
             {letterBatch?.running ? (
               <button
@@ -1261,7 +1266,10 @@ export function VacanciesPage(): ReactElement {
         </section>
       ) : null}
 
-      {batchStatus && (batchStatus.running || batchStatus.total > 0) && !hideBatchPanel ? (
+      {isPersonalEdition &&
+      batchStatus &&
+      (batchStatus.running || batchStatus.total > 0) &&
+      !hideBatchPanel ? (
         <section className="panel panel--closable" aria-label={t('applications.batchProgress')}>
           <div className="toolbar">
             <div className="panel-heading">
@@ -1802,7 +1810,7 @@ export function VacanciesPage(): ReactElement {
                     {analysisBusy ? t('common.loading') : t('vacancies.inspectForm')}
                   </button>
                 ) : null}
-                {!selectedIsArchived ? (
+                {isPersonalEdition && !selectedIsArchived ? (
                   <button
                     type="button"
                     className="button button--small"
@@ -1812,7 +1820,8 @@ export function VacanciesPage(): ReactElement {
                     {readinessBusy ? t('common.loading') : t('application.check')}
                   </button>
                 ) : null}
-                {selected.formAnalysis?.classification === 'SIMPLE' &&
+                {isPersonalEdition &&
+                selected.formAnalysis?.classification === 'SIMPLE' &&
                 ['DISCOVERED', 'MATCH', 'REVIEW'].includes(selected.status) ? (
                   <>
                     <button
@@ -1839,7 +1848,7 @@ export function VacanciesPage(): ReactElement {
                     </button>
                   </>
                 ) : null}
-                {selected.status === 'SUBMISSION_UNCONFIRMED' ? (
+                {isPersonalEdition && selected.status === 'SUBMISSION_UNCONFIRMED' ? (
                   <>
                     <button
                       type="button"
@@ -1937,7 +1946,7 @@ export function VacanciesPage(): ReactElement {
                 <div className="status-line status-line--success">{analysisMessage}</div>
               ) : null}
 
-              {readiness ? (
+              {isPersonalEdition && readiness ? (
                 <div>
                   <div className="inline-actions">
                     <span className="field__label">{t('application.readiness')}</span>

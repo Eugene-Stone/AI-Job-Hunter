@@ -111,6 +111,16 @@ export interface CommonDesktopApi {
     exclude(id: string): Promise<IpcResult<{ ok: boolean; message: string }>>;
     analyzeForm(id: string): Promise<IpcResult<DetectedAnalysis>>;
   };
+  coverLetters: {
+    generate(
+      jobId: string,
+      language?: CoverLetterLanguage,
+    ): Promise<IpcResult<GeneratedCoverLetter>>;
+    save(jobId: string, text: string): Promise<IpcResult<GeneratedCoverLetter>>;
+    batchStart(): Promise<IpcResult<CoverLetterBatchStatus>>;
+    batchStop(): Promise<IpcResult<CoverLetterBatchStatus>>;
+    batchStatus(): Promise<IpcResult<CoverLetterBatchStatus>>;
+  };
   availability: {
     start(limit?: number): Promise<IpcResult<AvailabilityStatus>>;
     stop(): Promise<IpcResult<AvailabilityStatus>>;
@@ -130,14 +140,6 @@ export interface CommonDesktopApi {
 export interface PersonalDesktopApi {
   applications: {
     check(jobId: string): Promise<IpcResult<ApplicationReadiness>>;
-    generateCoverLetter(
-      jobId: string,
-      language?: CoverLetterLanguage,
-    ): Promise<IpcResult<GeneratedCoverLetter>>;
-    coverLetterBatchStart(): Promise<IpcResult<CoverLetterBatchStatus>>;
-    coverLetterBatchStop(): Promise<IpcResult<CoverLetterBatchStatus>>;
-    coverLetterBatchStatus(): Promise<IpcResult<CoverLetterBatchStatus>>;
-    saveCoverLetter(jobId: string, text: string): Promise<IpcResult<GeneratedCoverLetter>>;
     dryRun(jobId: string): Promise<IpcResult<ApplicationDryRunResult>>;
     submit(jobId: string): Promise<IpcResult<ApplicationSubmitResult>>;
     openScreenshot(jobId: string): Promise<IpcResult<ApplicationScreenshotResult>>;

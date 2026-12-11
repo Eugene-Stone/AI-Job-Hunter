@@ -4,6 +4,7 @@ import { NavIcon, type NavIconName } from '@/components/NavIcon';
 import { useTheme, type ThemeMode } from '@/app/theme';
 import { t } from '@/i18n';
 import { isPersonalEdition } from '@shared/edition';
+import logoUrl from '@/assets/logo.png';
 
 interface NavItem {
   to: string;
@@ -67,11 +68,14 @@ export function AppShell(): ReactElement {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand__mark" aria-hidden="true">
-            AJ
-          </span>
+          <img className="brand__mark" src={logoUrl} alt="" aria-hidden="true" />
           <span className="brand__text">
-            <span className="brand__name">{t('app.name')}</span>
+            <span className="brand__title-row">
+              <span className="brand__name">{t('app.name')}</span>
+              {isPersonalEdition ? (
+                <span className="brand__edition">{t('app.edition.personal')}</span>
+              ) : null}
+            </span>
             <span className="brand__tagline">{t('app.tagline')}</span>
           </span>
         </div>

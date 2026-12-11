@@ -4,6 +4,7 @@
  */
 export const ru = {
   'app.name': 'AI Job Hunter',
+  'app.edition.personal': 'Personal',
   'app.tagline': 'Помошник поискa вакансий',
 
   'nav.dashboard': 'Обзор',

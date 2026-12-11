@@ -7,14 +7,6 @@ export const personalApi: PersonalDesktopApi = {
   applications: {
     check: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsCheck, { jobId }),
     dryRun: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsDryRun, { jobId }),
-    generateCoverLetter: (jobId, language) =>
-      ipcRenderer.invoke(IPC_CHANNELS.applicationsGenerateCoverLetter, { jobId, language }),
-    coverLetterBatchStart: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterBatchStart),
-    coverLetterBatchStop: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterBatchStop),
-    coverLetterBatchStatus: () =>
-      ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterBatchStatus),
-    saveCoverLetter: (jobId, text) =>
-      ipcRenderer.invoke(IPC_CHANNELS.applicationsSaveCoverLetter, { jobId, text }),
     submit: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsSubmit, { jobId }),
     list: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsList),
     retry: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsRetry, { jobId }),

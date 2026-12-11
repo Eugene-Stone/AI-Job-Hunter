@@ -8,6 +8,7 @@ import { CheckboxField, SelectField, TextField } from '@/components/Form';
 import { ModelCombobox } from '@/components/ModelCombobox';
 import { useTheme, type ThemeMode } from '@/app/theme';
 import { t } from '@/i18n';
+import { isPersonalEdition } from '@shared/edition';
 import { errorMessage, unwrap } from '@/lib/ipc';
 
 const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
@@ -509,56 +510,58 @@ export function SettingsPage(): ReactElement {
         <p className="muted-small">{t('settings.limits.hint')}</p>
 
         <div className="section-stack" style={{ marginTop: 12 }}>
-          <div className="settings-group">
-            <div className="panel-heading">
-              <h3 className="settings-group__title">{t('settings.limits.applicationsTitle')}</h3>
-              <span className="adapter-tag">{t('settings.limits.applicationsBadge')}</span>
+          {isPersonalEdition ? (
+            <div className="settings-group">
+              <div className="panel-heading">
+                <h3 className="settings-group__title">{t('settings.limits.applicationsTitle')}</h3>
+                <span className="adapter-tag">{t('settings.limits.applicationsBadge')}</span>
+              </div>
+              <p className="muted-small">{t('settings.limits.applicationsHint')}</p>
+              <div className="form-grid">
+                <TextField
+                  label={t('settings.limits.perRun')}
+                  type="number"
+                  min={0}
+                  max={50}
+                  value={limits.maxApplicationsPerRun}
+                  onChange={(value) => setLimits({ ...limits, maxApplicationsPerRun: value })}
+                />
+                <TextField
+                  label={t('settings.limits.perDay')}
+                  type="number"
+                  min={0}
+                  max={200}
+                  value={limits.maxApplicationsPerDay}
+                  onChange={(value) => setLimits({ ...limits, maxApplicationsPerDay: value })}
+                />
+                <TextField
+                  label={t('settings.limits.delayMin')}
+                  type="number"
+                  min={1}
+                  max={600}
+                  step={1}
+                  value={limits.minActionDelaySec}
+                  onChange={(value) => setLimits({ ...limits, minActionDelaySec: value })}
+                />
+                <TextField
+                  label={t('settings.limits.delayMax')}
+                  type="number"
+                  min={1}
+                  max={600}
+                  step={1}
+                  value={limits.maxActionDelaySec}
+                  onChange={(value) => setLimits({ ...limits, maxActionDelaySec: value })}
+                  hint={t('settings.limits.delayHint')}
+                />
+              </div>
+              <CheckboxField
+                label={t('settings.limits.allowRealSubmission')}
+                checked={limits.allowRealSubmission}
+                onChange={(checked) => setLimits({ ...limits, allowRealSubmission: checked })}
+                hint={t('settings.limits.allowRealSubmissionHint')}
+              />
             </div>
-            <p className="muted-small">{t('settings.limits.applicationsHint')}</p>
-            <div className="form-grid">
-              <TextField
-                label={t('settings.limits.perRun')}
-                type="number"
-                min={0}
-                max={50}
-                value={limits.maxApplicationsPerRun}
-                onChange={(value) => setLimits({ ...limits, maxApplicationsPerRun: value })}
-              />
-              <TextField
-                label={t('settings.limits.perDay')}
-                type="number"
-                min={0}
-                max={200}
-                value={limits.maxApplicationsPerDay}
-                onChange={(value) => setLimits({ ...limits, maxApplicationsPerDay: value })}
-              />
-              <TextField
-                label={t('settings.limits.delayMin')}
-                type="number"
-                min={1}
-                max={600}
-                step={1}
-                value={limits.minActionDelaySec}
-                onChange={(value) => setLimits({ ...limits, minActionDelaySec: value })}
-              />
-              <TextField
-                label={t('settings.limits.delayMax')}
-                type="number"
-                min={1}
-                max={600}
-                step={1}
-                value={limits.maxActionDelaySec}
-                onChange={(value) => setLimits({ ...limits, maxActionDelaySec: value })}
-                hint={t('settings.limits.delayHint')}
-              />
-            </div>
-            <CheckboxField
-              label={t('settings.limits.allowRealSubmission')}
-              checked={limits.allowRealSubmission}
-              onChange={(checked) => setLimits({ ...limits, allowRealSubmission: checked })}
-              hint={t('settings.limits.allowRealSubmissionHint')}
-            />
-          </div>
+          ) : null}
 
           <div className="settings-group">
             <div className="panel-heading">
