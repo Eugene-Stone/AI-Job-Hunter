@@ -10,6 +10,7 @@ import { ProfilePage } from '@/features/profile/ProfilePage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { SupportPage } from '@/features/support/SupportPage';
 import { t } from '@/i18n';
+import { isPersonalEdition } from '@shared/edition';
 
 function NotFoundPage(): ReactElement {
   return (
@@ -32,7 +33,9 @@ export function App(): ReactElement {
             <Route index element={<DashboardPage />} />
             <Route path="sources" element={<SourcesPage />} />
             <Route path="vacancies" element={<VacanciesPage />} />
-            <Route path="applications" element={<ApplicationsPage />} />
+            {isPersonalEdition ? (
+              <Route path="applications" element={<ApplicationsPage />} />
+            ) : null}
             <Route path="profile" element={<ProfilePage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="support" element={<SupportPage />} />

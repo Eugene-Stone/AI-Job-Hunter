@@ -6,6 +6,7 @@ import { App } from './App';
 
 const appInfo: AppInfo = {
   name: 'AI Job Hunter',
+  edition: 'personal',
   version: '0.1.0',
   electronVersion: '43.9.1',
   chromeVersion: '150.0.7871.250',

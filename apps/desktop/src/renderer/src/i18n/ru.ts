@@ -48,6 +48,7 @@ export const ru = {
   'dashboard.stat.sources': 'Источников включено',
   'dashboard.system.title': 'Среда выполнения',
   'dashboard.system.version': 'Версия приложения',
+  'dashboard.system.edition': 'Редакция',
   'dashboard.system.electron': 'Electron',
   'dashboard.system.chrome': 'Chromium',
   'dashboard.system.node': 'Node.js',

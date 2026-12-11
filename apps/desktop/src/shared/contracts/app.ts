@@ -1,7 +1,9 @@
 import { z } from 'zod';
+import { EDITIONS } from '../edition';
 
 export const appInfoSchema = z.object({
   name: z.string(),
+  edition: z.enum(EDITIONS),
   version: z.string(),
   electronVersion: z.string(),
   chromeVersion: z.string(),

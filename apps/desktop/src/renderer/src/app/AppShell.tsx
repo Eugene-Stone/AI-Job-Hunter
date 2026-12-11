@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { NavIcon, type NavIconName } from '@/components/NavIcon';
 import { useTheme, type ThemeMode } from '@/app/theme';
 import { t } from '@/i18n';
+import { isPersonalEdition } from '@shared/edition';
 
 interface NavItem {
   to: string;
@@ -15,7 +16,9 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/', label: t('nav.dashboard'), icon: 'dashboard', end: true },
   { to: '/sources', label: t('nav.sources'), icon: 'sources' },
   { to: '/vacancies', label: t('nav.vacancies'), icon: 'vacancies' },
-  { to: '/applications', label: t('nav.applications'), icon: 'applications' },
+  ...(isPersonalEdition
+    ? [{ to: '/applications', label: t('nav.applications'), icon: 'applications' as const }]
+    : []),
   { to: '/profile', label: t('nav.profile'), icon: 'profile' },
   { to: '/settings', label: t('nav.settings'), icon: 'settings' },
   { to: '/support', label: t('nav.support'), icon: 'support' },

@@ -10,6 +10,15 @@ import type { Plugin } from 'vite';
  * ВАЖНО: каждый новый workspace-пакет (@ai-job-hunter/*) нужно добавить сюда,
  * иначе main попытается импортировать его TypeScript-исходники через Node ESM.
  */
+const EDITION = process.env.AJH_EDITION ?? 'personal';
+if (EDITION !== 'personal' && EDITION !== 'production') {
+  throw new Error(`AJH_EDITION must be "personal" or "production", got "${EDITION}"`);
+}
+
+const EDITION_DEFINE = {
+  __APP_EDITION__: JSON.stringify(EDITION),
+};
+
 const WORKSPACE_PACKAGES = [
   '@ai-job-hunter/ai',
   '@ai-job-hunter/browser',
@@ -67,6 +76,7 @@ function contentSecurityPolicy(): Plugin {
 
 export default defineConfig({
   main: {
+    define: EDITION_DEFINE,
     plugins: [externalizeDepsPlugin({ exclude: WORKSPACE_PACKAGES })],
     resolve: {
       alias: {
@@ -75,6 +85,7 @@ export default defineConfig({
     },
   },
   preload: {
+    define: EDITION_DEFINE,
     plugins: [externalizeDepsPlugin({ exclude: WORKSPACE_PACKAGES })],
     resolve: {
       alias: {
@@ -84,6 +95,7 @@ export default defineConfig({
   },
   renderer: {
     base: './',
+    define: EDITION_DEFINE,
     resolve: {
       alias: {
         '@': resolve('src/renderer/src'),

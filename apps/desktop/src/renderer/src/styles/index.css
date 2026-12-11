@@ -1712,15 +1712,37 @@ select.input {
   animation: status-in 160ms var(--ease-out);
 }
 
+.hidden-lists details.panel {
+  padding: 0;
+  overflow: hidden;
+}
+
 .hidden-lists summary {
   position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 24px;
-  padding-left: 30px;
+  width: 100%;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: 18px 20px 18px 50px;
   overflow: visible;
   list-style: none;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+.hidden-lists summary:hover {
+  background: var(--surface-muted);
+}
+
+.hidden-lists details > *:not(summary) {
+  padding-right: 20px;
+  padding-left: 20px;
+}
+
+.hidden-lists details > *:not(summary):last-child {
+  padding-bottom: 18px;
 }
 
 .hidden-lists summary::-webkit-details-marker {
@@ -1730,7 +1752,7 @@ select.input {
 .hidden-lists summary::before {
   content: '';
   position: absolute;
-  left: 0;
+  left: 20px;
   top: 50%;
   width: 22px;
   height: 22px;
@@ -1747,7 +1769,7 @@ select.input {
 .hidden-lists summary::after {
   content: '';
   position: absolute;
-  left: 7px;
+  left: 27px;
   top: 50%;
   width: 6px;
   height: 6px;

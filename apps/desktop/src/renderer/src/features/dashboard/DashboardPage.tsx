@@ -293,6 +293,10 @@ export function DashboardPage(): ReactElement {
                 <dd>{info.data.version}</dd>
               </div>
               <div className="details-list__row">
+                <dt>{t('dashboard.system.edition')}</dt>
+                <dd>{info.data.edition === 'production' ? 'Production' : 'Personal'}</dd>
+              </div>
+              <div className="details-list__row">
                 <dt>{t('dashboard.system.electron')}</dt>
                 <dd>{info.data.electronVersion}</dd>
               </div>
