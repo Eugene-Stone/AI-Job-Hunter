@@ -198,6 +198,7 @@ scripts/        smoke и вспомогательные скрипты
 | [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md)                           | руководство пользователя                   |
 | [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md)             | чек-лист релиза                            |
 | [`docs/RELEASE.md`](docs/RELEASE.md)                                 | локальный релиз Production                 |
+| [`docs/WINDOWS_BUILD_TZ.md`](docs/WINDOWS_BUILD_TZ.md)               | ТЗ на Windows-сборку                       |
 | [`docs/adapters/`](docs/adapters/)                                   | совместимость и поведение адаптеров        |
 
 ## Ограничения
