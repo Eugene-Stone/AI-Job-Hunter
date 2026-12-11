@@ -2,7 +2,14 @@ import type { CoverLetter, SourceCreateInput, SourceUpdateInput } from '@ai-job-
 import type { CandidateProfile } from '@ai-job-hunter/domain';
 import type { IpcResult } from './common';
 import type { DetectedAnalysis } from './analysis';
-import type { AppInfo, CopyTextResult, DashboardSummary, DbHealth, OpenDataDirResult } from './app';
+import type {
+  AppInfo,
+  CopyTextResult,
+  DashboardSummary,
+  DataExportResult,
+  DbHealth,
+  OpenDataDirResult,
+} from './app';
 import type { SourceDto, SourceTestResult } from './sources';
 import type { CvActionResult, CvStatus } from './documents';
 import type { BrowserStatus } from './browser';
@@ -52,6 +59,7 @@ export interface CommonDesktopApi {
     openDataDir(): Promise<IpcResult<OpenDataDirResult>>;
     openExternal(url: string): Promise<IpcResult<OpenDataDirResult>>;
     copyText(text: string): Promise<IpcResult<CopyTextResult>>;
+    exportData(): Promise<IpcResult<DataExportResult>>;
   };
   db: {
     getHealth(): Promise<IpcResult<DbHealth>>;

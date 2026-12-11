@@ -618,6 +618,9 @@ export const ru = {
   'settings.data.title': 'Данные и приватность',
   'settings.data.path': 'Каталог данных',
   'settings.data.open': 'Открыть каталог',
+  'settings.data.export': 'Экспортировать данные',
+  'settings.data.exportHint':
+    'ZIP с резервной копией: база без API-ключа, CV и скриншоты. Профиль браузера и cookies не включаются.',
   'settings.data.hint':
     'CV, профиль, настройки, cookies браузера и БД хранятся только здесь и не попадают в Git.',
   'settings.evaluation.title': 'Пороги AI-оценки',

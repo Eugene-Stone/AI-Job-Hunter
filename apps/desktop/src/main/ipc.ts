@@ -22,6 +22,7 @@ import {
   cvActionSchema,
   cvStatusSchema,
   dashboardSummarySchema,
+  dataExportResultSchema,
   dbHealthSchema,
   detectedAnalysisSchema,
   evaluationRetryInputSchema,
@@ -58,6 +59,7 @@ import {
 import { HandlerError } from './errors';
 import { logger } from './logger';
 import { getAppInfo } from './services/app-info';
+import { exportUserData } from './services/backup';
 import { generateCoverLetterForJob, saveGeneratedCoverLetter } from './services/cover-letter';
 import {
   getCoverLetterBatchStatus,
@@ -138,6 +140,7 @@ export async function registerIpcHandlers(): Promise<void> {
     clipboard.writeText(input.text);
     return { copied: true };
   });
+  expose(IPC_CHANNELS.appExportData, noInput, dataExportResultSchema, exportUserData);
   expose(IPC_CHANNELS.dbGetHealth, noInput, dbHealthSchema, getDbHealth);
   expose(IPC_CHANNELS.dashboardGetSummary, noInput, dashboardSummarySchema, getDashboardSummary);
 

@@ -7,6 +7,7 @@ export const IPC_CHANNELS = {
   appOpenDataDir: 'app:open-data-dir',
   appOpenExternal: 'app:open-external',
   appCopyText: 'app:copy-text',
+  appExportData: 'app:export-data',
   dbGetHealth: 'db:get-health',
   dashboardGetSummary: 'dashboard:get-summary',
 

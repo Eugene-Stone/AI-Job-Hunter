@@ -70,3 +70,11 @@ export const copyTextResultSchema = z.object({
 });
 
 export type CopyTextResult = z.infer<typeof copyTextResultSchema>;
+
+export const dataExportResultSchema = z.object({
+  exported: z.boolean(),
+  path: z.string().nullable(),
+  message: z.string(),
+});
+
+export type DataExportResult = z.infer<typeof dataExportResultSchema>;

@@ -184,6 +184,8 @@ scripts/        smoke и вспомогательные скрипты
 | [`docs/REPOSITORY_INVENTORY.md`](docs/REPOSITORY_INVENTORY.md)       | инвентаризация репозитория и окружения     |
 | [`docs/BLOCKERS.md`](docs/BLOCKERS.md)                               | блокеры и открытые вопросы                 |
 | [`docs/BACKLOG.md`](docs/BACKLOG.md)                                 | список реализованных и будущих правок      |
+| [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md)                           | руководство пользователя                   |
+| [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md)             | чек-лист релиза                            |
 | [`docs/adapters/`](docs/adapters/)                                   | совместимость и поведение адаптеров        |
 
 ## Ограничения

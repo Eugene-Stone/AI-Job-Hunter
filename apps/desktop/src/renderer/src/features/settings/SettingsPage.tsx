@@ -83,6 +83,8 @@ export function SettingsPage(): ReactElement {
     stackFilter: StackFilterSettings;
   } | null>(null);
   const [dataPath, setDataPath] = useState('');
+  const [exportBusy, setExportBusy] = useState(false);
+  const [exportMessage, setExportMessage] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [aiBusy, setAiBusy] = useState(false);
@@ -318,6 +320,23 @@ export function SettingsPage(): ReactElement {
       if (!result.opened) setGlobalError(result.message ?? t('common.error'));
     } catch (caught) {
       setGlobalError(errorMessage(caught));
+    }
+  };
+
+  const exportData = async (): Promise<void> => {
+    setExportBusy(true);
+    setExportMessage('');
+    try {
+      const result = await unwrap(window.api.app.exportData());
+      if (result.exported) {
+        setExportMessage(result.message);
+      } else if (result.message && result.message !== 'Экспорт отменён') {
+        setGlobalError(result.message);
+      }
+    } catch (caught) {
+      setGlobalError(errorMessage(caught));
+    } finally {
+      setExportBusy(false);
     }
   };
 
@@ -618,7 +637,19 @@ export function SettingsPage(): ReactElement {
             <button type="button" className="button" onClick={() => void openDataDir()}>
               {t('settings.data.open')}
             </button>
+            <button
+              type="button"
+              className="button"
+              onClick={() => void exportData()}
+              disabled={exportBusy}
+            >
+              {exportBusy ? t('common.loading') : t('settings.data.export')}
+            </button>
           </div>
+          <p className="muted-small">{t('settings.data.exportHint')}</p>
+          {exportMessage ? (
+            <div className="status-line status-line--success">{exportMessage}</div>
+          ) : null}
         </div>
       </section>
 

@@ -23,6 +23,7 @@
     "@ai-job-hunter/domain": "workspace:*",
     "@ai-job-hunter/source-adapters": "workspace:*",
     "@libsql/client": "0.18.0",
+    "adm-zip": "^0.6.1",
     "camoufox": "0.5.9",
     "playwright-core": "1.62.1",
     "react": "19.3.1",
@@ -35,6 +36,7 @@
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
+    "@types/adm-zip": "^0.6.0",
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
@@ -48,9 +50,9 @@
     "vitest": "5.1.2"
   },
   "optionalDependencies": {
-    "@libsql/darwin-x64": "0.5.29",
     "@libsql/darwin-arm64": "0.5.29",
-    "@libsql/win32-x64-msvc": "0.5.29",
-    "@libsql/linux-x64-gnu": "0.5.29"
+    "@libsql/darwin-x64": "0.5.29",
+    "@libsql/linux-x64-gnu": "0.5.29",
+    "@libsql/win32-x64-msvc": "0.5.29"
   }
 }
