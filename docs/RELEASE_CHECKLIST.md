@@ -9,6 +9,20 @@
 - [ ] Проверить, что репозиторий не содержит CV, профилей, БД, ключей и cookies.
 - [ ] Проверить `pnpm check:production` после production-сборки.
 
+## macOS: переход с ad-hoc на Developer ID (когда появится подписка)
+
+- [ ] Получить Apple Developer Program и сертификат **Developer ID Application**.
+- [ ] В `electron-builder.production.yml` и `electron-builder.personal.yml`:
+  - заменить `identity: '-'` на имя сертификата (или использовать `CSC_NAME`/`CSC_LINK`);
+  - включить `hardenedRuntime: true`;
+  - добавить `entitlements` и `entitlementsInherit` (Electron entitlements);
+  - добавить `notarize` (electron-builder 26).
+- [ ] Задать `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`
+  либо `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`.
+- [ ] Пересобрать `pnpm package:production`; проверить `codesign -dv` и `spctl`.
+- [ ] Проверить первый запуск без предупреждений Gatekeeper.
+- [ ] Удалить из README раздел «Первый запуск без подписи».
+
 ## macOS
 
 - [ ] `pnpm package:production` создаёт x64 и arm64 DMG.
