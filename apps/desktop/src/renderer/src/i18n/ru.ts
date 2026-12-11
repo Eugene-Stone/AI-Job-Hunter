@@ -4,7 +4,7 @@
  */
 export const ru = {
   'app.name': 'AI Job Hunter',
-  'app.tagline': 'Поиск вакансий и отклики под контролем',
+  'app.tagline': 'Помошник поискa работы с AI',
 
   'nav.dashboard': 'Обзор',
   'nav.sources': 'Источники',
@@ -297,6 +297,9 @@ export const ru = {
     'ИИ проанализирует вакансию, резюме и письмо из профиля. Результат будет использован при отклике.',
   'application.generatedLetter': 'Сопроводительное письмо (ИИ)',
   'application.copyLetter': 'Копировать',
+  'application.editLetter': 'Редактировать',
+  'application.saveLetter': 'Сохранить',
+  'application.cancelEdit': 'Отмена',
   'application.letterCopied': 'Скопировано',
   'application.dryRun': 'Пробный отклик',
   'application.dryRunHint': 'Заполнить форму без отправки и показать скриншот',

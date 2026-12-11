@@ -2002,3 +2002,12 @@ select.input {
   padding-top: 6px;
   padding-bottom: 6px;
 }
+
+.generated-letter__editor {
+  width: 100%;
+  min-height: 180px;
+  resize: vertical;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+}

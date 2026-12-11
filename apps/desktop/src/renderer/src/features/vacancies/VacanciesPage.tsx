@@ -220,6 +220,9 @@ export function VacanciesPage(): ReactElement {
   const [letterBusy, setLetterBusy] = useState(false);
   const [letterCopied, setLetterCopied] = useState(false);
   const [letterLanguage, setLetterLanguage] = useState<CoverLetterLanguage>('auto');
+  const [letterEditing, setLetterEditing] = useState(false);
+  const [letterDraft, setLetterDraft] = useState('');
+  const [letterSaving, setLetterSaving] = useState(false);
   const [letterBatch, setLetterBatch] = useState<CoverLetterBatchStatus | null>(null);
   const [letterBatchBusy, setLetterBatchBusy] = useState(false);
   const [letterBatchStopping, setLetterBatchStopping] = useState(false);
@@ -355,6 +358,8 @@ export function VacanciesPage(): ReactElement {
     setReconcileMessage('');
     setLetterCopied(false);
     setLetterLanguage('auto');
+    setLetterEditing(false);
+    setLetterDraft('');
     setReadiness(readinessCache[id] ?? null);
     try {
       const detail = await unwrap(window.api.vacancies.get(id));
@@ -823,6 +828,35 @@ export function VacanciesPage(): ReactElement {
       }
     } catch (caught) {
       setDetailError(errorMessage(caught));
+    }
+  };
+
+  const startEditLetter = (): void => {
+    if (!selected?.generatedCoverLetter) return;
+    setLetterDraft(selected.generatedCoverLetter.text);
+    setLetterEditing(true);
+    setLetterCopied(false);
+  };
+
+  const cancelEditLetter = (): void => {
+    setLetterEditing(false);
+    setLetterDraft('');
+  };
+
+  const saveLetter = async (): Promise<void> => {
+    if (!selected) return;
+    setLetterSaving(true);
+    setDetailError('');
+    try {
+      await unwrap(window.api.applications.saveCoverLetter(selected.id, letterDraft));
+      const detail = await unwrap(window.api.vacancies.get(selected.id));
+      setSelected(detail);
+      setLetterEditing(false);
+      setLetterDraft('');
+    } catch (caught) {
+      setDetailError(errorMessage(caught));
+    } finally {
+      setLetterSaving(false);
     }
   };
 
@@ -1961,7 +1995,7 @@ export function VacanciesPage(): ReactElement {
                           onChange={(event) =>
                             setLetterLanguage(event.target.value as CoverLetterLanguage)
                           }
-                          disabled={letterBusy}
+                          disabled={letterBusy || letterEditing}
                         >
                           <option value="auto">{t('application.letterLanguageAuto')}</option>
                           <option value="uk">{t('application.letterLanguageUk')}</option>
@@ -1970,7 +2004,7 @@ export function VacanciesPage(): ReactElement {
                           type="button"
                           className="button button--small button--primary"
                           onClick={() => void generateLetter()}
-                          disabled={letterBusy}
+                          disabled={letterBusy || letterEditing}
                         >
                           {letterBusy
                             ? t('application.generatingLetter')
@@ -1981,6 +2015,7 @@ export function VacanciesPage(): ReactElement {
                             type="button"
                             className="button button--small"
                             onClick={() => void copyLetter()}
+                            disabled={letterEditing}
                           >
                             {letterCopied
                               ? t('application.letterCopied')
@@ -1997,8 +2032,20 @@ export function VacanciesPage(): ReactElement {
                       <div className="generated-letter__head">
                         <span className="field__label">{t('application.generatedLetter')}</span>
                         <span className="adapter-tag">
-                          {selected.generatedCoverLetter.text.length} / 1000
+                          {letterEditing
+                            ? letterDraft.length
+                            : selected.generatedCoverLetter.text.length}{' '}
+                          / 1000
                         </span>
+                        {selectedCanGenerateLetter && !letterEditing ? (
+                          <button
+                            type="button"
+                            className="button button--small"
+                            onClick={startEditLetter}
+                          >
+                            {t('application.editLetter')}
+                          </button>
+                        ) : null}
                         {!selectedCanGenerateLetter ? (
                           <button
                             type="button"
@@ -2011,9 +2058,41 @@ export function VacanciesPage(): ReactElement {
                           </button>
                         ) : null}
                       </div>
-                      <div className="preview-box generated-letter__text">
-                        {selected.generatedCoverLetter.text}
-                      </div>
+
+                      {letterEditing ? (
+                        <>
+                          <textarea
+                            className="input generated-letter__editor"
+                            value={letterDraft}
+                            maxLength={1000}
+                            rows={10}
+                            onChange={(event) => setLetterDraft(event.target.value)}
+                            aria-label={t('application.generatedLetter')}
+                          />
+                          <div className="inline-actions">
+                            <button
+                              type="button"
+                              className="button button--small button--primary"
+                              onClick={() => void saveLetter()}
+                              disabled={letterSaving || letterDraft.trim().length === 0}
+                            >
+                              {letterSaving ? t('common.loading') : t('application.saveLetter')}
+                            </button>
+                            <button
+                              type="button"
+                              className="button button--small"
+                              onClick={cancelEditLetter}
+                              disabled={letterSaving}
+                            >
+                              {t('application.cancelEdit')}
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="preview-box generated-letter__text">
+                          {selected.generatedCoverLetter.text}
+                        </div>
+                      )}
                     </div>
                   ) : null}
                 </div>

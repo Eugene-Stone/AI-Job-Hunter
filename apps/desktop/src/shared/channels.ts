@@ -58,6 +58,7 @@ export const IPC_CHANNELS = {
   applicationsCoverLetterBatchStart: 'applications:coverLetterBatchStart',
   applicationsCoverLetterBatchStop: 'applications:coverLetterBatchStop',
   applicationsCoverLetterBatchStatus: 'applications:coverLetterBatchStatus',
+  applicationsSaveCoverLetter: 'applications:save-cover-letter',
   applicationsSubmit: 'applications:submit',
   applicationsList: 'applications:list',
   applicationsRetry: 'applications:retry',

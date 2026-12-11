@@ -235,6 +235,53 @@ export async function generateCoverLetterForJob(
 }
 
 /**
+ * Ручная правка уже сформированного письма. Разрешена только для активных
+ * вакансий: отправленные, отклонённые и недоступные остаются только для чтения.
+ */
+export async function saveGeneratedCoverLetter(
+  jobId: string,
+  text: string,
+): Promise<GeneratedCoverLetter> {
+  const db = getDatabase().db;
+  const job = await getJob(db, jobId);
+  if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
+
+  if (
+    !['DISCOVERED', 'MATCH', 'REVIEW'].includes(job.status) ||
+    job.applicationAvailable === false
+  ) {
+    throw new HandlerError(
+      'UNAVAILABLE',
+      'Письмо можно редактировать только для активных вакансий',
+    );
+  }
+
+  const existing = await getSetting(db, storageKey(jobId), storedCoverLetterNullableSchema, null);
+  if (!existing) {
+    throw new HandlerError('UNAVAILABLE', 'Сначала сформируйте письмо');
+  }
+
+  const normalized = text.replace(/\r\n/g, '\n').trim();
+  if (normalized.length === 0) {
+    throw new HandlerError('UNAVAILABLE', 'Письмо не может быть пустым');
+  }
+  if (normalized.length > MAX_COVER_LETTER_CHARACTERS) {
+    throw new HandlerError('UNAVAILABLE', `Письмо длиннее ${MAX_COVER_LETTER_CHARACTERS} символов`);
+  }
+
+  const stored: StoredCoverLetter = {
+    ...existing,
+    text: normalized,
+    generatedAt: new Date().toISOString(),
+    hash: sha256(normalized),
+  };
+  await setSetting(db, storageKey(jobId), storedCoverLetterSchema, stored);
+  logger.info('cover letter edited', { jobId, characters: normalized.length });
+
+  return toDto(stored);
+}
+
+/**
  * Письмо для отправки отклика. Если для вакансии уже сформировано
  * индивидуальное письмо — используется оно, иначе берётся письмо из настроек
  * профиля. Автоматическая генерация здесь не выполняется.

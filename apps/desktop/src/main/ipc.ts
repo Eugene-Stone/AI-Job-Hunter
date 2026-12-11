@@ -18,6 +18,7 @@ import {
   coverLetterBatchStatusSchema,
   generateCoverLetterInputSchema,
   generatedCoverLetterSchema,
+  saveCoverLetterInputSchema,
   coverLetterSaveInputSchema,
   cvActionSchema,
   cvStatusSchema,
@@ -70,7 +71,7 @@ import {
 import { HandlerError } from './errors';
 import { logger } from './logger';
 import { getAppInfo } from './services/app-info';
-import { generateCoverLetterForJob } from './services/cover-letter';
+import { generateCoverLetterForJob, saveGeneratedCoverLetter } from './services/cover-letter';
 import {
   getCoverLetterBatchStatus,
   startCoverLetterBatch,
@@ -346,6 +347,12 @@ export function registerIpcHandlers(): void {
     generateCoverLetterInputSchema,
     generatedCoverLetterSchema,
     (input) => generateCoverLetterForJob(input.jobId, input.language),
+  );
+  expose(
+    IPC_CHANNELS.applicationsSaveCoverLetter,
+    saveCoverLetterInputSchema,
+    generatedCoverLetterSchema,
+    (input) => saveGeneratedCoverLetter(input.jobId, input.text),
   );
   expose(
     IPC_CHANNELS.applicationsCoverLetterBatchStart,

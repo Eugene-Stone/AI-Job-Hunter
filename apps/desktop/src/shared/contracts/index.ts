@@ -119,6 +119,7 @@ export interface DesktopApi {
     coverLetterBatchStart(): Promise<IpcResult<CoverLetterBatchStatus>>;
     coverLetterBatchStop(): Promise<IpcResult<CoverLetterBatchStatus>>;
     coverLetterBatchStatus(): Promise<IpcResult<CoverLetterBatchStatus>>;
+    saveCoverLetter(jobId: string, text: string): Promise<IpcResult<GeneratedCoverLetter>>;
     dryRun(jobId: string): Promise<IpcResult<ApplicationDryRunResult>>;
     submit(jobId: string): Promise<IpcResult<ApplicationSubmitResult>>;
     openScreenshot(jobId: string): Promise<IpcResult<ApplicationScreenshotResult>>;

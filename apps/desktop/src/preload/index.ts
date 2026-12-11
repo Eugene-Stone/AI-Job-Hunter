@@ -62,6 +62,8 @@ const api: DesktopApi = {
     coverLetterBatchStop: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterBatchStop),
     coverLetterBatchStatus: () =>
       ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterBatchStatus),
+    saveCoverLetter: (jobId, text) =>
+      ipcRenderer.invoke(IPC_CHANNELS.applicationsSaveCoverLetter, { jobId, text }),
     submit: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsSubmit, { jobId }),
     list: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsList),
     retry: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsRetry, { jobId }),

@@ -58,6 +58,13 @@ export const generateCoverLetterInputSchema = z.object({
 
 export type GenerateCoverLetterInput = z.infer<typeof generateCoverLetterInputSchema>;
 
+export const saveCoverLetterInputSchema = z.object({
+  jobId: z.string().min(1),
+  text: z.string().min(1).max(1000),
+});
+
+export type SaveCoverLetterInput = z.infer<typeof saveCoverLetterInputSchema>;
+
 export const generatedCoverLetterSchema = z.object({
   jobId: z.string(),
   text: z.string().max(1000),
