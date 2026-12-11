@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { app, dialog } from 'electron';
 import AdmZip from 'adm-zip';
 import { createClient } from '@libsql/client';
@@ -10,6 +10,11 @@ import type { DataExportResult } from '@shared/contracts';
 import { APP_EDITION } from '@shared/edition';
 import { logger } from '../logger';
 import { getDatabase } from './database';
+
+function sqliteFileUrl(file: string): string {
+  // libsql принимает file:URL; на Windows путь содержит обратные слеши.
+  return `file:${file.replace(/\\/g, '/')}`;
+}
 
 function timestamp(): string {
   return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -41,7 +46,7 @@ export async function exportUserData(): Promise<DataExportResult> {
     await getDatabase().client.execute(`VACUUM INTO '${escaped}'`);
 
     // Ключ API хранится в secrets в зашифрованном виде, но в бэкап его не кладём.
-    const copy = createClient({ url: `file:${databaseCopy}` });
+    const copy = createClient({ url: sqliteFileUrl(databaseCopy) });
     try {
       await copy.execute('DELETE FROM secrets');
     } finally {
@@ -125,7 +130,7 @@ function isSafeEntry(entryName: string): boolean {
 }
 
 async function validateRestoreDatabase(file: string): Promise<boolean> {
-  const client = createClient({ url: `file:${file}` });
+  const client = createClient({ url: sqliteFileUrl(file) });
   try {
     const result = await client.execute(
       "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('app_settings','__app_migrations')",
@@ -204,6 +209,39 @@ export async function prepareRestoreFromZip(): Promise<RestoreResult> {
 }
 
 /**
+ * В БД скриншоты исторически хранятся абсолютными путями. После переноса между
+ * macOS/Windows их нужно переписать на актуальный каталог screenshots.
+ */
+async function rewriteRestoredScreenshotPaths(
+  databaseFile: string,
+  screenshotsDirectory: string,
+): Promise<void> {
+  const client = createClient({ url: sqliteFileUrl(databaseFile) });
+  try {
+    const targets: Array<[table: string, column: string]> = [
+      ['applications', 'confirmation_screenshot_path'],
+      ['review_items', 'screenshot_path'],
+    ];
+    for (const [table, column] of targets) {
+      const rows = await client.execute(
+        `SELECT id, ${column} AS path FROM ${table} WHERE ${column} IS NOT NULL`,
+      );
+      for (const row of rows.rows) {
+        const raw = String(row['path'] ?? '');
+        const name = basename(raw.replace(/\\/g, '/'));
+        if (!name) continue;
+        await client.execute({
+          sql: `UPDATE ${table} SET ${column} = ? WHERE id = ?`,
+          args: [join(screenshotsDirectory, name), String(row['id'] ?? '')],
+        });
+      }
+    }
+  } finally {
+    client.close();
+  }
+}
+
+/**
  * Применяет подготовленное восстановление до открытия БД.
  * Вызывается при старте приложения.
  */
@@ -234,6 +272,7 @@ export async function applyPendingRestore(): Promise<void> {
     for (const suffix of ['-wal', '-shm']) {
       await rm(`${currentDb}${suffix}`, { force: true }).catch(() => undefined);
     }
+    await rewriteRestoredScreenshotPaths(currentDb, join(userData, 'files', 'screenshots'));
 
     const restoreDirectory = async (relative: string): Promise<void> => {
       const source = join(staging, relative);
@@ -244,7 +283,7 @@ export async function applyPendingRestore(): Promise<void> {
         if (existsSync(backup)) await rm(backup, { recursive: true, force: true });
         await rename(target, backup);
       }
-      await mkdir(join(target, '..'), { recursive: true, mode: 0o700 });
+      await mkdir(dirname(target), { recursive: true, mode: 0o700 });
       await rename(source, target);
     };
 
