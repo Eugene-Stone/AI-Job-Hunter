@@ -5,6 +5,7 @@ import { useTheme, type ThemeMode } from '@/app/theme';
 import { t } from '@/i18n';
 import { isPersonalEdition } from '@shared/edition';
 import logoUrl from '@/assets/logo.png';
+import { ToastHost } from '@/components/ToastHost';
 import { hasDonationDetails } from '@/config/donation';
 
 interface NavItem {
@@ -95,6 +96,7 @@ export function AppShell(): ReactElement {
 
   return (
     <div className="app-shell">
+      <ToastHost />
       <aside className="sidebar">
         <div className="brand">
           <img className="brand__mark" src={logoUrl} alt="" aria-hidden="true" />

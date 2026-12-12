@@ -11,6 +11,7 @@ import { useTheme, type ThemeMode } from '@/app/theme';
 import { t } from '@/i18n';
 import { isPersonalEdition } from '@shared/edition';
 import { errorMessage, unwrap } from '@/lib/ipc';
+import { showToast } from '@/lib/toast';
 
 const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
   { value: 'system', label: t('theme.system') },
@@ -191,7 +192,7 @@ export function SettingsPage(): ReactElement {
       );
       setAi(saved);
       setApiKey('');
-      setAiMessage(t('settings.ai.saved'));
+      showToast(t('settings.ai.saved'));
     } catch (caught) {
       setAiError(errorMessage(caught));
     } finally {
@@ -228,7 +229,7 @@ export function SettingsPage(): ReactElement {
       // карточку сразу, не дожидаясь перезагрузки страницы.
       setBrowserStatus(await unwrap(window.api.browser.getStatus()));
       window.dispatchEvent(new Event('ajh:browser-settings-changed'));
-      setBrowserMessage(t('settings.browser.saved'));
+      showToast(t('settings.browser.saved'));
     } catch (caught) {
       setGlobalError(errorMessage(caught));
     } finally {
@@ -285,7 +286,7 @@ export function SettingsPage(): ReactElement {
         minConfidence: String(saved.minConfidence),
         stackFilter: saved.stackFilter,
       });
-      setEvalMessage(t('settings.evaluation.saved'));
+      showToast(t('settings.evaluation.saved'));
     } catch (caught) {
       setGlobalError(errorMessage(caught));
     } finally {
@@ -310,7 +311,7 @@ export function SettingsPage(): ReactElement {
       const saved = await unwrap(window.api.limits.saveSettings(payload));
       setLimits(toLimitForm(saved));
       window.dispatchEvent(new Event('ajh:limits-changed'));
-      setLimitsMessage(t('settings.limits.saved'));
+      showToast(t('settings.limits.saved'));
     } catch (caught) {
       setGlobalError(errorMessage(caught));
     } finally {

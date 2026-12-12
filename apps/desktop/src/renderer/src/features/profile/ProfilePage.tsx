@@ -22,6 +22,7 @@ import {
 import { Switch } from '@/components/Switch';
 import { t } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
+import { showToast } from '@/lib/toast';
 import { StackFilterPanel } from './StackFilterPanel';
 
 const WORK_FORMAT_OPTIONS: Array<{ value: WorkFormat; label: string }> = [
@@ -110,8 +111,6 @@ export function ProfilePage(): ReactElement {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [stackBusy, setStackBusy] = useState(false);
-  const [stackMessage, setStackMessage] = useState('');
-  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   const load = useCallback(async (): Promise<void> => {
@@ -223,7 +222,6 @@ export function ProfilePage(): ReactElement {
     if (!profile) return;
     setBusy(true);
     setError('');
-    setMessage('');
     try {
       const payload = {
         ...profile,
@@ -240,7 +238,7 @@ export function ProfilePage(): ReactElement {
       setExclusionDrafts(
         Object.fromEntries(saved.exclusions.map((rule) => [rule.id, rule.terms.join('\n')])),
       );
-      setMessage(t('common.saved'));
+      showToast(t('common.saved'));
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -251,7 +249,6 @@ export function ProfilePage(): ReactElement {
   const saveStackFilter = async (): Promise<void> => {
     if (!evaluation || !stackSettings) return;
     setStackBusy(true);
-    setStackMessage('');
     setError('');
     try {
       const saved = await unwrap(
@@ -268,7 +265,7 @@ export function ProfilePage(): ReactElement {
           skillNames.has(item),
         ),
       });
-      setStackMessage(t('profile.stackFilter.saved'));
+      showToast(t('profile.stackFilter.saved'));
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -279,7 +276,6 @@ export function ProfilePage(): ReactElement {
   const pickCv = async (): Promise<void> => {
     setBusy(true);
     setError('');
-    setMessage('');
     try {
       const result = await unwrap(window.api.documents.pickCv());
       setCv(result.status);
@@ -291,9 +287,9 @@ export function ProfilePage(): ReactElement {
           const refreshed = await unwrap(window.api.profile.get());
           setProfile(refreshed);
           setListTexts(listTextsFrom(refreshed));
-          setMessage(t('profile.resumeImported'));
+          showToast(t('profile.resumeImported'));
         } else {
-          setMessage(t('profile.resumeImportEmpty'));
+          showToast(t('profile.resumeImportEmpty'), 'info');
         }
       }
     } catch (caught) {
@@ -309,7 +305,7 @@ export function ProfilePage(): ReactElement {
     try {
       const result = await unwrap(window.api.documents.removeCv());
       setCv(result.status);
-      setMessage(t('common.saved'));
+      showToast(t('common.saved'));
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -320,11 +316,10 @@ export function ProfilePage(): ReactElement {
   const saveLetter = async (): Promise<void> => {
     setBusy(true);
     setError('');
-    setMessage('');
     try {
       const saved = await unwrap(window.api.documents.saveCoverLetter(letterText));
       setLetter(saved);
-      setMessage(t('common.saved'));
+      showToast(t('common.saved'));
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -356,7 +351,6 @@ export function ProfilePage(): ReactElement {
         </button>
       </div>
 
-      {message ? <div className="status-line status-line--success">{message}</div> : null}
       {error ? <div className="status-line status-line--error">{error}</div> : null}
 
       <section className="panel">
@@ -624,8 +618,6 @@ export function ProfilePage(): ReactElement {
         onSave={() => void saveStackFilter()}
         busy={stackBusy}
       />
-
-      {stackMessage ? <div className="status-line status-line--success">{stackMessage}</div> : null}
 
       <section className="panel">
         <h2 className="panel__title">{t('profile.documents.title')}</h2>
