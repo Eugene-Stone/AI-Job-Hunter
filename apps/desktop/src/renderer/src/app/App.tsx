@@ -11,6 +11,7 @@ import { SettingsPage } from '@/features/settings/SettingsPage';
 import { SupportPage } from '@/features/support/SupportPage';
 import { t } from '@/i18n';
 import { isPersonalEdition } from '@shared/edition';
+import { hasDonationDetails } from '@/config/donation';
 
 function NotFoundPage(): ReactElement {
   return (
@@ -38,7 +39,7 @@ export function App(): ReactElement {
             ) : null}
             <Route path="profile" element={<ProfilePage />} />
             <Route path="settings" element={<SettingsPage />} />
-            <Route path="support" element={<SupportPage />} />
+            {hasDonationDetails ? <Route path="support" element={<SupportPage />} /> : null}
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

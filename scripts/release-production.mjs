@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,10 +21,23 @@ run('pnpm', ['check:production']);
 run('pnpm', ['check:release']);
 
 const output = resolve(repoRoot, 'release/production');
-const artifacts = readdirSync(output)
-  .filter((file) => file.endsWith('.dmg'))
-  .map((file) => `${file} (${Math.round(statSync(resolve(output, file)).size / 1024 / 1024)} MB)`);
+const releaseFiles = readdirSync(output).filter(
+  (file) => (file.endsWith('.dmg') || file.endsWith('.exe')) && !file.includes('blockmap'),
+);
+
+const checksumLines = releaseFiles.map((file) => {
+  const hash = createHash('sha256')
+    .update(readFileSync(resolve(output, file)))
+    .digest('hex');
+  return `${hash}  ${file}`;
+});
+writeFileSync(resolve(output, 'SHA256SUMS.txt'), `${checksumLines.join('\n')}\n`, 'utf8');
+
+const artifacts = releaseFiles.map(
+  (file) => `${file} (${Math.round(statSync(resolve(output, file)).size / 1024 / 1024)} MB)`,
+);
 
 console.log('\n[release] Production artifacts:');
 for (const artifact of artifacts) console.log(`  - ${artifact}`);
-console.log('\n[release] Next: upload only these files to GitHub Releases.');
+console.log('  - SHA256SUMS.txt');
+console.log('\n[release] Next: upload these files to GitHub Releases.');

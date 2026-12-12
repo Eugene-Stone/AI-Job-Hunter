@@ -10,3 +10,5 @@ declare const __DONATION_CARD__: string | undefined;
 
 export const DONATION_URL = typeof __DONATION_URL__ === 'string' ? __DONATION_URL__ : '';
 export const DONATION_CARD = typeof __DONATION_CARD__ === 'string' ? __DONATION_CARD__ : '';
+
+export const hasDonationDetails = DONATION_URL.length > 0 || DONATION_CARD.length > 0;

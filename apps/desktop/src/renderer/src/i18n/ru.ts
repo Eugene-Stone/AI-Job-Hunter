@@ -16,6 +16,10 @@ export const ru = {
   'nav.support': 'Поддержать',
 
   'shell.debugBrowser': 'Отладка браузера',
+  'shell.browserMissingTitle': 'Для работы нужен браузер',
+  'shell.browserMissingText':
+    'Установите Camoufox в настройках и войдите на сайты с вакансиями (Djinni, DOU, Robota.ua, Work.ua). Без этого сбор вакансий не работает.',
+  'shell.browserMissingAction': 'Открыть настройки браузера',
   'shell.debugBrowserHint': 'Фоновые проверки открывают видимое окно браузера',
   'shell.autoApplyOff': 'Автоотклики выключены',
   'shell.autoApplyOffHint': 'Отклики отправляются только после явного включения',

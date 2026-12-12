@@ -2098,3 +2098,24 @@ select.input {
   font-size: 16px;
   letter-spacing: 0.04em;
 }
+
+/* ---------- Onboarding ---------- */
+
+.onboarding-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-bottom: 1px solid color-mix(in srgb, var(--warning) 35%, var(--border));
+  background: var(--warning-soft);
+}
+
+.onboarding-banner__body {
+  flex: 1;
+  min-width: 260px;
+}
+
+.onboarding-banner__body p {
+  margin-top: 2px;
+}

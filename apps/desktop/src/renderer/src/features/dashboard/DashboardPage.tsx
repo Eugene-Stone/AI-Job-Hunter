@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import type { ScanStatus } from '@shared/contracts';
 import { t } from '@/i18n';
 import { isPersonalEdition } from '@shared/edition';
+import { hasDonationDetails } from '@/config/donation';
 import { Badge } from '@/components/Badge';
 import { PageHeader } from '@/components/PageHeader';
 import { StatCard } from '@/components/StatCard';
@@ -264,18 +265,20 @@ export function DashboardPage(): ReactElement {
         )}
       </section>
 
-      <section className="panel support-callout">
-        <div className="support-callout__icon" aria-hidden="true">
-          ♥
-        </div>
-        <div className="support-callout__body">
-          <h2 className="panel__title">{t('dashboard.support.title')}</h2>
-          <p className="muted-small">{t('dashboard.support.text')}</p>
-        </div>
-        <Link className="button button--small" to="/support">
-          {t('dashboard.support.button')}
-        </Link>
-      </section>
+      {hasDonationDetails ? (
+        <section className="panel support-callout">
+          <div className="support-callout__icon" aria-hidden="true">
+            ♥
+          </div>
+          <div className="support-callout__body">
+            <h2 className="panel__title">{t('dashboard.support.title')}</h2>
+            <p className="muted-small">{t('dashboard.support.text')}</p>
+          </div>
+          <Link className="button button--small" to="/support">
+            {t('dashboard.support.button')}
+          </Link>
+        </section>
+      ) : null}
 
       <div className="panel-grid">
         <section className="panel" aria-labelledby="system-panel-title">

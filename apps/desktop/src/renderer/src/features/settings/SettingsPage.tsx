@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import type { BrowserSettings, LimitSettings, StackFilterSettings } from '@ai-job-hunter/domain';
 import type { AiSettingsView, BrowserStatus } from '@shared/contracts';
@@ -66,6 +67,7 @@ function toLimitForm(limits: LimitSettings): LimitForm {
 }
 
 export function SettingsPage(): ReactElement {
+  const [searchParams] = useSearchParams();
   const { mode, setMode } = useTheme();
 
   const [ai, setAi] = useState<AiSettingsView | null>(null);
@@ -374,6 +376,13 @@ export function SettingsPage(): ReactElement {
       setExportBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (searchParams.get('focus') !== 'browser' || loading) return;
+    document
+      .getElementById('browser-settings')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [loading, searchParams]);
 
   if (loading || !ai || !browser || !browserStatus || !limits || !evalSettings) {
     return (
@@ -704,7 +713,7 @@ export function SettingsPage(): ReactElement {
         </div>
       </section>
 
-      <section className="panel">
+      <section className="panel" id="browser-settings">
         <h2 className="panel__title">{t('settings.browser.title')}</h2>
 
         <div className="section-stack" style={{ marginTop: 12 }}>

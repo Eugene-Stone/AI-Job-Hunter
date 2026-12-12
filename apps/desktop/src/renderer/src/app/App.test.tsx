@@ -227,6 +227,13 @@ describe('application shell', () => {
     expect(window.api.dashboard.getSummary).toHaveBeenCalledTimes(1);
   });
 
+  it('shows browser setup notice when browser is not installed', async () => {
+    render(<App />);
+
+    expect(await screen.findByText('Для работы нужен браузер')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Открыть настройки браузера' })).toBeInTheDocument();
+  });
+
   it('does not show removed status badges and banners', () => {
     render(<App />);
 
@@ -276,14 +283,11 @@ describe('application shell', () => {
     expect(input).toHaveValue('Fullstack, React');
   });
 
-  it('navigates to the support page', async () => {
+  it('hides support UI when donation details are not configured', () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('link', { name: 'Поддержать' }));
-
-    expect(
-      await screen.findByRole('heading', { name: 'Поддержать AI Job Hunter', level: 1 }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Поддержать' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Поддержать AI Job Hunter')).not.toBeInTheDocument();
   });
 
   it('shows an honest empty state when no vacancies were collected', async () => {

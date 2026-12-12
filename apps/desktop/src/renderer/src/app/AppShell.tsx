@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { NavIcon, type NavIconName } from '@/components/NavIcon';
 import { useTheme, type ThemeMode } from '@/app/theme';
 import { t } from '@/i18n';
 import { isPersonalEdition } from '@shared/edition';
 import logoUrl from '@/assets/logo.png';
+import { hasDonationDetails } from '@/config/donation';
 
 interface NavItem {
   to: string;
@@ -22,7 +23,9 @@ const NAV_ITEMS: NavItem[] = [
     : []),
   { to: '/profile', label: t('nav.profile'), icon: 'profile' },
   { to: '/settings', label: t('nav.settings'), icon: 'settings' },
-  { to: '/support', label: t('nav.support'), icon: 'support' },
+  ...(hasDonationDetails
+    ? [{ to: '/support', label: t('nav.support'), icon: 'support' as const }]
+    : []),
 ];
 
 const THEME_CYCLE: ThemeMode[] = ['system', 'light', 'dark'];
@@ -37,6 +40,7 @@ export function AppShell(): ReactElement {
   const { mode, setMode } = useTheme();
   const location = useLocation();
   const [debugBrowser, setDebugBrowser] = useState(false);
+  const [browserReady, setBrowserReady] = useState<boolean | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -58,6 +62,31 @@ export function AppShell(): ReactElement {
       window.removeEventListener('ajh:browser-settings-changed', onChange);
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadBrowserStatus = async (): Promise<void> => {
+      try {
+        const result = await window.api.browser.getStatus();
+        if (!active) return;
+        if (!result.ok) {
+          setBrowserReady(true);
+          return;
+        }
+        setBrowserReady(result.data.installed && result.data.phase !== 'error');
+      } catch {
+        setBrowserReady(true);
+      }
+    };
+
+    void loadBrowserStatus();
+    const timer = setInterval(() => void loadBrowserStatus(), 5000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [location.pathname]);
 
   const cycleTheme = (): void => {
     const index = THEME_CYCLE.indexOf(mode);
@@ -118,6 +147,18 @@ export function AppShell(): ReactElement {
             </span>
           ) : null}
         </header>
+
+        {browserReady === false ? (
+          <div className="onboarding-banner" role="status">
+            <div className="onboarding-banner__body">
+              <strong>{t('shell.browserMissingTitle')}</strong>
+              <p className="muted-small">{t('shell.browserMissingText')}</p>
+            </div>
+            <Link className="button button--primary" to="/settings?focus=browser">
+              {t('shell.browserMissingAction')}
+            </Link>
+          </div>
+        ) : null}
 
         <div className="workspace__content" key={location.pathname}>
           <Outlet />
