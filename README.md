@@ -191,23 +191,26 @@ scripts/        smoke и вспомогательные скрипты
 
 ## Документация
 
-| Документ                                                             | Содержание                                 |
-| -------------------------------------------------------------------- | ------------------------------------------ |
-| [`docs/TECHNICAL_SPECIFICATION.md`](docs/TECHNICAL_SPECIFICATION.md) | полное техническое задание                 |
-| [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md)         | план фаз, критерии приёмки, текущий статус |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md)                             | архитектурные решения (ADR)                |
-| [`docs/REPOSITORY_INVENTORY.md`](docs/REPOSITORY_INVENTORY.md)       | инвентаризация репозитория и окружения     |
-| [`docs/BLOCKERS.md`](docs/BLOCKERS.md)                               | блокеры и открытые вопросы                 |
-| [`docs/BACKLOG.md`](docs/BACKLOG.md)                                 | список реализованных и будущих правок      |
-| [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md)                           | руководство пользователя                   |
-| [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md)             | чек-лист релиза                            |
-| [`docs/RELEASE.md`](docs/RELEASE.md)                                 | локальный релиз Production                 |
-| [`docs/WINDOWS_BUILD_TZ.md`](docs/WINDOWS_BUILD_TZ.md)               | ТЗ на Windows-сборку                       |
-| [`docs/adapters/`](docs/adapters/)                                   | совместимость и поведение адаптеров        |
+| Документ                                                             | Содержание                                   |
+| -------------------------------------------------------------------- | -------------------------------------------- |
+| [`docs/TECHNICAL_SPECIFICATION.md`](docs/TECHNICAL_SPECIFICATION.md) | полное техническое задание                   |
+| [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md)         | план фаз, критерии приёмки, текущий статус   |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md)                             | архитектурные решения (ADR)                  |
+| [`docs/REPOSITORY_INVENTORY.md`](docs/REPOSITORY_INVENTORY.md)       | инвентаризация репозитория и окружения       |
+| [`docs/BLOCKERS.md`](docs/BLOCKERS.md)                               | блокеры и открытые вопросы                   |
+| [`docs/BACKLOG.md`](docs/BACKLOG.md)                                 | список реализованных и будущих правок        |
+| [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md)                           | руководство пользователя                     |
+| [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md)             | чек-лист релиза                              |
+| [`docs/RELEASE.md`](docs/RELEASE.md)                                 | локальный релиз Production                   |
+| [`docs/WINDOWS_BUILD_TZ.md`](docs/WINDOWS_BUILD_TZ.md)               | ТЗ на Windows-сборку                         |
+| [`docs/WINDOWS_NOTES.md`](docs/WINDOWS_NOTES.md)                     | Windows-нюансы, проверка и заметки для macOS |
+| [`docs/adapters/`](docs/adapters/)                                   | совместимость и поведение адаптеров          |
 
 ## Ограничения
 
-- Windows пока не проверялся; цель — отдельный этап перед релизом.
+- Windows проверен на Windows 10 Pro 22H2 x64: Production-сборка, NSIS-установщик и
+  кроссплатформенное восстановление данных. Нюансы и ограничения — в
+  [`docs/WINDOWS_NOTES.md`](docs/WINDOWS_NOTES.md). Windows-артефакты собираются на Windows.
 - Фонового планировщика откликов нет: только ручная и пакетная отправка по кнопке.
 - Сложные формы (анкеты, квизы, несколько текстовых полей) автоматически не заполняются.
 - CAPTCHA/MFA/anti-bot не обходятся; источник останавливается и требует вмешательства.
