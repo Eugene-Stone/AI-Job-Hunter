@@ -6,9 +6,25 @@
    - `AI-Job-Hunter-<version>-arm64.dmg` — Apple Silicon;
    - `AI-Job-Hunter-<version>-x64.dmg` — Intel.
 2. Откройте DMG и перетащите **AI Job Hunter** в `Applications`.
+
+![Окно DMG](images/install/macos/01-dmg.png)
+
 3. Первый запуск: правый клик по приложению → **Открыть** → **Открыть**.
-4. Если предупреждение осталось:
-   **Системные настройки → Конфиденциальность и безопасность → «Всё равно открыть»**.
+
+![Предупреждение Gatekeeper](images/install/macos/02-gatekeeper.png)
+
+4. Если предупреждение осталось, откройте
+   **Системные настройки → Конфиденциальность и безопасность** и нажмите
+   **«Подтвердить вход»** / **«Всё равно открыть»**.
+
+![Конфиденциальность и безопасность](images/install/macos/03-privacy-security.png)
+
+![Кнопка подтверждения](images/install/macos/04-open-anyway-button.png)
+
+Подтвердите открытие:
+
+![Подтверждение запуска](images/install/macos/05-confirm-open.png)
+
 5. Если macOS пишет, что приложение повреждено:
 
    ```bash
@@ -24,6 +40,11 @@
 1. Скачайте `AI-Job-Hunter-<version>-x64.exe`.
 2. Запустите установщик.
 3. Если появилось окно SmartScreen: **«Подробнее» → «Выполнить в любом случае»**.
+
+![SmartScreen](images/install/windows/01-smartscreen.png)
+
+![Подробнее и Выполнить в любом случае](images/install/windows/02-run-anyway.png)
+
 4. Пройдите установку и запустите **AI Job Hunter**.
 
 Установщик не подписан code-signing сертификатом, поэтому SmartScreen может

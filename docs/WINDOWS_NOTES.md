@@ -59,10 +59,17 @@ Pro 22H2 (build 19045, x64). Ниже — что важно не сломать 
 
 ### Каталог установки и метаданные (косметика)
 
-- NSIS one-click/per-user ставит приложение в
-  `%LOCALAPPDATA%\Programs\@ai-job-hunterdesktop` (имя от scoped-пакета), а не в
-  `...\Programs\AI Job Hunter`. Работе не мешает; uninstaller называется
-  `Uninstall AI Job Hunter.exe`.
+- Исправлено: установщик теперь **assisted** (`nsis.oneClick: false`) и ставит
+  приложение в `%LOCALAPPDATA%\Programs\AI Job Hunter`. Появились страницы мастера,
+  выбор каталога и кнопки «Далее/Установить». Старые скриншоты one-click установщика
+  больше не актуальны — их нужно переснять после новой сборки.
+- `afterPack` (`apps/desktop/resources/after-pack.cjs`) копирует VC++ runtime DLL
+  (`vcruntime140`, `msvcp140` и связанные) в каталоги `@libsql/win32-x64-msvc` и
+  `impit-win32-x64-msvc`. На машине сборки должен быть установлен
+  **Microsoft Visual C++ 2015–2022 Redistributable (x64)** или Visual Studio с CRT;
+  иначе hook предупредит, а на чистой Windows приложение снова упадёт с ошибкой
+  загрузки native-модуля. `pnpm check:release` на Windows проверяет наличие
+  `vcruntime140.dll` рядом с `@libsql`.
 - В свойствах EXE `CompanyName = GitHub, Inc.`, потому что в `package.json` нет `author`.
   Для релиза стоит добавить `author` и при необходимости `productName`-метаданные.
 
@@ -153,7 +160,7 @@ pnpm package:production
 pnpm check:release
 # установка (per-user, silent) и запуск
 Start-Process .\release\production\AI-Job-Hunter-0.1.0-x64.exe -ArgumentList '/S' -Wait
-Start-Process "$env:LOCALAPPDATA\Programs\@ai-job-hunterdesktop\AI Job Hunter.exe"
+Start-Process "$env:LOCALAPPDATA\Programs\AI Job Hunter\AI Job Hunter.exe"
 ```
 
 Артефакт: `release/production/AI-Job-Hunter-<version>-x64.exe`.

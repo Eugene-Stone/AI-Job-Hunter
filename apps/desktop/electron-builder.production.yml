@@ -13,6 +13,8 @@ files:
 
 asar: true
 
+afterPack: resources/after-pack.cjs
+
 mac:
   category: public.app-category.productivity
   icon: resources/icon.png
@@ -32,6 +34,12 @@ win:
   icon: resources/icon.png
   target:
     - nsis
+
+nsis:
+  # Мастер установки вместо one-click: понятные шаги и нормальный каталог
+  # %LOCALAPPDATA%\Programs\AI Job Hunter вместо имени npm-пакета.
+  oneClick: false
+  allowToChangeInstallationDirectory: true
 
 linux:
   icon: resources/icon.png
