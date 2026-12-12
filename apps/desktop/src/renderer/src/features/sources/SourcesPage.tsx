@@ -12,6 +12,29 @@ import { Switch } from '@/components/Switch';
 import { t } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
 
+const PLACEHOLDER_HOSTS = new Set([
+  'djinni.co',
+  'jobs.dou.ua',
+  'robota.ua',
+  'www.work.ua',
+  'work.ua',
+]);
+
+/** Стартовый источник — домашняя страница площадки без поисковых фильтров. */
+function isPlaceholderSource(source: SourceDto): boolean {
+  try {
+    const url = new URL(source.searchUrl);
+    return (
+      PLACEHOLDER_HOSTS.has(url.hostname.toLowerCase()) &&
+      (url.pathname === '/' || url.pathname === '') &&
+      !url.search &&
+      !url.hash
+    );
+  } catch {
+    return false;
+  }
+}
+
 const ADAPTERS: Array<{ value: AdapterKey; label: string }> = [
   { value: 'djinni', label: t('sources.adapter.djinni') },
   { value: 'dou', label: t('sources.adapter.dou') },
@@ -359,6 +382,11 @@ export function SourcesPage(): ReactElement {
         </button>
       </div>
 
+      <div className="sources-setup">
+        <strong>{t('sources.setupTitle')}</strong>
+        <p className="muted-small">{t('sources.setupText')}</p>
+      </div>
+
       {message ? (
         <div className="status-line status-line--success">
           {message === t('sources.scanStarted') ? (
@@ -458,6 +486,9 @@ export function SourcesPage(): ReactElement {
                       <span className="source-row__url" title={source.searchUrl}>
                         {source.searchUrl}
                       </span>
+                      {isPlaceholderSource(source) ? (
+                        <span className="source-row__hint">{t('sources.placeholderHint')}</span>
+                      ) : null}
                       <span className="source-row__meta">
                         <span>
                           {t('sources.lastScan')}: {formatDate(source.lastScanAt)}
@@ -514,12 +545,15 @@ export function SourcesPage(): ReactElement {
                         disabled={
                           scanStatus?.running === true ||
                           busyId === source.id ||
-                          !SUPPORTED_ADAPTERS.has(source.adapterKey)
+                          !SUPPORTED_ADAPTERS.has(source.adapterKey) ||
+                          isPlaceholderSource(source)
                         }
                         title={
-                          SUPPORTED_ADAPTERS.has(source.adapterKey)
-                            ? t('sources.scan')
-                            : t('sources.scanUnavailable')
+                          isPlaceholderSource(source)
+                            ? t('sources.scanNeedsUrl')
+                            : SUPPORTED_ADAPTERS.has(source.adapterKey)
+                              ? t('sources.scan')
+                              : t('sources.scanUnavailable')
                         }
                       >
                         {scanStatus?.running && scanStatus.currentSourceId === source.id ? (
