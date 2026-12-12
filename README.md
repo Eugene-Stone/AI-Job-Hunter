@@ -8,6 +8,8 @@
 
 **[Скачать последнюю версию](https://github.com/Eugene-Stone/AI-Job-Hunter/releases/latest)**
 
+<img src="docs/images/app/overview-light.png" width="900" alt="Обзор AI Job Hunter" />
+
 ## Зачем это нужно
 
 Вместо десятков вкладок, таблиц и повторяющихся действий:
@@ -43,7 +45,8 @@
 Готовые сборки — в [GitHub Releases](https://github.com/Eugene-Stone/AI-Job-Hunter/releases/latest).
 
 - **macOS 12+**: Intel (x64) и Apple Silicon (arm64);
-- **Windows 10/11 x64**: установщик NSIS.
+- **Windows 10/11 x64**: установщик NSIS. Windows-артефакт добавляется в релиз
+  после отдельной сборки и проверки на Windows.
 
 Пошаговая установка и обход предупреждений безопасности:
 **[docs/INSTALL.md](docs/INSTALL.md)**.

@@ -123,6 +123,8 @@ Pro 22H2 (build 19045, x64). Ниже — что важно не сломать 
   `browser-profiles`). В Git не попадают.
 - API-ключ хранится в таблице `secrets` через Windows DPAPI (`safeStorage`), в БД только
   шифротекст. В экспорт ZIP и диагностику ключ не попадает.
+- Контрольные суммы: macOS-этап создаёт `SHA256SUMS-macos.txt`, Windows-этап —
+  `SHA256SUMS-windows.txt`. Не объединяйте их.
 - Донат-реквизиты подставляются на этапе сборки из gitignored `.env.local`
   (`AJH_DONATION_URL`, `AJH_DONATION_CARD`) или переменных окружения — в Git их нет.
   Собранный EXE содержит реквизиты, если они были заданы при сборке.
