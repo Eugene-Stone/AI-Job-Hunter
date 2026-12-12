@@ -65,51 +65,23 @@ export function defaultLimitSettings(): LimitSettings {
   return limitSettingsSchema.parse({});
 }
 
-export const DEFAULT_STACK_SKILLS = [
-  'React',
-  'Next.js',
-  'TypeScript',
-  'JavaScript',
-  'HTML',
-  'CSS',
-  'Redux',
-  'Tailwind CSS',
-  'Node.js',
-];
-
-export const DEFAULT_REQUIRED_TECHNOLOGIES = ['React', 'Next.js'];
-
-/** Повторяет прежний захардкоженный список нежелательных стеков. */
-export const DEFAULT_UNDESIRABLE_TECHNOLOGIES = [
-  'Angular',
-  'Vue.js',
-  'Svelte',
-  'iOS',
-  'Laravel',
-  'Shopify',
-  'Java',
-  'Go',
-  'Python',
-  '.NET',
-  'PHP',
-];
-
+/** По умолчанию фильтр стека пуст: значения задаёт пользователь в профиле/настройках. */
 export function defaultStackFilterSettings(): StackFilterSettings {
   return {
-    enabled: true,
-    skills: [...DEFAULT_STACK_SKILLS],
-    requiredTechnologies: [...DEFAULT_REQUIRED_TECHNOLOGIES],
-    undesirableTechnologies: [...DEFAULT_UNDESIRABLE_TECHNOLOGIES],
+    enabled: false,
+    skills: [],
+    requiredTechnologies: [],
+    undesirableTechnologies: [],
   };
 }
 
 const technologyNameSchema = z.string().trim().min(1).max(60);
 
 export const stackFilterSettingsSchema = z.object({
-  enabled: z.boolean().default(true),
-  skills: z.array(technologyNameSchema).default(DEFAULT_STACK_SKILLS),
-  requiredTechnologies: z.array(technologyNameSchema).default(DEFAULT_REQUIRED_TECHNOLOGIES),
-  undesirableTechnologies: z.array(technologyNameSchema).default(DEFAULT_UNDESIRABLE_TECHNOLOGIES),
+  enabled: z.boolean().default(false),
+  skills: z.array(technologyNameSchema).default([]),
+  requiredTechnologies: z.array(technologyNameSchema).default([]),
+  undesirableTechnologies: z.array(technologyNameSchema).default([]),
 });
 
 export type StackFilterSettingsInput = z.infer<typeof stackFilterSettingsSchema>;
