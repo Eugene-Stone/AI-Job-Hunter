@@ -1,9 +1,10 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sourceCreateSchema } from '@ai-job-hunter/domain';
 import { createDatabase, type AppDatabase } from '../client';
+import { removeTestDir } from '../test-support/remove-test-dir';
 import { createSource } from './sources';
 import {
   getJob,
@@ -51,16 +52,10 @@ beforeEach(async () => {
   database = await createDatabase({ file: join(directory, 'test.db') });
 });
 
-afterEach(() => {
+afterEach(async () => {
   database.close();
-  rmSync(directory, {
-    recursive: true,
-    force: true,
-    // Windows не всегда освобождает файл SQLite сразу после close().
-    maxRetries: 20,
-    retryDelay: 250,
-  });
-});
+  await removeTestDir(directory);
+}, 120_000);
 
 async function makeSource(
   url = 'https://djinni.co/jobs/?primary_keyword=Fullstack',
@@ -68,7 +63,7 @@ async function makeSource(
   const created = await createSource(
     database.db,
     sourceCreateSchema.parse({
-      name: 'Djinni — Fullstack',
+      name: 'Djinni вЂ” Fullstack',
       searchUrl: url,
       adapterKey: 'djinni',
     }),
@@ -84,7 +79,7 @@ describe('jobs repository', () => {
     expect(first).toEqual({ created: 1, updated: 0 });
 
     const second = await saveCollectedJobs(database.db, sourceId, [
-      job({ title: 'Senior Frontend Developer (React) — updated' }),
+      job({ title: 'Senior Frontend Developer (React) вЂ” updated' }),
     ]);
     expect(second).toEqual({ created: 0, updated: 1 });
 
@@ -183,10 +178,10 @@ describe('jobs repository', () => {
       database.db,
       unavailableId!,
       'REJECTED',
-      'Нет формы отклика',
+      'РќРµС‚ С„РѕСЂРјС‹ РѕС‚РєР»РёРєР°',
       'UNAVAILABLE',
     );
-    await overrideJobStatus(database.db, rejectedId!, 'REJECTED', 'AI отклонил', 'AI');
+    await overrideJobStatus(database.db, rejectedId!, 'REJECTED', 'AI РѕС‚РєР»РѕРЅРёР»', 'AI');
 
     const unavailable = await listJobs(database.db, {
       limit: 10,
@@ -219,7 +214,7 @@ describe('jobs repository', () => {
 
     const detail = await getJob(database.db, id!);
     expect(detail?.description).toContain('React and TypeScript');
-    expect(detail?.sourceName).toBe('Djinni — Fullstack');
+    expect(detail?.sourceName).toBe('Djinni вЂ” Fullstack');
     expect(detail?.workFormat).toBe('remote');
   });
 });
@@ -299,10 +294,10 @@ describe('automatic retry of AI failures', () => {
       category: 'REVIEW',
       score: 0,
       confidence: 0,
-      reasons: ['Провайдер отклонил запрос (HTTP 400)'],
+      reasons: ['РџСЂРѕРІР°Р№РґРµСЂ РѕС‚РєР»РѕРЅРёР» Р·Р°РїСЂРѕСЃ (HTTP 400)'],
       matchedRequirements: [],
       missingRequirements: [],
-      concerns: ['Ошибка AI'],
+      concerns: ['РћС€РёР±РєР° AI'],
       hardExclusions: [],
       rawResponse: null,
     });
@@ -349,18 +344,20 @@ describe('review queue repository', () => {
     const first = await createReviewItemIfNeeded(database.db, {
       jobId: jobId!,
       reasonCode: 'AI_REVIEW',
-      reasonText: 'Требуется ручная проверка',
+      reasonText: 'РўСЂРµР±СѓРµС‚СЃСЏ СЂСѓС‡РЅР°СЏ РїСЂРѕРІРµСЂРєР°',
       detectedAnalysis: null,
     });
 
     const second = await createReviewItemIfNeeded(database.db, {
       jobId: jobId!,
       reasonCode: 'FORM_COMPLEX',
-      reasonText: 'Есть поле мотивации',
+      reasonText: 'Р•СЃС‚СЊ РїРѕР»Рµ РјРѕС‚РёРІР°С†РёРё',
       detectedAnalysis: {
         classification: 'COMPLEX',
-        fields: [{ name: 'message', type: 'textarea', label: 'Повідомлення', required: false }],
-        questions: ['Повідомлення'],
+        fields: [
+          { name: 'message', type: 'textarea', label: 'РџРѕРІС–РґРѕРјР»РµРЅРЅСЏ', required: false },
+        ],
+        questions: ['РџРѕРІС–РґРѕРјР»РµРЅРЅСЏ'],
         supportsCvUpload: false,
       },
     });
@@ -374,10 +371,10 @@ describe('review queue repository', () => {
 
     await updateReviewItem(database.db, first.id, {
       status: 'READY_FOR_USER',
-      userNotes: 'Проверить вручную',
+      userNotes: 'РџСЂРѕРІРµСЂРёС‚СЊ РІСЂСѓС‡РЅСѓСЋ',
     });
     const updated = await getReviewItem(database.db, first.id);
     expect(updated?.status).toBe('READY_FOR_USER');
-    expect(updated?.userNotes).toBe('Проверить вручную');
+    expect(updated?.userNotes).toBe('РџСЂРѕРІРµСЂРёС‚СЊ РІСЂСѓС‡РЅСѓСЋ');
   });
 });

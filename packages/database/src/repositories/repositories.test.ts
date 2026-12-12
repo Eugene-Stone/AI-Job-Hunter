@@ -1,7 +1,8 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { removeTestDir } from '../test-support/remove-test-dir';
 import {
   defaultLimitSettings,
   limitSettingsSchema,
@@ -28,14 +29,14 @@ let database: AppDatabase;
 
 const seeds: SourceSeed[] = [
   {
-    name: 'Work.ua — React',
+    name: 'Work.ua вЂ” React',
     searchUrl: 'https://www.work.ua/jobs-react/',
     adapterKey: 'workua',
     scanIntervalMinutes: 120,
     notes: '',
   },
   {
-    name: 'Djinni — Fullstack',
+    name: 'Djinni вЂ” Fullstack',
     searchUrl: 'https://djinni.co/jobs/?primary_keyword=Fullstack',
     adapterKey: 'djinni',
     scanIntervalMinutes: 90,
@@ -48,16 +49,10 @@ beforeEach(async () => {
   database = await createDatabase({ file: join(directory, 'test.db') });
 });
 
-afterEach(() => {
+afterEach(async () => {
   database.close();
-  rmSync(directory, {
-    recursive: true,
-    force: true,
-    // Windows не всегда освобождает файл SQLite сразу после close().
-    maxRetries: 20,
-    retryDelay: 250,
-  });
-});
+  await removeTestDir(directory);
+}, 120_000);
 
 describe('sources repository', () => {
   it('seeds only when the table is empty', async () => {
@@ -76,7 +71,7 @@ describe('sources repository', () => {
 
   it('creates, updates and deletes a source', async () => {
     const input = sourceCreateSchema.parse({
-      name: 'Work.ua — Frontend',
+      name: 'Work.ua вЂ” Frontend',
       searchUrl: 'https://www.work.ua/jobs-frontend/',
       adapterKey: 'workua',
     });
@@ -87,12 +82,12 @@ describe('sources repository', () => {
 
     const updated = await updateSource(database.db, {
       id: created.id,
-      name: 'Work.ua — Frontend (обновлён)',
+      name: 'Work.ua вЂ” Frontend (РѕР±РЅРѕРІР»С‘РЅ)',
       searchUrl: 'https://jobs.dou.ua/vacancies/?category=Front+End',
       enabled: false,
     });
 
-    expect(updated?.name).toBe('Work.ua — Frontend (обновлён)');
+    expect(updated?.name).toBe('Work.ua вЂ” Frontend (РѕР±РЅРѕРІР»С‘РЅ)');
     expect(updated?.domain).toBe('dou.ua');
     expect(updated?.enabled).toBe(false);
 

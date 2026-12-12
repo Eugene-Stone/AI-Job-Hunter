@@ -4,6 +4,7 @@ dist
 release
 coverage
 pnpm-lock.yaml
+_temp
 apps/desktop/src/renderer/dist
 packages/database/drizzle/meta
 docs

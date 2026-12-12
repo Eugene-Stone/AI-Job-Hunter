@@ -21,6 +21,31 @@ function timestamp(): string {
 }
 
 /**
+ * Удаляет временный каталог экспорта, не превращая успешный бэкап в ошибку.
+ *
+ * На Windows libsql освобождает файл БД не мгновенно после close(): первое
+ * удаление падает с EBUSY, хотя через несколько секунд файл уже свободен.
+ * Поэтому повторяем попытки, а неудачу только логируем.
+ */
+async function removeTemporaryDirectory(directory: string): Promise<void> {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    try {
+      await rm(directory, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if (attempt === 29) {
+        logger.warn('temporary export directory cleanup failed', {
+          directory,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+}
+
+/**
  * Экспортирует пользовательские данные в ZIP: копию БД без таблицы secrets,
  * CV и скриншоты dry-run. Профиль браузера, cookies и ключ API не включаются.
  */
@@ -108,7 +133,7 @@ export async function exportUserData(): Promise<DataExportResult> {
       }`,
     };
   } finally {
-    await rm(temporary, { recursive: true, force: true });
+    await removeTemporaryDirectory(temporary);
   }
 }
 

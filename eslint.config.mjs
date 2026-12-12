@@ -12,6 +12,7 @@ export default tseslint.config(
       '**/release/**',
       '**/coverage/**',
       '**/drizzle/**',
+      '**/_temp/**',
       '**/*.d.ts',
     ],
   },

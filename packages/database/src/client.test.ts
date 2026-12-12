@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createDatabase, type AppDatabase } from './client';
 import { jobs, sources } from './schema';
+import { removeTestDir } from './test-support/remove-test-dir';
 
 let directory = '';
 let database: AppDatabase | undefined;
@@ -13,17 +14,11 @@ beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), 'ajh-db-'));
 });
 
-afterEach(() => {
+afterEach(async () => {
   database?.close();
   database = undefined;
-  rmSync(directory, {
-    recursive: true,
-    force: true,
-    // Windows не всегда освобождает файл SQLite сразу после close().
-    maxRetries: 20,
-    retryDelay: 250,
-  });
-});
+  await removeTestDir(directory);
+}, 120_000);
 
 async function open(name = 'test.db'): Promise<AppDatabase> {
   database = await createDatabase({ file: join(directory, name) });
@@ -84,7 +79,7 @@ describe('database constraints', () => {
 
     await appDb.db.insert(sources).values({
       id: sourceId,
-      name: 'Djinni — Fullstack',
+      name: 'Djinni вЂ” Fullstack',
       domain: 'djinni.co',
       searchUrl: 'https://djinni.co/jobs/?search_type=basic-search&primary_keyword=Fullstack',
       adapterKey: 'djinni',
@@ -109,7 +104,7 @@ describe('database constraints', () => {
 
     await appDb.db.insert(sources).values({
       id: sourceId,
-      name: 'Work.ua — React',
+      name: 'Work.ua вЂ” React',
       domain: 'work.ua',
       searchUrl: 'https://www.work.ua/jobs-react/',
       adapterKey: 'workua',
@@ -132,7 +127,7 @@ describe('database constraints', () => {
 
     await appDb.db.insert(sources).values({
       id: sourceId,
-      name: 'DOU — Front End',
+      name: 'DOU вЂ” Front End',
       domain: 'jobs.dou.ua',
       searchUrl: 'https://jobs.dou.ua/vacancies/?category=Front+End',
       adapterKey: 'dou',
