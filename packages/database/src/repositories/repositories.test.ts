@@ -163,7 +163,7 @@ describe('profile repository', () => {
     const profile = await getCandidateProfile(database.db);
 
     expect(profile.fullName).toBe('');
-    expect(profile.exclusions[0]?.id).toBe('military-defense');
+    expect(profile.exclusions).toEqual([]);
   });
 
   it('persists settings and profile across a restart', async () => {

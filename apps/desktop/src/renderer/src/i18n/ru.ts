@@ -498,7 +498,6 @@ export const ru = {
   'profile.exclusions.terms': 'Термины (по одному в строке)',
   'profile.exclusions.disabledWarning':
     'Правило выключено. Это разрешит отклики на вакансии этой категории — включайте осознанно.',
-  'profile.exclusions.reset': 'Вернуть встроенный список',
   'profile.exclusions.label': 'Название исключения',
   'profile.exclusions.add': 'Добавить исключение',
   'profile.exclusions.remove': 'Удалить исключение',

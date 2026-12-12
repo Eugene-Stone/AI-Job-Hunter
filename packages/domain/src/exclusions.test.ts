@@ -1,10 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DEFAULT_EXCLUSION_RULES,
-  findExclusionMatches,
-  hasHardExclusion,
-  type ExclusionRule,
-} from './exclusions';
+import { findExclusionMatches, hasHardExclusion, type ExclusionRule } from './exclusions';
+
+const militaryRule: ExclusionRule = {
+  id: 'military-defense',
+  label: 'Военная тематика',
+  enabled: true,
+  hard: true,
+  terms: [
+    'military',
+    'defence',
+    'defense',
+    'deftech',
+    'armed forces',
+    'ammunition',
+    'військов*',
+    'збройн*',
+    'озброєнн*',
+    'безпілотник*',
+    'военн*',
+  ],
+};
 
 describe('hard exclusions', () => {
   it('blocks military and defense vacancies in English', () => {
@@ -17,7 +32,7 @@ describe('hard exclusions', () => {
     ];
 
     for (const text of texts) {
-      expect(hasHardExclusion(text), text).toBe(true);
+      expect(hasHardExclusion(text, [militaryRule]), text).toBe(true);
     }
   });
 
@@ -31,19 +46,21 @@ describe('hard exclusions', () => {
     ];
 
     for (const text of texts) {
-      expect(hasHardExclusion(text), text).toBe(true);
+      expect(hasHardExclusion(text, [militaryRule]), text).toBe(true);
     }
   });
 
   it('matches word stems without breaking ordinary words', () => {
-    expect(hasHardExclusion('військова промисловість')).toBe(true);
-    expect(hasHardExclusion('Frontend developer with a defensive security mindset')).toBe(false);
-    expect(hasHardExclusion('Software for warehouse logistics')).toBe(false);
-    expect(hasHardExclusion('Warning systems for wind farms')).toBe(false);
+    expect(hasHardExclusion('військова промисловість', [militaryRule])).toBe(true);
+    expect(
+      hasHardExclusion('Frontend developer with a defensive security mindset', [militaryRule]),
+    ).toBe(false);
+    expect(hasHardExclusion('Software for warehouse logistics', [militaryRule])).toBe(false);
+    expect(hasHardExclusion('Warning systems for wind farms', [militaryRule])).toBe(false);
   });
 
   it('reports which rule and terms matched', () => {
-    const matches = findExclusionMatches('Military communications platform');
+    const matches = findExclusionMatches('Military communications platform', [militaryRule]);
     expect(matches).toHaveLength(1);
     expect(matches[0]).toMatchObject({
       ruleId: 'military-defense',
@@ -53,7 +70,7 @@ describe('hard exclusions', () => {
   });
 
   it('ignores disabled rules', () => {
-    const rules: ExclusionRule[] = [{ ...DEFAULT_EXCLUSION_RULES[0]!, enabled: false }];
+    const rules: ExclusionRule[] = [{ ...militaryRule, enabled: false }];
     expect(findExclusionMatches('Military communications platform', rules)).toEqual([]);
   });
 

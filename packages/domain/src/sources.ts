@@ -40,6 +40,7 @@ export interface SourceSeed {
   name: string;
   searchUrl: string;
   adapterKey: AdapterKey;
+  enabled?: boolean;
   scanIntervalMinutes: number;
   notes: string;
 }

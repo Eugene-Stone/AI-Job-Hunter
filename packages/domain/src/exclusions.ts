@@ -33,61 +33,6 @@ export interface ExclusionMatch {
   matchedTerms: string[];
 }
 
-const MILITARY_TERMS = [
-  // English
-  'military',
-  'defence',
-  'defense',
-  'deftech',
-  'def tech',
-  'armed forces',
-  'warfare',
-  'combat',
-  'weapon*',
-  'ammunition',
-  'munition*',
-  'missile*',
-  'artillery',
-  'battlefield',
-  'war',
-  // Ukrainian / Russian
-  'військов*',
-  'военн*',
-  'збройн*',
-  'озброєнн*',
-  'вооружен*',
-  'армія',
-  'армії',
-  'армия',
-  'армии',
-  'боєприпас*',
-  'боеприпас*',
-  'мобілізац*',
-  'мобилизац*',
-  'бпла',
-  'батальйон*',
-  'battalion*',
-  'бригад*',
-  'зсу',
-  'всу',
-  'тероборон*',
-  'безпілотник*',
-  'беспилотник*',
-  'Мадяра',
-  'птахи Мадяра',
-  'птахимадяра',
-];
-
-export const DEFAULT_EXCLUSION_RULES: readonly ExclusionRule[] = [
-  {
-    id: 'military-defense',
-    label: 'Военная тематика и оборонная промышленность',
-    enabled: true,
-    hard: true,
-    terms: MILITARY_TERMS,
-  },
-];
-
 function normalize(text: string): string {
   return text.normalize('NFKC').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ');
 }
@@ -112,7 +57,7 @@ function termPattern(term: string): RegExp {
  */
 export function findExclusionMatches(
   text: string,
-  rules: readonly ExclusionRule[] = DEFAULT_EXCLUSION_RULES,
+  rules: readonly ExclusionRule[] = [],
 ): ExclusionMatch[] {
   const haystack = normalize(text);
   if (haystack.trim().length === 0) {
@@ -143,9 +88,6 @@ export function findExclusionMatches(
   return matches;
 }
 
-export function hasHardExclusion(
-  text: string,
-  rules: readonly ExclusionRule[] = DEFAULT_EXCLUSION_RULES,
-): boolean {
+export function hasHardExclusion(text: string, rules: readonly ExclusionRule[] = []): boolean {
   return findExclusionMatches(text, rules).some((match) => match.hard);
 }

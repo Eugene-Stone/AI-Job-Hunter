@@ -267,10 +267,10 @@ describe('application shell', () => {
 
     fireEvent.click(screen.getByRole('link', { name: 'Профиль и документы' }));
 
+    expect(await screen.findByLabelText('Полное имя')).toBeInTheDocument();
     expect(
-      await screen.findByDisplayValue(/Военная тематика и оборонная промышленность/),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Профиль и документы' })).toBeInTheDocument();
+      screen.queryByDisplayValue(/Военная тематика и оборонная промышленность/),
+    ).not.toBeInTheDocument();
   });
 
   it('allows typing commas in list fields', async () => {

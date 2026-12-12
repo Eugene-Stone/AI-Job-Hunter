@@ -69,11 +69,19 @@ describe('resume merge', () => {
     expect(result.fields).toContain('fullName');
   });
 
-  it('never removes exclusions', () => {
+  it('never removes existing exclusions', () => {
     const profile = createEmptyCandidateProfile();
+    profile.exclusions.push({
+      id: 'custom-rule',
+      label: 'Личное правило',
+      enabled: true,
+      hard: true,
+      terms: ['example-term'],
+    });
     const result = mergeResumeIntoProfile(profile, extractResumeData(resume));
 
-    expect(result.profile.exclusions[0]?.id).toBe('military-defense');
+    expect(result.profile.exclusions).toHaveLength(1);
+    expect(result.profile.exclusions[0]?.id).toBe('custom-rule');
     expect(result.profile.exclusions[0]?.enabled).toBe(true);
   });
 });

@@ -95,7 +95,7 @@ export async function seedSources(db: AppDb, seeds: readonly SourceSeed[]): Prom
       domain: baseDomainFromUrl(seed.searchUrl),
       searchUrl: seed.searchUrl,
       adapterKey: seed.adapterKey,
-      enabled: true,
+      enabled: seed.enabled ?? true,
       scanIntervalMinutes: seed.scanIntervalMinutes,
       notes: seed.notes,
       sortOrder: index + 1,

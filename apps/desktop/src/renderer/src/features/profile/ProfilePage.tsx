@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import {
-  DEFAULT_EXCLUSION_RULES,
   type CandidateProfile,
   type CoverLetter,
   type EvaluationSettings,
@@ -212,11 +211,6 @@ export function ProfilePage(): ReactElement {
       delete next[id];
       return next;
     });
-  };
-
-  const resetExclusion = (id: string, terms: readonly string[]): void => {
-    updateExclusion(id, { terms: [...terms] });
-    setExclusionDrafts((prev) => ({ ...prev, [id]: terms.join('\n') }));
   };
 
   const parseExclusionTerms = (value: string): string[] =>
@@ -565,71 +559,56 @@ export function ProfilePage(): ReactElement {
         <p className="muted-small">{t('profile.exclusions.hint')}</p>
 
         <div className="section-stack" style={{ marginTop: 12 }}>
-          {profile.exclusions.map((rule) => {
-            const builtIn = DEFAULT_EXCLUSION_RULES.find((item) => item.id === rule.id);
-            return (
-              <div key={rule.id} className="exclusion-card">
-                <div className="toolbar">
-                  <span className="inline-actions">
-                    <Switch
-                      checked={rule.enabled}
-                      onChange={(checked) => updateExclusion(rule.id, { enabled: checked })}
-                      label={rule.label}
-                    />
-                    {rule.hard ? (
-                      <span className="badge badge--warning">{t('profile.exclusions.hard')}</span>
-                    ) : null}
-                  </span>
-                  <span className="inline-actions">
-                    {builtIn ? (
-                      <button
-                        type="button"
-                        className="button button--small button--ghost"
-                        onClick={() => resetExclusion(rule.id, builtIn.terms)}
-                      >
-                        {t('profile.exclusions.reset')}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="button button--small button--ghost"
-                        onClick={() => removeExclusion(rule.id)}
-                      >
-                        {t('profile.exclusions.remove')}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="button button--small button--primary"
-                      onClick={() => void saveProfile()}
-                      disabled={busy}
-                    >
-                      {busy ? t('common.saving') : t('common.save')}
-                    </button>
-                  </span>
-                </div>
-
-                <TextField
-                  label={t('profile.exclusions.label')}
-                  value={rule.label}
-                  onChange={(value) => updateExclusion(rule.id, { label: value })}
-                />
-
-                <TextAreaField
-                  label={t('profile.exclusions.terms')}
-                  value={exclusionDrafts[rule.id] ?? rule.terms.join('\n')}
-                  onChange={(value) =>
-                    setExclusionDrafts((prev) => ({ ...prev, [rule.id]: value }))
-                  }
-                  rows={8}
-                />
-
-                {!rule.enabled ? (
-                  <div className="warning-box">{t('profile.exclusions.disabledWarning')}</div>
-                ) : null}
+          {profile.exclusions.map((rule) => (
+            <div key={rule.id} className="exclusion-card">
+              <div className="toolbar">
+                <span className="inline-actions">
+                  <Switch
+                    checked={rule.enabled}
+                    onChange={(checked) => updateExclusion(rule.id, { enabled: checked })}
+                    label={rule.label}
+                  />
+                  {rule.hard ? (
+                    <span className="badge badge--warning">{t('profile.exclusions.hard')}</span>
+                  ) : null}
+                </span>
+                <span className="inline-actions">
+                  <button
+                    type="button"
+                    className="button button--small button--ghost"
+                    onClick={() => removeExclusion(rule.id)}
+                  >
+                    {t('profile.exclusions.remove')}
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--small button--primary"
+                    onClick={() => void saveProfile()}
+                    disabled={busy}
+                  >
+                    {busy ? t('common.saving') : t('common.save')}
+                  </button>
+                </span>
               </div>
-            );
-          })}
+
+              <TextField
+                label={t('profile.exclusions.label')}
+                value={rule.label}
+                onChange={(value) => updateExclusion(rule.id, { label: value })}
+              />
+
+              <TextAreaField
+                label={t('profile.exclusions.terms')}
+                value={exclusionDrafts[rule.id] ?? rule.terms.join('\n')}
+                onChange={(value) => setExclusionDrafts((prev) => ({ ...prev, [rule.id]: value }))}
+                rows={8}
+              />
+
+              {!rule.enabled ? (
+                <div className="warning-box">{t('profile.exclusions.disabledWarning')}</div>
+              ) : null}
+            </div>
+          ))}
 
           <div className="inline-actions">
             <button type="button" className="button button--small" onClick={addExclusion}>

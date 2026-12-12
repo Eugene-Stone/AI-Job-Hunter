@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_EXCLUSION_RULES,
   candidateProfileSchema,
   createEmptyCandidateProfile,
   defaultAiSettings,
@@ -10,24 +9,26 @@ import {
 } from './index';
 
 describe('candidate profile', () => {
-  it('starts empty but with the military exclusion enabled', () => {
+  it('starts without hard exclusions', () => {
     const profile = createEmptyCandidateProfile();
 
     expect(profile.fullName).toBe('');
     expect(profile.workFormats).toEqual(['remote']);
-    expect(profile.exclusions).toHaveLength(1);
-    expect(profile.exclusions[0]?.id).toBe('military-defense');
-    expect(profile.exclusions[0]?.enabled).toBe(true);
-    expect(profile.exclusions[0]?.hard).toBe(true);
+    expect(profile.exclusions).toEqual([]);
   });
 
-  it('does not share exclusion term arrays between profiles', () => {
+  it('does not share exclusion arrays between profiles', () => {
     const first = createEmptyCandidateProfile();
     const second = createEmptyCandidateProfile();
 
-    first.exclusions[0]?.terms.push('custom-term');
-    expect(second.exclusions[0]?.terms).not.toContain('custom-term');
-    expect(DEFAULT_EXCLUSION_RULES[0]?.terms).not.toContain('custom-term');
+    first.exclusions.push({
+      id: 'custom',
+      label: 'Custom',
+      enabled: true,
+      hard: true,
+      terms: ['custom-term'],
+    });
+    expect(second.exclusions).toEqual([]);
   });
 
   it('rejects malformed URLs', () => {
@@ -86,12 +87,15 @@ describe('source validation', () => {
 });
 
 describe('exclusions from profile settings', () => {
-  it('honours a customised military rule', () => {
+  it('honours a customised exclusion rule', () => {
     const profile = createEmptyCandidateProfile();
-    profile.exclusions[0] = {
-      ...profile.exclusions[0]!,
+    profile.exclusions.push({
+      id: 'custom-rule',
+      label: 'Custom',
+      enabled: true,
+      hard: true,
       terms: ['defense', 'drones'],
-    };
+    });
 
     expect(findExclusionMatches('Defense systems', profile.exclusions)).toHaveLength(1);
     expect(findExclusionMatches('Frontend developer', profile.exclusions)).toHaveLength(0);

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_EXCLUSION_RULES, exclusionRuleSchema } from './exclusions';
+import { exclusionRuleSchema } from './exclusions';
 import { optionalHttpUrlSchema } from './validation';
 
 export const WORK_FORMATS = ['remote', 'hybrid', 'office'] as const;
@@ -13,10 +13,6 @@ export type SalaryPeriod = (typeof SALARY_PERIODS)[number];
 const shortText = (max: number) => z.string().trim().max(max);
 const stringList = (maxItems: number, maxLength: number) =>
   z.array(z.string().trim().min(1).max(maxLength)).max(maxItems);
-
-function defaultExclusionRules(): z.infer<typeof exclusionRuleSchema>[] {
-  return DEFAULT_EXCLUSION_RULES.map((rule) => ({ ...rule, terms: [...rule.terms] }));
-}
 
 /**
  * Профиль кандидата. Все значения вводит пользователь; приложение ничего не
@@ -50,7 +46,7 @@ export const candidateProfileSchema = z.object({
 
   workAuthorization: stringList(20, 120).default([]),
 
-  exclusions: z.array(exclusionRuleSchema).default(defaultExclusionRules),
+  exclusions: z.array(exclusionRuleSchema).default([]),
 
   additionalPreferences: z.string().trim().max(5000).default(''),
 });
