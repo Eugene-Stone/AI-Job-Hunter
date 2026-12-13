@@ -171,7 +171,9 @@ docs/images/install/windows/
 ```
 
 Требования: PNG, без личных данных/ключей/email/CV, диалоги целиком.
-Если нужно, обновить `docs/INSTALL.md` и `docs/RELEASE_NOTES_0.1.0.md`.
+Можно обновить `docs/INSTALL.md`, если изменился установщик. **Не меняйте
+текст GitHub Release**: владелец уже отредактировал его вручную. Добавляйте в релиз
+только файлы `.exe` и `SHA256SUMS-windows.txt`.
 
 ## 9. Публикация Windows-артефакта
 
@@ -184,7 +186,8 @@ gh release upload v0.1.0 `
 ```
 
 Не загружать Personal Edition. Не удалять macOS-ассеты и
-`SHA256SUMS-macos.txt`.
+`SHA256SUMS-macos.txt`. Не редактировать название и описание релиза — только
+загрузка Windows-файлов.
 
 ## 10. Ограничения
 
