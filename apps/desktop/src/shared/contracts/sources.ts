@@ -5,7 +5,7 @@ import {
   sourceIdSchema,
   sourceReorderSchema,
   sourceUpdateSchema,
-} from '@ai-job-hunter/domain';
+} from '@ai-vacancy-hunter/domain';
 
 export const sourceDtoSchema = z.object({
   id: z.string(),

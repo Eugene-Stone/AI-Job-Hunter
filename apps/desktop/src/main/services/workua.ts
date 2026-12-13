@@ -7,8 +7,8 @@ import {
   type JobDetails,
   type PageInfo,
   type WorkUaListItem,
-} from '@ai-job-hunter/source-adapters';
-import { sleep } from '@ai-job-hunter/source-adapters';
+} from '@ai-vacancy-hunter/source-adapters';
+import { sleep } from '@ai-vacancy-hunter/source-adapters';
 import { backgroundHeadless, getBrowserAutomation, readBrowserPage } from './browser';
 
 interface WorkUaCollectOptions {

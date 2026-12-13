@@ -14,8 +14,8 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
-import { assertJobTransition, type JobStatus, type RejectionKind } from '@ai-job-hunter/domain';
-import type { JobDetails } from '@ai-job-hunter/source-adapters';
+import { assertJobTransition, type JobStatus, type RejectionKind } from '@ai-vacancy-hunter/domain';
+import type { JobDetails } from '@ai-vacancy-hunter/source-adapters';
 import type { AppDb } from '../client';
 import { jobs, sources } from '../schema';
 

@@ -1,4 +1,4 @@
-# План реализации AI Job Hunter
+# План реализации AI Vacancy Hunter
 
 Документ живой: после каждой фазы обновляются статусы, выполненные пункты, блокеры и
 следующие задачи. Архитектурные решения — в `docs/DECISIONS.md`, инвентаризация окружения —
@@ -23,7 +23,7 @@ Windows-сборка и проверка — следующий этап.
 ## 1. Целевая структура (создаётся поэтапно)
 
 ```text
-ai-job-hunter/
+ai-vacancy-hunter/
 ├── apps/
 │   └── desktop/
 │       ├── electron/
@@ -149,7 +149,7 @@ ai-job-hunter/
 `smoke` (12 источников создаются, IPC отвечает, БД закрывается).
 
 Выявлено и исправлено по ходу:
-- `@ai-job-hunter/ai` не был включён в бандл main-процесса → падение `ERR_MODULE_NOT_FOUND`;
+- `@ai-vacancy-hunter/ai` не был включён в бандл main-процесса → падение `ERR_MODULE_NOT_FOUND`;
   исправлено в `electron.vite.config.mts`;
 - smoke-тест мог висеть на диалоге ошибки main-процесса; добавлены маркер готовности,
   жёсткий таймаут и принудительное завершение.
@@ -565,7 +565,7 @@ CV и cover letter обновляются и валидируются. — **в�
 
 ### 9.0 Архитектурная подготовка редакций (завершена)
 
-1. ✅ `shared/edition.ts`: compile-time `AJH_EDITION` (`personal`/`production`), тип
+1. ✅ `shared/edition.ts`: compile-time `AVH_EDITION` (`personal`/`production`), тип
    `AppEdition`, `isPersonalEdition`.
 2. ✅ Разделить IPC: общие обработчики в `ipc.ts`, personal — в `ipc-personal.ts`;
    `DesktopApi` разделён на `CommonDesktopApi` и `PersonalDesktopApi`.
@@ -583,7 +583,7 @@ CV и cover letter обновляются и валидируются. — **в�
 8. ✅ Удалить неиспользуемую очередь ручного разбора (`reviews` IPC/UI); анализ формы
    вынесен в `form-analysis.ts`.
 9. ✅ Добавить `edition` в `app.getInfo()` и показывать редакцию на Обзоре.
-10. ✅ Проверить сборку `AJH_EDITION=production`: константа подставляется, пункт
+10. ✅ Проверить сборку `AVH_EDITION=production`: константа подставляется, пункт
     «Отклики» скрывается, `window.api.applications` отсутствует, personal IPC не
     регистрируется, personal-компоненты не попадают в renderer-граф. Генерация и
     редактирование писем вынесены в общий API `coverLetters`. `ipc-personal` не
@@ -601,8 +601,8 @@ CV и cover letter обновляются и валидируются. — **в�
 - ✅ Иконка приложения из логотипа; команды `pnpm build:personal|production`,
   `pnpm package:personal|production`.
 - ✅ macOS DMG собраны для x64 и arm64 (Apple Silicon):
-  - `release/production/AI-Job-Hunter-0.1.0-{x64,arm64}.dmg`;
-  - `release/personal/AI-Job-Hunter-Personal-0.1.0-{x64,arm64}.dmg`.
+  - `release/production/AI-Vacancy-Hunter-0.1.0-{x64,arm64}.dmg`;
+  - `release/personal/AI-Vacancy-Hunter-Personal-0.1.0-{x64,arm64}.dmg`.
 - ✅ `minimumSystemVersion = 12.0`; arm64-пакет содержит нативные `@libsql/darwin-arm64`.
 - ⏳ Windows installer (x64) — собрать и проверить на Windows-машине владельца.
 - ✅ Экспорт данных в ZIP: БД без `secrets`, CV и скриншоты; профиль браузера
@@ -617,7 +617,7 @@ CV и cover letter обновляются и валидируются. — **в�
 
 ### 9.2 Донат-реквизиты в релизной сборке
 
-- ✅ `AJH_DONATION_URL` и `AJH_DONATION_CARD` подставляются в renderer на этапе
+- ✅ `AVH_DONATION_URL` и `AVH_DONATION_CARD` подставляются в renderer на этапе
   сборки; в Git значения не попадают. Локальные `LOCAL_DONATION_*` можно держать
   только в рабочей копии.
 - ✅ Если переменные не заданы, блок поддержки скрыт; сборка не падает.

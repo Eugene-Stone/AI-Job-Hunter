@@ -1,5 +1,5 @@
-import { getCandidateProfile, saveCandidateProfile } from '@ai-job-hunter/database';
-import type { CandidateProfile } from '@ai-job-hunter/domain';
+import { getCandidateProfile, saveCandidateProfile } from '@ai-vacancy-hunter/database';
+import type { CandidateProfile } from '@ai-vacancy-hunter/domain';
 import { getDatabase } from './database';
 
 export async function getProfile(): Promise<CandidateProfile> {

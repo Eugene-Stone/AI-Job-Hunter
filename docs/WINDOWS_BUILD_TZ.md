@@ -2,7 +2,7 @@
 
 ## 0. Контекст
 
-- Репозиторий: `https://github.com/Eugene-Stone/AI-Job-Hunter`
+- Репозиторий: `https://github.com/Eugene-Stone/AI-Vacancy-Hunter`
 - Ветка: **main** (не отдельная ветка, не старый тег).
 - Первый macOS-релиз `v0.1.0` уже опубликован: DMG x64/arm64 + `SHA256SUMS-macos.txt`.
 - Windows-артефакта в релизе сейчас нет. Его нужно собрать, проверить и добавить.
@@ -88,7 +88,7 @@ pnpm check:release
 Ожидаемые артефакты:
 
 ```text
-release/production/AI-Job-Hunter-0.1.0-x64.exe
+release/production/AI-Vacancy-Hunter-0.1.0-x64.exe
 release/production/SHA256SUMS-windows.txt
 release/production/win-unpacked/
 ```
@@ -98,7 +98,7 @@ release/production/win-unpacked/
 Каталог установки по умолчанию:
 
 ```text
-%LOCALAPPDATA%\Programs\AI Job Hunter
+%LOCALAPPDATA%\Programs\AI Vacancy Hunter
 ```
 
 ## 6. Проверить VC++ runtime
@@ -125,10 +125,10 @@ Test-Path "release\production\win-unpacked\resources\app.asar.unpacked\node_modu
 
 ## 7. Установка на чистой Windows
 
-1. Запустить `AI-Job-Hunter-0.1.0-x64.exe`.
+1. Запустить `AI-Vacancy-Hunter-0.1.0-x64.exe`.
 2. SmartScreen: **«Подробнее» → «Выполнить в любом случае»**.
 3. Пройти страницы мастера, установить в каталог по умолчанию.
-4. Запустить AI Job Hunter.
+4. Запустить AI Vacancy Hunter.
 
 Проверить:
 
@@ -181,7 +181,7 @@ docs/images/install/windows/
 
 ```powershell
 gh release upload v0.1.0 `
-  release/production/AI-Job-Hunter-0.1.0-x64.exe `
+  release/production/AI-Vacancy-Hunter-0.1.0-x64.exe `
   release/production/SHA256SUMS-windows.txt
 ```
 
@@ -214,7 +214,7 @@ gh release upload v0.1.0 `
 
 - [ ] `pnpm test`, typecheck, lint — зелёные.
 - [ ] `check:production` и `check:release` — зелёные.
-- [ ] NSIS-мастер, установка в `%LOCALAPPDATA%\Programs\AI Job Hunter`.
+- [ ] NSIS-мастер, установка в `%LOCALAPPDATA%\Programs\AI Vacancy Hunter`.
 - [ ] Приложение запускается на чистой Windows без установленного вручную VC++ Runtime.
 - [ ] Production-ограничения соблюдены.
 - [ ] `SHA256SUMS-windows.txt` создан и проверен.

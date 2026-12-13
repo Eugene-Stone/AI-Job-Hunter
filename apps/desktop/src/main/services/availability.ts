@@ -5,11 +5,11 @@ import {
   markJobNotEligible,
   setJobAvailability,
   setJobFormAnalysis,
-} from '@ai-job-hunter/database';
+} from '@ai-vacancy-hunter/database';
 import {
   analyzeApplicationForm,
   DJINNI_FORM_ANALYSIS_VERSION,
-} from '@ai-job-hunter/source-adapters';
+} from '@ai-vacancy-hunter/source-adapters';
 import type { AvailabilityStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';

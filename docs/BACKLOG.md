@@ -85,7 +85,7 @@
 зарплату по верхней границе, делает скриншот, но **не нажимает «Надіслати відгук»**.
 Результат и скриншот сохраняются в `applications` (статус `READY` при успехе, `FAILED` при ошибке).
 
-Скриншоты: `~/Library/Application Support/AI Job Hunter/files/screenshots/`, JPEG качества 70,
+Скриншоты: `~/Library/Application Support/AI Vacancy Hunter/files/screenshots/`, JPEG качества 70,
 один файл на вакансию. Автоочистка: не больше 100 файлов, 200 МБ и 30 дней; запускается
 при старте и после каждого dry-run.
 
@@ -281,7 +281,7 @@ CV, дубли и дневной лимит. После клика прилож�
 
 `DONATION_URL` и `DONATION_CARD` не коммитятся в публичный репозиторий: в чистом клоне
 и CI они пустые, поэтому блок поддержки скрыт. Перед релизом нужно передавать значения
-через build-time переменные (`AJH_DONATION_URL`, `AJH_DONATION_CARD`) и проверять в
+через build-time переменные (`AVH_DONATION_URL`, `AVH_DONATION_CARD`) и проверять в
 Production-артефакте, что ссылка открывается, номер карты отображается и копируется.
 Без переменных сборка должна проходить с пустыми значениями и скрытым блоком.
 
@@ -320,7 +320,7 @@ Production-артефакте, что ссылка открывается, но�
 
 Добавлен `pnpm check:production` (`scripts/check-production.mjs`): проверяет редакцию,
 отсутствие `ipc-personal` chunk, `window.api.applications`, пункта «Отклики» и кнопок
-отправки в карточке вакансии. Запускается после `AJH_EDITION=production pnpm build`.
+отправки в карточке вакансии. Запускается после `AVH_EDITION=production pnpm build`.
 
 ## 39. Пакетная отправка вынесена из общей страницы — `done`
 
@@ -379,7 +379,7 @@ ZIP-бэкап совместим между macOS и Windows: общая схе
 ## 47. Релизный процесс Production — `done`
 
 Добавлены `pnpm release:production`, `pnpm check:release`, `docs/RELEASE.md`.
-Донат-реквизиты подставляются через `AJH_DONATION_URL`/`AJH_DONATION_CARD`.
+Донат-реквизиты подставляются через `AVH_DONATION_URL`/`AVH_DONATION_CARD`.
 Проверка релиза сканирует app bundle и app.asar на БД, CV, cookies, профиль и `.env`.
 Первый релиз — macOS; Windows-сборка ожидается после него.
 
@@ -394,7 +394,7 @@ ZIP-бэкап совместим между macOS и Windows: общая схе
 ## 49. Донат-реквизиты через `.env.local` — `done`
 
 Реальные реквизиты убраны из `donation.ts` и рабочего дерева Git. Они читаются
-только из gitignored `.env.local` или переменных `AJH_DONATION_URL`/`AJH_DONATION_CARD`
+только из gitignored `.env.local` или переменных `AVH_DONATION_URL`/`AVH_DONATION_CARD`
 на этапе сборки. Случайный коммит реквизитов исключён; без значений блок поддержки
 скрыт.
 

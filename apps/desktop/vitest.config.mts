@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [react()],
   define: {
-    __APP_EDITION__: JSON.stringify(process.env.AJH_EDITION ?? 'personal'),
+    __APP_EDITION__: JSON.stringify(process.env.AVH_EDITION ?? 'personal'),
   },
   resolve: {
     alias: {

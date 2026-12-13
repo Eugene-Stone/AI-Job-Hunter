@@ -1,4 +1,4 @@
-import { robotaApplyUrl } from '@ai-job-hunter/source-adapters';
+import { robotaApplyUrl } from '@ai-vacancy-hunter/source-adapters';
 import { backgroundHeadless, getBrowserAutomation, readBrowserPage } from './browser';
 
 function isRobota(url: string): boolean {

@@ -3,15 +3,15 @@ import {
   type JobDetails,
   type PageInfo,
   type RobotaListItem,
-} from '@ai-job-hunter/source-adapters';
+} from '@ai-vacancy-hunter/source-adapters';
 import {
   countRobotaCards,
   parseRobotaDetail,
   parseRobotaListingPage,
   parseRobotaPaginator,
   toRobotaJobDetails,
-} from '@ai-job-hunter/source-adapters';
-import { sleep } from '@ai-job-hunter/source-adapters';
+} from '@ai-vacancy-hunter/source-adapters';
+import { sleep } from '@ai-vacancy-hunter/source-adapters';
 import { backgroundHeadless, getBrowserAutomation, readBrowserPage } from './browser';
 
 interface RobotaCollectOptions {

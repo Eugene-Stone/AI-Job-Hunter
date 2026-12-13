@@ -2,7 +2,7 @@
  * Реквизиты для доната.
  *
  * Значения приходят только на этапе сборки: из gitignored `.env.local`
- * (AJH_DONATION_URL / AJH_DONATION_CARD) или из переменных окружения.
+ * (AVH_DONATION_URL / AVH_DONATION_CARD) или из переменных окружения.
  * В репозитории и в git-истории реальных значений нет.
  */
 declare const __DONATION_URL__: string | undefined;

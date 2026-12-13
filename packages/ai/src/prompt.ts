@@ -1,4 +1,4 @@
-import type { CandidateProfile } from '@ai-job-hunter/domain';
+import type { CandidateProfile } from '@ai-vacancy-hunter/domain';
 
 export const PROMPT_VERSION = 'vacancy-eval-v2';
 

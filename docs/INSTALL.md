@@ -1,13 +1,13 @@
-# Встановлення AI Job Hunter
+# Встановлення AI Vacancy Hunter
 
-AI Job Hunter поширюється безкоштовно. Поточні збірки не мають платної цифрового підпису Apple Developer ID і нотаріального підтвердження Apple. Тому під час першого запуску macOS може показати попередження.
+AI Vacancy Hunter поширюється безкоштовно. Поточні збірки не мають платної цифрового підпису Apple Developer ID і нотаріального підтвердження Apple. Тому під час першого запуску macOS може показати попередження.
 
 ## macOS
 
 1. Завантажте DMG для своєї архітектури:
-   - `AI-Job-Hunter-<version>-arm64.dmg` — Apple Silicon;
-   - `AI-Job-Hunter-<version>-x64.dmg` — Intel.
-2. Відкрийте DMG і перетягніть **AI Job Hunter** до `Applications`.
+   - `AI-Vacancy-Hunter-<version>-arm64.dmg` — Apple Silicon;
+   - `AI-Vacancy-Hunter-<version>-x64.dmg` — Intel.
+2. Відкрийте DMG і перетягніть **AI Vacancy Hunter** до `Applications`.
 
 ![Вікно DMG](images/install/macos/01-dmg.png)
 
@@ -27,7 +27,7 @@ AI Job Hunter поширюється безкоштовно. Поточні зб
 
 ## Windows
 
-1. Завантажте `AI-Job-Hunter-<version>-x64.exe`.
+1. Завантажте `AI-Vacancy-Hunter-<version>-x64.exe`.
 2. Запустіть інсталятор.
 3. Якщо з'явилося вікно SmartScreen: **«Докладніше» → «Виконати все одно»**.
 
@@ -35,7 +35,7 @@ AI Job Hunter поширюється безкоштовно. Поточні зб
 
 ![Докладніше і Виконати все одно](images/install/windows/02-run-anyway.png)
 
-4. Пройдіть встановлення й запустіть **AI Job Hunter**.
+4. Пройдіть встановлення й запустіть **AI Vacancy Hunter**.
 
 ## Після встановлення
 

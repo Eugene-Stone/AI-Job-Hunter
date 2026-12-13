@@ -4,7 +4,7 @@ import {
   browserSettingsSchema,
   evaluationSettingsSchema,
   limitSettingsSchema,
-} from '@ai-job-hunter/domain';
+} from '@ai-vacancy-hunter/domain';
 
 export const aiSettingsViewSchema = aiSettingsSchema.extend({
   hasApiKey: z.boolean(),

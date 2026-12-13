@@ -1,3 +1,3 @@
-import { candidateProfileSchema } from '@ai-job-hunter/domain';
+import { candidateProfileSchema } from '@ai-vacancy-hunter/domain';
 
 export const profileSchema = candidateProfileSchema;

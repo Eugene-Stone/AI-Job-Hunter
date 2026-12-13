@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { ReactElement } from 'react';
-import type { BrowserSettings, LimitSettings, StackFilterSettings } from '@ai-job-hunter/domain';
+import type {
+  BrowserSettings,
+  LimitSettings,
+  StackFilterSettings,
+} from '@ai-vacancy-hunter/domain';
 import type { AiSettingsView, BrowserStatus } from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
 import { Badge } from '@/components/Badge';
@@ -228,7 +232,7 @@ export function SettingsPage(): ReactElement {
       // Смена движка меняет установленность, каталог и профиль — обновляем
       // карточку сразу, не дожидаясь перезагрузки страницы.
       setBrowserStatus(await unwrap(window.api.browser.getStatus()));
-      window.dispatchEvent(new Event('ajh:browser-settings-changed'));
+      window.dispatchEvent(new Event('avh:browser-settings-changed'));
       showToast(t('settings.browser.saved'));
     } catch (caught) {
       setGlobalError(errorMessage(caught));
@@ -310,7 +314,7 @@ export function SettingsPage(): ReactElement {
       };
       const saved = await unwrap(window.api.limits.saveSettings(payload));
       setLimits(toLimitForm(saved));
-      window.dispatchEvent(new Event('ajh:limits-changed'));
+      window.dispatchEvent(new Event('avh:limits-changed'));
       showToast(t('settings.limits.saved'));
     } catch (caught) {
       setGlobalError(errorMessage(caught));

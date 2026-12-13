@@ -3,7 +3,7 @@
  * позже сюда добавляется второй язык (en/uk) без правок UI.
  */
 export const ru = {
-  'app.name': 'AI Job Hunter',
+  'app.name': 'AI Vacancy Hunter',
   'app.edition.personal': 'Personal',
   'app.tagline': 'Помошник поискa вакансий',
 
@@ -87,7 +87,7 @@ export const ru = {
   'dashboard.adapters.hint':
     'Сколько уникальных вакансий в базе пришло от каждого источника сбора.',
   'dashboard.adapters.empty': 'В базе пока нет вакансий.',
-  'dashboard.support.title': 'Поддержать AI Job Hunter',
+  'dashboard.support.title': 'Поддержать AI Vacancy Hunter',
   'dashboard.support.text':
     'Приложение бесплатное и развивается как открытый проект. Если оно полезно — можно поддержать разработку донатом.',
   'dashboard.support.button': 'Поддержать',
@@ -645,10 +645,10 @@ export const ru = {
   'settings.evaluation.minConfidence': 'Минимальная уверенность (0–1)',
   'settings.evaluation.saved': 'Пороги сохранены',
 
-  'support.title': 'Поддержать AI Job Hunter',
+  'support.title': 'Поддержать AI Vacancy Hunter',
   'support.subtitle': 'Приложение бесплатное. Поддержка помогает его развивать.',
-  'support.heading': 'Поддержать AI Job Hunter',
-  'support.intro': 'AI Job Hunter — бесплатный проект с открытым исходным кодом.',
+  'support.heading': 'Поддержать AI Vacancy Hunter',
+  'support.intro': 'AI Vacancy Hunter — бесплатный проект с открытым исходным кодом.',
   'support.purpose':
     'Если программа оказалась полезной, вы можете добровольно поддержать её дальнейшую разработку. Средства направляются на развитие приложения, поддержку инфраструктуры и оплату API.',
   'support.boxTitle': 'Поддержать проект',

@@ -5,7 +5,7 @@ import {
   getSetting,
   setSecret,
   setSetting,
-} from '@ai-job-hunter/database';
+} from '@ai-vacancy-hunter/database';
 import { isPersonalEdition } from '@shared/edition';
 import {
   aiSettingsSchema,
@@ -20,8 +20,8 @@ import {
   type BrowserSettings,
   type EvaluationSettings,
   type LimitSettings,
-} from '@ai-job-hunter/domain';
-import { listOpenAICompatibleModels, testOpenAICompatibleConnection } from '@ai-job-hunter/ai';
+} from '@ai-vacancy-hunter/domain';
+import { listOpenAICompatibleModels, testOpenAICompatibleConnection } from '@ai-vacancy-hunter/ai';
 import type {
   AiConnectionResult,
   AiListModelsInput,

@@ -3,7 +3,7 @@ import {
   candidateProfileSchema,
   createEmptyCandidateProfile,
   type CandidateProfile,
-} from '@ai-job-hunter/domain';
+} from '@ai-vacancy-hunter/domain';
 import type { AppDb } from '../client';
 import { candidateProfile } from '../schema';
 

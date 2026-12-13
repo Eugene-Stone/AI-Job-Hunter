@@ -11,7 +11,7 @@ let directory = '';
 let database: AppDatabase | undefined;
 
 beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), 'ajh-db-'));
+  directory = mkdtempSync(join(tmpdir(), 'avh-db-'));
 });
 
 afterEach(async () => {

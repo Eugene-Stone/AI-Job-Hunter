@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { sourceCreateSchema } from '@ai-job-hunter/domain';
+import { sourceCreateSchema } from '@ai-vacancy-hunter/domain';
 import { createDatabase, type AppDatabase } from '../client';
 import { removeTestDir } from '../test-support/remove-test-dir';
 import { createSource } from './sources';
@@ -48,7 +48,7 @@ function job(overrides: Partial<CollectedJob> = {}): CollectedJob {
 }
 
 beforeEach(async () => {
-  directory = mkdtempSync(join(tmpdir(), 'ajh-jobs-'));
+  directory = mkdtempSync(join(tmpdir(), 'avh-jobs-'));
   database = await createDatabase({ file: join(directory, 'test.db') });
 });
 

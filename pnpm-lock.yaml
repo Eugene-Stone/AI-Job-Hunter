@@ -218,16 +218,16 @@ importers:
 
   apps/desktop:
     dependencies:
-      '@ai-job-hunter/ai':
+      '@ai-vacancy-hunter/ai':
         specifier: workspace:*
         version: link:../../packages/ai
-      '@ai-job-hunter/database':
+      '@ai-vacancy-hunter/database':
         specifier: workspace:*
         version: link:../../packages/database
-      '@ai-job-hunter/domain':
+      '@ai-vacancy-hunter/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@ai-job-hunter/source-adapters':
+      '@ai-vacancy-hunter/source-adapters':
         specifier: workspace:*
         version: link:../../packages/source-adapters
       '@libsql/client':
@@ -354,7 +354,7 @@ importers:
 
   packages/database:
     dependencies:
-      '@ai-job-hunter/domain':
+      '@ai-vacancy-hunter/domain':
         specifier: workspace:*
         version: link:../domain
       '@libsql/client':
@@ -395,7 +395,7 @@ importers:
 
   packages/source-adapters:
     dependencies:
-      '@ai-job-hunter/domain':
+      '@ai-vacancy-hunter/domain':
         specifier: workspace:*
         version: link:../domain
       zod:

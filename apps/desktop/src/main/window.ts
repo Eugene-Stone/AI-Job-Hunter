@@ -16,7 +16,7 @@ export function createMainWindow(): BrowserWindow {
     minWidth: 1080,
     minHeight: 720,
     show: false,
-    title: 'AI Job Hunter',
+    title: 'AI Vacancy Hunter',
     backgroundColor: '#0f1115',
     autoHideMenuBar: process.platform !== 'darwin',
     webPreferences: {

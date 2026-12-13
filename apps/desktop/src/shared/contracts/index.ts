@@ -1,5 +1,5 @@
-import type { CoverLetter, SourceCreateInput, SourceUpdateInput } from '@ai-job-hunter/domain';
-import type { CandidateProfile } from '@ai-job-hunter/domain';
+import type { CoverLetter, SourceCreateInput, SourceUpdateInput } from '@ai-vacancy-hunter/domain';
+import type { CandidateProfile } from '@ai-vacancy-hunter/domain';
 import type { IpcResult } from './common';
 import type { DetectedAnalysis } from './analysis';
 import type {

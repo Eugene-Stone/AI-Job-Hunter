@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ReactElement } from 'react';
-import { isHttpUrl, type AdapterKey } from '@ai-job-hunter/domain';
+import { isHttpUrl, type AdapterKey } from '@ai-vacancy-hunter/domain';
 import type { ScanStatus, SourceDto } from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
 import { EmptyState } from '@/components/EmptyState';

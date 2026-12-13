@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import type { StackFilterSettings } from '@ai-job-hunter/domain';
+import type { StackFilterSettings } from '@ai-vacancy-hunter/domain';
 import { Switch } from '@/components/Switch';
 import { t } from '@/i18n';
 

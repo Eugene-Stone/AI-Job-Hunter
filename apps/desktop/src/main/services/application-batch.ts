@@ -2,8 +2,8 @@ import {
   countSubmittedApplicationsSince,
   listApplications,
   listJobsForApplicationBatch,
-} from '@ai-job-hunter/database';
-import { isRoleRelevant } from '@ai-job-hunter/domain';
+} from '@ai-vacancy-hunter/database';
+import { isRoleRelevant } from '@ai-vacancy-hunter/domain';
 import type { ApplicationBatchStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';

@@ -6,7 +6,7 @@
  * - пункт «Отклики» отсутствует;
  * - карточка вакансии открывается и письмо доступно.
  *
- * Запускать после `AJH_EDITION=production pnpm build`.
+ * Запускать после `AVH_EDITION=production pnpm build`.
  */
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,7 +15,7 @@ import { _electron as electron } from 'playwright-core';
 import { electronEnv } from './electron-env.mjs';
 
 const outMain = resolve('apps/desktop/out/main');
-const userData = mkdtempSync(join(tmpdir(), 'ajh-production-check-'));
+const userData = mkdtempSync(join(tmpdir(), 'avh-production-check-'));
 
 function fail(message) {
   console.error(`[production-check] FAIL: ${message}`);
@@ -30,7 +30,7 @@ if (mainFiles.some((file) => file.startsWith('ipc-personal'))) {
 const app = await electron.launch({
   args: ['out/main/index.js'],
   cwd: resolve('apps/desktop'),
-  env: electronEnv({ AJH_USER_DATA_DIR: userData }),
+  env: electronEnv({ AVH_USER_DATA_DIR: userData }),
 });
 
 try {

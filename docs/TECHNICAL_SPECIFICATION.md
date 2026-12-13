@@ -1,7 +1,7 @@
-# AI Job Hunter --- Technical Specification
+# AI Vacancy Hunter --- Technical Specification
 
 **Document type:** Product and engineering specification\
-**Project name:** AI Job Hunter\
+**Project name:** AI Vacancy Hunter\
 **Status:** Initial implementation specification\
 **Primary development environment:** macOS\
 **Target operating systems:** Windows 10/11 and macOS\
@@ -12,7 +12,7 @@
 
 ## 1. Purpose
 
-Build **AI Job Hunter**, a cross-platform desktop application that
+Build **AI Vacancy Hunter**, a cross-platform desktop application that
 collects vacancies from user-configured job-board search URLs, evaluates
 them against a candidate profile, automatically submits a standard
 application when the application flow is simple and supported, and sends
@@ -543,7 +543,7 @@ shared domain types separate.
 Suggested structure:
 
 ``` text
-ai-job-hunter/
+ai-vacancy-hunter/
 ├── apps/
 │   └── desktop/
 │       ├── electron/
@@ -1121,7 +1121,7 @@ time and cannot be changed by the user at runtime.
 
 ### 23.2 Build-time edition constant
 
-- The build reads `AJH_EDITION` (`personal` or `production`) and injects it as a
+- The build reads `AVH_EDITION` (`personal` or `production`) and injects it as a
   compile-time constant into main, preload and renderer bundles.
 - Runtime environment variables, user settings, hidden menu items or CSS-only
   hiding are not acceptable edition mechanisms.
@@ -1248,7 +1248,7 @@ the subset defined in section 23.
 
 ## 25. Instructions to OpenCode
 
-You are the engineering agent implementing AI Job Hunter.
+You are the engineering agent implementing AI Vacancy Hunter.
 
 1.  Read this specification fully before coding.
 2.  Inspect the repository and report existing files, tooling, and

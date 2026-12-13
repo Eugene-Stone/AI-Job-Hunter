@@ -3,7 +3,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
-const STORAGE_KEY = 'ajh.theme';
+const STORAGE_KEY = 'avh.theme';
 
 interface ThemeContextValue {
   mode: ThemeMode;

@@ -9,12 +9,12 @@ import type { Plugin } from 'vite';
  * Пакеты монорепозитория собираются в бандл, а не внешним require:
  * так они не зависят от node_modules в установленном приложении.
  *
- * ВАЖНО: каждый новый workspace-пакет (@ai-job-hunter/*) нужно добавить сюда,
+ * ВАЖНО: каждый новый workspace-пакет (@ai-vacancy-hunter/*) нужно добавить сюда,
  * иначе main попытается импортировать его TypeScript-исходники через Node ESM.
  */
-const EDITION = process.env.AJH_EDITION ?? 'personal';
+const EDITION = process.env.AVH_EDITION ?? 'personal';
 if (EDITION !== 'personal' && EDITION !== 'production') {
-  throw new Error(`AJH_EDITION must be "personal" or "production", got "${EDITION}"`);
+  throw new Error(`AVH_EDITION must be "personal" or "production", got "${EDITION}"`);
 }
 
 const EDITION_DEFINE = {
@@ -23,7 +23,7 @@ const EDITION_DEFINE = {
 
 /**
  * Локальные реквизиты доната читаются из gitignored `.env.local` в корне
- * репозитория. В CI/Windows-сборке их можно передать через AJH_DONATION_URL/CARD.
+ * репозитория. В CI/Windows-сборке их можно передать через AVH_DONATION_URL/CARD.
  */
 function readLocalEnv(): Record<string, string> {
   const file = resolve(dirname(fileURLToPath(import.meta.url)), '../../.env.local');
@@ -52,19 +52,19 @@ const LOCAL_ENV = readLocalEnv();
 // Реквизиты доната подставляются только в renderer и только на этапе сборки.
 const DONATION_DEFINE = {
   __DONATION_URL__: JSON.stringify(
-    process.env.AJH_DONATION_URL ?? LOCAL_ENV['AJH_DONATION_URL'] ?? '',
+    process.env.AVH_DONATION_URL ?? LOCAL_ENV['AVH_DONATION_URL'] ?? '',
   ),
   __DONATION_CARD__: JSON.stringify(
-    process.env.AJH_DONATION_CARD ?? LOCAL_ENV['AJH_DONATION_CARD'] ?? '',
+    process.env.AVH_DONATION_CARD ?? LOCAL_ENV['AVH_DONATION_CARD'] ?? '',
   ),
 };
 
 const WORKSPACE_PACKAGES = [
-  '@ai-job-hunter/ai',
-  '@ai-job-hunter/browser',
-  '@ai-job-hunter/database',
-  '@ai-job-hunter/domain',
-  '@ai-job-hunter/source-adapters',
+  '@ai-vacancy-hunter/ai',
+  '@ai-vacancy-hunter/browser',
+  '@ai-vacancy-hunter/database',
+  '@ai-vacancy-hunter/domain',
+  '@ai-vacancy-hunter/source-adapters',
 ];
 
 /**
@@ -100,7 +100,7 @@ const DEVELOPMENT_CSP = [
 
 function contentSecurityPolicy(): Plugin {
   return {
-    name: 'ai-job-hunter-csp',
+    name: 'ai-vacancy-hunter-csp',
     transformIndexHtml: {
       order: 'pre',
       handler(html, context) {

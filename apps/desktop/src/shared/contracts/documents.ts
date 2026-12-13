@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { coverLetterSchema, cvMetadataSchema } from '@ai-job-hunter/domain';
+import { coverLetterSchema, cvMetadataSchema } from '@ai-vacancy-hunter/domain';
 
 export const cvStatusSchema = z.object({
   metadata: cvMetadataSchema.nullable(),

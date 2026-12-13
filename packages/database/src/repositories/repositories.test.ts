@@ -8,7 +8,7 @@ import {
   limitSettingsSchema,
   sourceCreateSchema,
   type SourceSeed,
-} from '@ai-job-hunter/domain';
+} from '@ai-vacancy-hunter/domain';
 import { createDatabase, type AppDatabase } from '../client';
 import { appSettings } from '../schema';
 import {
@@ -45,7 +45,7 @@ const seeds: SourceSeed[] = [
 ];
 
 beforeEach(async () => {
-  directory = mkdtempSync(join(tmpdir(), 'ajh-repo-'));
+  directory = mkdtempSync(join(tmpdir(), 'avh-repo-'));
   database = await createDatabase({ file: join(directory, 'test.db') });
 });
 

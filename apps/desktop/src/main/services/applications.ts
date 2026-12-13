@@ -7,7 +7,7 @@ import {
   isRoleRelevant,
   type FormClassification,
   type JobStatus,
-} from '@ai-job-hunter/domain';
+} from '@ai-vacancy-hunter/domain';
 import {
   countSubmittedApplicationsSince,
   getApplicationByJob,
@@ -20,14 +20,14 @@ import {
   saveApplication,
   setJobAppliedAt,
   setJobStatus,
-} from '@ai-job-hunter/database';
+} from '@ai-vacancy-hunter/database';
 import {
   analyzeApplicationForm,
   detectAccessBlock,
   DJINNI_FORM_ANALYSIS_VERSION,
   robotaApplyUrl,
   type AccessBlock,
-} from '@ai-job-hunter/source-adapters';
+} from '@ai-vacancy-hunter/source-adapters';
 import type {
   ApplicationDryRunResult,
   ApplicationReadiness,

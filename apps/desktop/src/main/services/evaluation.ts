@@ -6,7 +6,7 @@ import {
   type CandidateProfile,
   type ExclusionMatch,
   type RejectionKind,
-} from '@ai-job-hunter/domain';
+} from '@ai-vacancy-hunter/domain';
 import {
   AIError,
   OpenAICompatibleProvider,
@@ -16,7 +16,7 @@ import {
   toEvaluationProfile,
   type TokenUsage,
   type VacancyDecision,
-} from '@ai-job-hunter/ai';
+} from '@ai-vacancy-hunter/ai';
 import {
   createReviewItemIfNeeded,
   getJob,
@@ -32,7 +32,7 @@ import {
   setJobRejectionReason,
   setJobStatus,
   type JobEvaluationRecord,
-} from '@ai-job-hunter/database';
+} from '@ai-vacancy-hunter/database';
 import type { Evaluation, EvaluationRunStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';

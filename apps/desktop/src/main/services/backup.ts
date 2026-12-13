@@ -50,9 +50,9 @@ async function removeTemporaryDirectory(directory: string): Promise<void> {
  * CV и скриншоты dry-run. Профиль браузера, cookies и ключ API не включаются.
  */
 export async function exportUserData(): Promise<DataExportResult> {
-  const defaultName = `ai-job-hunter-${APP_EDITION}-backup-${timestamp()}.zip`;
+  const defaultName = `ai-vacancy-hunter-${APP_EDITION}-backup-${timestamp()}.zip`;
   const selection = await dialog.showSaveDialog({
-    title: 'Экспорт данных AI Job Hunter',
+    title: 'Экспорт данных AI Vacancy Hunter',
     defaultPath: defaultName,
     filters: [{ name: 'ZIP', extensions: ['zip'] }],
   });
@@ -62,7 +62,7 @@ export async function exportUserData(): Promise<DataExportResult> {
   }
 
   const userData = app.getPath('userData');
-  const temporary = await mkdtemp(join(tmpdir(), 'ajh-backup-'));
+  const temporary = await mkdtemp(join(tmpdir(), 'avh-backup-'));
   const databaseCopy = join(temporary, 'app.db');
 
   try {
@@ -85,7 +85,7 @@ export async function exportUserData(): Promise<DataExportResult> {
       Buffer.from(
         JSON.stringify(
           {
-            app: 'AI Job Hunter',
+            app: 'AI Vacancy Hunter',
             edition: APP_EDITION,
             version: app.getVersion(),
             exportedAt: new Date().toISOString(),
@@ -99,7 +99,7 @@ export async function exportUserData(): Promise<DataExportResult> {
     zip.addFile(
       'README.txt',
       Buffer.from(
-        'Резервная копия AI Job Hunter.\n' +
+        'Резервная копия AI Vacancy Hunter.\n' +
           'В архиве: data/app.db (без API-ключа), files/cv, files/screenshots.\n' +
           'Профиль браузера и cookies не включены.\n',
         'utf8',
@@ -171,7 +171,7 @@ async function validateRestoreDatabase(file: string): Promise<boolean> {
 /** Подготавливает восстановление и перезапускает приложение. */
 export async function prepareRestoreFromZip(): Promise<RestoreResult> {
   const selection = await dialog.showOpenDialog({
-    title: 'Восстановление данных AI Job Hunter',
+    title: 'Восстановление данных AI Vacancy Hunter',
     properties: ['openFile'],
     filters: [{ name: 'ZIP', extensions: ['zip'] }],
   });

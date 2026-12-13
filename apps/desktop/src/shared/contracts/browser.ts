@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { httpUrlSchema } from '@ai-job-hunter/domain';
+import { httpUrlSchema } from '@ai-vacancy-hunter/domain';
 
 export const browserPhaseSchema = z.enum([
   'not-installed',

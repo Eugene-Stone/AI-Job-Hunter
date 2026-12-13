@@ -5,7 +5,7 @@ import type { FetchPage } from '../shared/types';
 const enabled = process.env['DJINNI_E2E'] === '1';
 const sourceUrl =
   'https://djinni.co/jobs/?search_type=basic-search&primary_keyword=Fullstack&page=1';
-const userAgent = 'AI Job Hunter/0.1 (local desktop app)';
+const userAgent = 'AI Vacancy Hunter/0.1 (local desktop app)';
 
 const fetchPage: FetchPage = async (url) => {
   const response = await fetch(url, {
@@ -20,7 +20,7 @@ const fetchPage: FetchPage = async (url) => {
 /**
  * Проверка парсера на живом Djinni. В обычном прогоне пропускается, чтобы тесты
  * не зависели от сети и не создавали нагрузку. Запуск: DJINNI_E2E=1 pnpm
- * --filter @ai-job-hunter/source-adapters test
+ * --filter @ai-vacancy-hunter/source-adapters test
  */
 describe.skipIf(!enabled)('Djinni live integration', () => {
   it('collects the first listing page without dropping postings', async () => {

@@ -57,10 +57,10 @@ export function AppShell(): ReactElement {
 
     void load();
     const onChange = (): void => void load();
-    window.addEventListener('ajh:browser-settings-changed', onChange);
+    window.addEventListener('avh:browser-settings-changed', onChange);
     return () => {
       active = false;
-      window.removeEventListener('ajh:browser-settings-changed', onChange);
+      window.removeEventListener('avh:browser-settings-changed', onChange);
     };
   }, []);
 

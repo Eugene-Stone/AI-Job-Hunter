@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import { app, dialog } from 'electron';
-import { deleteSetting, getSetting, setSetting } from '@ai-job-hunter/database';
+import { deleteSetting, getSetting, setSetting } from '@ai-vacancy-hunter/database';
 import {
   MAX_CV_BYTES,
   PDF_SIGNATURE,
@@ -11,7 +11,7 @@ import {
   cvMetadataSchema,
   type CoverLetter,
   type CvMetadata,
-} from '@ai-job-hunter/domain';
+} from '@ai-vacancy-hunter/domain';
 import type { CvActionResult, CvStatus } from '@shared/contracts';
 import { logger } from '../logger';
 import { importProfileFromPdfBuffer } from './cv-import';

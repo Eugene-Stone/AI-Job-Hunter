@@ -1,8 +1,8 @@
-import { assertReviewTransition } from '@ai-job-hunter/domain';
+import { assertReviewTransition } from '@ai-vacancy-hunter/domain';
 import {
   analyzeApplicationForm,
   DJINNI_FORM_ANALYSIS_VERSION,
-} from '@ai-job-hunter/source-adapters';
+} from '@ai-vacancy-hunter/source-adapters';
 import {
   createReviewItemIfNeeded,
   getJob,
@@ -13,7 +13,7 @@ import {
   setJobFormAnalysis,
   setJobStatus,
   updateReviewItem,
-} from '@ai-job-hunter/database';
+} from '@ai-vacancy-hunter/database';
 import type { DetectedAnalysis } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { getDatabase } from './database';

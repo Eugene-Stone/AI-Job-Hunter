@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptyCandidateProfile } from '@ai-job-hunter/domain';
+import { createEmptyCandidateProfile } from '@ai-vacancy-hunter/domain';
 import type {
   BrowserAutomation,
   BrowserFilePayload,
   BrowserSelectOption,
-} from '@ai-job-hunter/browser';
+} from '@ai-vacancy-hunter/browser';
 import {
   fillApplicationFormWithAutomation,
   fillDouApplicationFormWithAutomation,

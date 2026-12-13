@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { getSetting, setSetting, getJob } from '@ai-job-hunter/database';
-import type { CoverLetter } from '@ai-job-hunter/domain';
+import { getSetting, setSetting, getJob } from '@ai-vacancy-hunter/database';
+import type { CoverLetter } from '@ai-vacancy-hunter/domain';
 import {
   AIError,
   MAX_COVER_LETTER_CHARACTERS,
@@ -14,7 +14,7 @@ import {
   isOpenRouterFreeModel,
   isPlausibleCoverLetter,
   matchesVacancyLanguage,
-} from '@ai-job-hunter/ai';
+} from '@ai-vacancy-hunter/ai';
 import type { GeneratedCoverLetter } from '@shared/contracts';
 import { z } from 'zod';
 import { HandlerError } from '../errors';

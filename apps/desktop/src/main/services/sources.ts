@@ -7,8 +7,8 @@ import {
   seedSources,
   updateSource,
   type SourceRecord,
-} from '@ai-job-hunter/database';
-import type { SourceCreateInput, SourceUpdateInput } from '@ai-job-hunter/domain';
+} from '@ai-vacancy-hunter/database';
+import type { SourceCreateInput, SourceUpdateInput } from '@ai-vacancy-hunter/domain';
 import type { SourceDto, SourceTestResult } from '@shared/contracts';
 import { logger } from '../logger';
 import { getDatabase } from './database';

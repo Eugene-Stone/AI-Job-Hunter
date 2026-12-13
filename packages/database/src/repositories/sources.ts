@@ -5,7 +5,7 @@ import {
   type SourceCreateInput,
   type SourceSeed,
   type SourceUpdateInput,
-} from '@ai-job-hunter/domain';
+} from '@ai-vacancy-hunter/domain';
 import type { AppDb } from '../client';
 import { sources } from '../schema';
 

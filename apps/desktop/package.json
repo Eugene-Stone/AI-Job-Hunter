@@ -1,8 +1,8 @@
 {
-  "name": "@ai-job-hunter/desktop",
+  "name": "@ai-vacancy-hunter/desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "AI Job Hunter desktop application (Electron main, preload, React renderer)",
+  "description": "AI Vacancy Hunter desktop application (Electron main, preload, React renderer)",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "node ../../scripts/electron-vite.mjs dev",
@@ -18,10 +18,10 @@
     "package:production": "pnpm build:production && electron-builder --config electron-builder.production.yml"
   },
   "dependencies": {
-    "@ai-job-hunter/ai": "workspace:*",
-    "@ai-job-hunter/database": "workspace:*",
-    "@ai-job-hunter/domain": "workspace:*",
-    "@ai-job-hunter/source-adapters": "workspace:*",
+    "@ai-vacancy-hunter/ai": "workspace:*",
+    "@ai-vacancy-hunter/database": "workspace:*",
+    "@ai-vacancy-hunter/domain": "workspace:*",
+    "@ai-vacancy-hunter/source-adapters": "workspace:*",
     "@libsql/client": "0.18.0",
     "adm-zip": "^0.6.1",
     "camoufox": "0.5.9",

@@ -6,8 +6,8 @@ import {
   ChromiumProvider,
   type BrowserAutomation,
   type BrowserProvider,
-} from '@ai-job-hunter/browser';
-import type { BrowserEngine } from '@ai-job-hunter/domain';
+} from '@ai-vacancy-hunter/browser';
+import type { BrowserEngine } from '@ai-vacancy-hunter/domain';
 import type { BrowserStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { getBrowserSettings } from './settings';

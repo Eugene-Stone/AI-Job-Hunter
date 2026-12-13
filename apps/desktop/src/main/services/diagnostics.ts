@@ -34,8 +34,8 @@ async function groupCounts(query: string): Promise<Record<string, number>> {
 export async function exportDiagnostics(): Promise<DataExportResult> {
   const date = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const selection = await dialog.showSaveDialog({
-    title: 'Диагностика AI Job Hunter',
-    defaultPath: `ai-job-hunter-diagnostics-${date}.json`,
+    title: 'Диагностика AI Vacancy Hunter',
+    defaultPath: `ai-vacancy-hunter-diagnostics-${date}.json`,
     filters: [{ name: 'JSON', extensions: ['json'] }],
   });
 

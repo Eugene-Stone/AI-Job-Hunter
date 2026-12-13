@@ -1,7 +1,8 @@
 import { app, BrowserWindow, dialog, session } from 'electron';
 import { APP_EDITION } from '@shared/edition';
-import { backfillAppliedAt } from '@ai-job-hunter/database';
+import { backfillAppliedAt } from '@ai-vacancy-hunter/database';
 import { registerIpcHandlers } from './ipc';
+import { migrateLegacyUserData } from './legacy-user-data';
 import { logger } from './logger';
 import { applyPendingRestore } from './services/backup';
 import { closeBrowser, closeBrowserOnQuit, openBrowser } from './services/browser';
@@ -28,16 +29,28 @@ process.stdout.on('error', () => undefined);
 process.stderr.on('error', () => undefined);
 
 // В установленной Personal-редакции имя отличается, чтобы данные и single-instance
-// lock не пересекались с Production. Dev сохраняет прежний каталог данных.
+// lock не пересекались с Production. Dev использует то же имя, что и Production.
 const APP_NAME =
-  APP_EDITION === 'personal' && app.isPackaged ? 'AI Job Hunter Personal' : 'AI Job Hunter';
+  APP_EDITION === 'personal' && app.isPackaged ? 'AI Vacancy Hunter Personal' : 'AI Vacancy Hunter';
 app.setName(APP_NAME);
 
 // Изолированный каталог данных для smoke-тестов и параллельных проверок.
 // В обычной работе переменная не задаётся, используется стандартный userData.
-const userDataOverride = process.env['AJH_USER_DATA_DIR'];
+const userDataOverride = process.env['AVH_USER_DATA_DIR'];
 if (userDataOverride) {
   app.setPath('userData', userDataOverride);
+} else {
+  // После переименования приложения Electron создаёт новый каталог данных.
+  // Один раз переносим туда данные прежнего имени, чтобы не потерять базу,
+  // профиль, CV и профиль браузера.
+  const legacyNames =
+    APP_EDITION === 'personal' && app.isPackaged ? ['AI Job Hunter Personal'] : ['AI Job Hunter'];
+  const migration = migrateLegacyUserData(app.getPath('userData'), legacyNames);
+  if (migration.migrated) {
+    logger.info('legacy user data migrated', { source: migration.source });
+  } else if (migration.reason === 'failed') {
+    logger.warn('legacy user data migration failed', { error: migration.error });
+  }
 }
 
 /**
@@ -91,7 +104,7 @@ if (!hasInstanceLock) {
     .whenReady()
     .then(async () => {
       if (process.platform === 'win32') {
-        app.setAppUserModelId('com.ai-job-hunter.desktop');
+        app.setAppUserModelId('com.ai-vacancy-hunter.desktop');
       }
 
       // Приложению не нужны разрешения браузера (камера, микрофон, геолокация и т.п.).
@@ -114,7 +127,7 @@ if (!hasInstanceLock) {
         await backfillAppliedAt(getDatabase().db);
         await pruneScreenshots().catch(() => undefined);
 
-        const importPath = process.env['AJH_IMPORT_CV_PATH'];
+        const importPath = process.env['AVH_IMPORT_CV_PATH'];
         if (importPath) {
           const result = await importProfileFromPdfFile(importPath);
           logger.info('profile imported from cv file', { fields: result.fields });
@@ -127,7 +140,7 @@ if (!hasInstanceLock) {
         setDatabaseError(message);
         logger.error('database initialization failed', { error: message });
         dialog.showErrorBox(
-          'AI Job Hunter',
+          'AI Vacancy Hunter',
           `Не удалось открыть локальную базу данных.\n\n${message}`,
         );
         app.quit();
@@ -139,7 +152,7 @@ if (!hasInstanceLock) {
       openMainWindow();
 
       // Проверка запуска без ручного закрытия окна: используется в CI и при разработке.
-      if (process.env['AJH_SMOKE_TEST'] === '1' && mainWindow) {
+      if (process.env['AVH_SMOKE_TEST'] === '1' && mainWindow) {
         const window = mainWindow;
 
         const rendererTimeout = setTimeout(() => {
@@ -161,7 +174,7 @@ if (!hasInstanceLock) {
 
               logger.info('smoke test: dashboard received IPC data', { length: text.length });
 
-              if (process.env['AJH_BROWSER_SMOKE'] === '1') {
+              if (process.env['AVH_BROWSER_SMOKE'] === '1') {
                 // Первый запуск Camoufox может быть долгим: отдельный таймаут.
                 const browserTimeout = setTimeout(() => {
                   logger.error('browser smoke: timed out');
@@ -191,7 +204,7 @@ if (!hasInstanceLock) {
                 }
               }
 
-              if (process.env['AJH_AVAILABILITY_SMOKE'] === '1') {
+              if (process.env['AVH_AVAILABILITY_SMOKE'] === '1') {
                 try {
                   await startAvailabilityCheck(1);
                   const deadline = Date.now() + 120_000;
@@ -221,7 +234,7 @@ if (!hasInstanceLock) {
                 }
               }
 
-              if (process.env['AJH_SCAN_SMOKE'] === '1') {
+              if (process.env['AVH_SCAN_SMOKE'] === '1') {
                 try {
                   const started = await startScanAll();
                   logger.info('scan smoke: started', {

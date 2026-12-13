@@ -1,4 +1,4 @@
-import { createEmptyCandidateProfile } from '@ai-job-hunter/domain';
+import { createEmptyCandidateProfile } from '@ai-vacancy-hunter/domain';
 import { describe, expect, it, vi } from 'vitest';
 import { AIError, OpenAICompatibleProvider, isOpenRouterFreeModel } from './provider';
 import { listOpenAICompatibleModels } from './openai-compatible';

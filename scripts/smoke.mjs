@@ -17,15 +17,15 @@ const READY_MARKER = 'smoke test: dashboard received IPC data';
 const TIMEOUT_MS = 60_000;
 
 const entry = resolve('apps/desktop/out/main/index.js');
-const userDataDirectory = mkdtempSync(join(tmpdir(), 'ajh-smoke-'));
+const userDataDirectory = mkdtempSync(join(tmpdir(), 'avh-smoke-'));
 
 console.log(`[smoke] user data: ${userDataDirectory}`);
 
 const child = spawn(electronPath, [entry], {
   stdio: ['ignore', 'pipe', 'pipe'],
   env: electronEnv({
-    AJH_SMOKE_TEST: '1',
-    AJH_USER_DATA_DIR: userDataDirectory,
+    AVH_SMOKE_TEST: '1',
+    AVH_USER_DATA_DIR: userDataDirectory,
   }),
 });
 

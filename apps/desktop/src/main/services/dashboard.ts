@@ -1,4 +1,4 @@
-import { applications, jobs, reviewItems, sources } from '@ai-job-hunter/database';
+import { applications, jobs, reviewItems, sources } from '@ai-vacancy-hunter/database';
 import { count, eq, inArray } from 'drizzle-orm';
 import type { DashboardSummary } from '@shared/contracts';
 import { getDatabase } from './database';

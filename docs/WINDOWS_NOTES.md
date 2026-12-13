@@ -60,7 +60,7 @@ Pro 22H2 (build 19045, x64). Ниже — что важно не сломать 
 ### Каталог установки и метаданные (косметика)
 
 - Исправлено: установщик теперь **assisted** (`nsis.oneClick: false`) и ставит
-  приложение в `%LOCALAPPDATA%\Programs\AI Job Hunter`. Появились страницы мастера,
+  приложение в `%LOCALAPPDATA%\Programs\AI Vacancy Hunter`. Появились страницы мастера,
   выбор каталога и кнопки «Далее/Установить». Старые скриншоты one-click установщика
   больше не актуальны — их нужно переснять после новой сборки.
 - `afterPack` (`apps/desktop/resources/after-pack.cjs`) копирует VC++ runtime DLL
@@ -89,7 +89,7 @@ Pro 22H2 (build 19045, x64). Ниже — что важно не сломать 
   сайтов может показывать `HTTP 403` — это ожидаемо и не влияет на скан.
 - Чтобы источники работали: **Настройки → Браузер → «Подготовить браузер»**, затем
   **«Открыть для входа»** и войти в Work.ua/Robota.ua руками. Профиль:
-  `%APPDATA%\AI Job Hunter\browser-profiles\default`; cookies сохраняются между запусками.
+  `%APPDATA%\AI Vacancy Hunter\browser-profiles\default`; cookies сохраняются между запусками.
 - Установка Camoufox скачивает ~2.2 ГБ распакованных файлов в
   `%LOCALAPPDATA%\camoufox\camoufox\Cache`. На время установки main-процесс занят: UI и
   CDP/Playwright могут не отвечать несколько минут — это не зависание, дождитесь статуса
@@ -98,7 +98,7 @@ Pro 22H2 (build 19045, x64). Ниже — что важно не сломать 
 
 ## 4. Dev, Personal и Production
 
-- `pnpm dev` запускает **Personal Edition** (по умолчанию `AJH_EDITION=personal`): есть
+- `pnpm dev` запускает **Personal Edition** (по умолчанию `AVH_EDITION=personal`): есть
   «Отклики», «Пробный отклик», «Отправить отклик», personal-лимиты.
 - Production проверяется только собранной редакцией:
 
@@ -119,14 +119,14 @@ Pro 22H2 (build 19045, x64). Ниже — что важно не сломать 
 
 ## 5. Данные, ключи и донат
 
-- Данные: `%APPDATA%\AI Job Hunter` (`data/app.db`, `files/cv`, `files/screenshots`,
+- Данные: `%APPDATA%\AI Vacancy Hunter` (`data/app.db`, `files/cv`, `files/screenshots`,
   `browser-profiles`). В Git не попадают.
 - API-ключ хранится в таблице `secrets` через Windows DPAPI (`safeStorage`), в БД только
   шифротекст. В экспорт ZIP и диагностику ключ не попадает.
 - Контрольные суммы: macOS-этап создаёт `SHA256SUMS-macos.txt`, Windows-этап —
   `SHA256SUMS-windows.txt`. Не объединяйте их.
 - Донат-реквизиты подставляются на этапе сборки из gitignored `.env.local`
-  (`AJH_DONATION_URL`, `AJH_DONATION_CARD`) или переменных окружения — в Git их нет.
+  (`AVH_DONATION_URL`, `AVH_DONATION_CARD`) или переменных окружения — в Git их нет.
   Собранный EXE содержит реквизиты, если они были заданы при сборке.
 
 ## 6. Автоматизация проверки (Playwright + Electron)
@@ -161,11 +161,11 @@ pnpm check:production
 pnpm package:production
 pnpm check:release
 # установка (per-user, silent) и запуск
-Start-Process .\release\production\AI-Job-Hunter-0.1.0-x64.exe -ArgumentList '/S' -Wait
-Start-Process "$env:LOCALAPPDATA\Programs\AI Job Hunter\AI Job Hunter.exe"
+Start-Process .\release\production\AI-Vacancy-Hunter-0.1.0-x64.exe -ArgumentList '/S' -Wait
+Start-Process "$env:LOCALAPPDATA\Programs\AI Vacancy Hunter\AI Vacancy Hunter.exe"
 ```
 
-Артефакт: `release/production/AI-Job-Hunter-<version>-x64.exe`.
+Артефакт: `release/production/AI-Vacancy-Hunter-<version>-x64.exe`.
 
 ## 8. Известные ограничения проверки
 

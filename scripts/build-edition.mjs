@@ -12,7 +12,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const electronVite = resolve(repoRoot, 'node_modules/electron-vite/bin/electron-vite.js');
 const result = spawnSync(process.execPath, [electronVite, 'build'], {
   cwd: resolve(repoRoot, 'apps/desktop'),
-  env: { ...process.env, AJH_EDITION: edition },
+  env: { ...process.env, AVH_EDITION: edition },
   stdio: 'inherit',
 });
 

@@ -9,7 +9,7 @@ import {
   type WorkFormat,
   type EmploymentType,
   type SalaryPeriod,
-} from '@ai-job-hunter/domain';
+} from '@ai-vacancy-hunter/domain';
 import type { CvStatus } from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
 import {

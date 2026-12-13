@@ -1,4 +1,4 @@
-import type { SourceSeed } from '@ai-job-hunter/domain';
+import type { SourceSeed } from '@ai-vacancy-hunter/domain';
 
 /**
  * Стартовые источники: по одному на каждый адаптер. Это только домашние адреса

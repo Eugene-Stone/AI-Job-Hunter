@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron';
 import { z, type ZodType } from 'zod';
-import { BrowserError } from '@ai-job-hunter/browser';
+import { BrowserError } from '@ai-vacancy-hunter/browser';
 import type { IpcErrorCode, IpcResult } from '@shared/contracts';
 import { HandlerError } from './errors';
 import { logger } from './logger';

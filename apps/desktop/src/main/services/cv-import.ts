@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises';
-import { getCandidateProfile, saveCandidateProfile } from '@ai-job-hunter/database';
+import { getCandidateProfile, saveCandidateProfile } from '@ai-vacancy-hunter/database';
 import {
   extractResumeData,
   mergeResumeIntoProfile,
   type CandidateProfile,
-} from '@ai-job-hunter/domain';
+} from '@ai-vacancy-hunter/domain';
 import { logger } from '../logger';
 import { getDatabase } from './database';
 

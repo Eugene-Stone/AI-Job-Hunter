@@ -87,7 +87,7 @@ let manager: BrowserManager;
 let provider: FakeProvider;
 
 beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), 'ajh-browser-'));
+  directory = mkdtempSync(join(tmpdir(), 'avh-browser-'));
   provider = new FakeProvider();
   manager = new BrowserManager(provider, join(directory, 'profile'));
 });

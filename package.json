@@ -1,8 +1,8 @@
 {
-  "name": "ai-job-hunter",
+  "name": "ai-vacancy-hunter",
   "version": "0.1.0",
   "private": true,
-  "description": "AI Job Hunter — local desktop app that collects vacancies, evaluates them against a candidate profile, and routes uncertain applications to manual review.",
+  "description": "AI Vacancy Hunter — local desktop app that collects vacancies, evaluates them against a candidate profile, and routes uncertain applications to manual review.",
   "license": "UNLICENSED",
   "packageManager": "pnpm@12.23.0",
   "engines": {
@@ -10,10 +10,10 @@
     "pnpm": ">=12"
   },
   "scripts": {
-    "dev": "pnpm --filter @ai-job-hunter/desktop dev",
-    "start": "pnpm --filter @ai-job-hunter/desktop start",
-    "build": "pnpm --filter @ai-job-hunter/desktop build",
-    "package": "pnpm --filter @ai-job-hunter/desktop package",
+    "dev": "pnpm --filter @ai-vacancy-hunter/desktop dev",
+    "start": "pnpm --filter @ai-vacancy-hunter/desktop start",
+    "build": "pnpm --filter @ai-vacancy-hunter/desktop build",
+    "package": "pnpm --filter @ai-vacancy-hunter/desktop package",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "smoke": "pnpm build && node scripts/smoke.mjs",
@@ -21,12 +21,12 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:generate": "pnpm --filter @ai-job-hunter/database db:generate",
+    "db:generate": "pnpm --filter @ai-vacancy-hunter/database db:generate",
     "check:production": "node scripts/check-production.mjs",
-    "build:personal": "pnpm --filter @ai-job-hunter/desktop build:personal",
-    "build:production": "pnpm --filter @ai-job-hunter/desktop build:production",
-    "package:personal": "pnpm --filter @ai-job-hunter/desktop package:personal",
-    "package:production": "pnpm --filter @ai-job-hunter/desktop package:production",
+    "build:personal": "pnpm --filter @ai-vacancy-hunter/desktop build:personal",
+    "build:production": "pnpm --filter @ai-vacancy-hunter/desktop build:production",
+    "package:personal": "pnpm --filter @ai-vacancy-hunter/desktop package:personal",
+    "package:production": "pnpm --filter @ai-vacancy-hunter/desktop package:production",
     "check:release": "node scripts/check-release.mjs",
     "release:production": "node scripts/release-production.mjs"
   },

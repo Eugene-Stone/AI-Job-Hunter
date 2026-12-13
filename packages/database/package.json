@@ -1,5 +1,5 @@
 {
-  "name": "@ai-job-hunter/database",
+  "name": "@ai-vacancy-hunter/database",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
-    "@ai-job-hunter/domain": "workspace:*",
+    "@ai-vacancy-hunter/domain": "workspace:*",
     "@libsql/client": "0.18.0",
     "drizzle-orm": "0.45.4"
   },

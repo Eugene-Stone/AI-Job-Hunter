@@ -3,7 +3,7 @@ import {
   buildRejectionReason,
   findExclusionMatches,
   type CandidateProfile,
-} from '@ai-job-hunter/domain';
+} from '@ai-vacancy-hunter/domain';
 import {
   clearJobHistory,
   getJob,
@@ -16,7 +16,7 @@ import {
   setJobStatus,
   type JobEvaluationRecord,
   type ReviewItemRecord,
-} from '@ai-job-hunter/database';
+} from '@ai-vacancy-hunter/database';
 import type {
   DetectedAnalysis,
   JobDetail,

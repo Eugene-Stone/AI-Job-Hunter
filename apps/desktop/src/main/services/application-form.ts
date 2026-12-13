@@ -1,6 +1,9 @@
-import type { BrowserAutomation, BrowserFilePayload } from '@ai-job-hunter/browser';
-import type { CandidateProfile } from '@ai-job-hunter/domain';
-import { findRobotaResumeOption, parseRobotaResumeOptions } from '@ai-job-hunter/source-adapters';
+import type { BrowserAutomation, BrowserFilePayload } from '@ai-vacancy-hunter/browser';
+import type { CandidateProfile } from '@ai-vacancy-hunter/domain';
+import {
+  findRobotaResumeOption,
+  parseRobotaResumeOptions,
+} from '@ai-vacancy-hunter/source-adapters';
 
 export interface FillJob {
   salaryMax: number | null;

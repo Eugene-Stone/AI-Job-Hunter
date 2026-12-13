@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { app } from 'electron';
-import { createDatabase, type AppDatabase } from '@ai-job-hunter/database';
+import { createDatabase, type AppDatabase } from '@ai-vacancy-hunter/database';
 import type { DbHealth } from '@shared/contracts';
 import { logger } from '../logger';
 

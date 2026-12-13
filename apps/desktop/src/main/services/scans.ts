@@ -3,9 +3,9 @@ import {
   finishScanRun,
   markSourceScan,
   saveCollectedJobs,
-} from '@ai-job-hunter/database';
-import { evaluateStackFilter, findExclusionMatches } from '@ai-job-hunter/domain';
-import { DjinniAdapter, DouAdapter, type JobDetails } from '@ai-job-hunter/source-adapters';
+} from '@ai-vacancy-hunter/database';
+import { evaluateStackFilter, findExclusionMatches } from '@ai-vacancy-hunter/domain';
+import { DjinniAdapter, DouAdapter, type JobDetails } from '@ai-vacancy-hunter/source-adapters';
 import type { ScanStatus, SourceDto } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';

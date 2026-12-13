@@ -27,8 +27,8 @@
 Для релизной сборки передайте реквизиты через build-переменные:
 
 ```bash
-AJH_DONATION_URL='https://send.monobank.ua/jar/...' \
-AJH_DONATION_CARD='0000000000000000' \
+AVH_DONATION_URL='https://send.monobank.ua/jar/...' \
+AVH_DONATION_CARD='0000000000000000' \
 pnpm release:production
 ```
 
@@ -36,8 +36,8 @@ pnpm release:production
 сборки можно создать gitignored `.env.local` в корне репозитория:
 
 ```text
-AJH_DONATION_URL=https://...
-AJH_DONATION_CARD=0000000000000000
+AVH_DONATION_URL=https://...
+AVH_DONATION_CARD=0000000000000000
 ```
 
 Без значений блок поддержки будет скрыт; сборка не падает.
@@ -60,8 +60,8 @@ pnpm release:production
 Артефакты:
 
 ```text
-release/production/AI-Job-Hunter-<version>-x64.dmg
-release/production/AI-Job-Hunter-<version>-arm64.dmg
+release/production/AI-Vacancy-Hunter-<version>-x64.dmg
+release/production/AI-Vacancy-Hunter-<version>-arm64.dmg
 release/production/SHA256SUMS-macos.txt
 ```
 
@@ -70,8 +70,8 @@ release/production/SHA256SUMS-macos.txt
 ```bash
 gh release create v<version> \
   release/production/*.dmg \
-  --title "AI Job Hunter <version>" \
-  --notes "Первый публичный релиз AI Job Hunter (Production Edition)."
+  --title "AI Vacancy Hunter <version>" \
+  --notes "Первый публичный релиз AI Vacancy Hunter (Production Edition)."
 ```
 
 Загружать **только** Production-артефакты. Personal Edition в GitHub Releases не
@@ -85,7 +85,7 @@ gh release create v<version> \
 
 ```powershell
 gh release upload v<version> `
-  release/production/AI-Job-Hunter-<version>-x64.exe `
+  release/production/AI-Vacancy-Hunter-<version>-x64.exe `
   release/production/SHA256SUMS-windows.txt
 ```
 

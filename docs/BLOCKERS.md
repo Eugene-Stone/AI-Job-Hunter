@@ -64,7 +64,7 @@ URL сохраняются байт-в-байт, включая percent-encoding
 
 ### B-6. Судьба корневого файла ТЗ — решено: сохраняем оба
 
-Решение владельца: корневой `AI_Job_Hunter_Technical_Specification.md` и копия
+Решение владельца: корневой `AI_Vacancy_Hunter_Technical_Specification.md` и копия
 `docs/TECHNICAL_SPECIFICATION.md` сохраняются.
 
 ### B-7. Лицензия и публичность репозитория — решено

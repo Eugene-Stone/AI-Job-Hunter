@@ -2,9 +2,9 @@ import {
   appSettings,
   listApplications,
   listJobsForApplicationBatch,
-} from '@ai-job-hunter/database';
-import { isRoleRelevant } from '@ai-job-hunter/domain';
-import { isOpenRouterFreeModel } from '@ai-job-hunter/ai';
+} from '@ai-vacancy-hunter/database';
+import { isRoleRelevant } from '@ai-vacancy-hunter/domain';
+import { isOpenRouterFreeModel } from '@ai-vacancy-hunter/ai';
 import { like } from 'drizzle-orm';
 import type { CoverLetterBatchStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';

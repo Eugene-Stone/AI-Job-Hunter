@@ -1,11 +1,11 @@
-appId: com.ai-job-hunter.desktop.personal
-productName: AI Job Hunter Personal
+appId: com.ai-vacancy-hunter.desktop.personal
+productName: AI Vacancy Hunter Personal
 
 directories:
   output: ../../release/personal
   buildResources: resources
 
-artifactName: AI-Job-Hunter-Personal-${version}-${arch}.${ext}
+artifactName: AI-Vacancy-Hunter-Personal-${version}-${arch}.${ext}
 
 files:
   - out/**/*
@@ -36,7 +36,7 @@ win:
 
 nsis:
   # Мастер установки вместо one-click: понятные шаги и нормальный каталог
-  # %LOCALAPPDATA%\Programs\AI Job Hunter вместо имени npm-пакета.
+  # %LOCALAPPDATA%\Programs\AI Vacancy Hunter вместо имени npm-пакета.
   oneClick: false
   allowToChangeInstallationDirectory: true
 

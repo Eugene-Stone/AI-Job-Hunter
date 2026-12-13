@@ -1,7 +1,7 @@
 import { net } from 'electron';
-import type { FetchPage } from '@ai-job-hunter/source-adapters';
+import type { FetchPage } from '@ai-vacancy-hunter/source-adapters';
 
-export const USER_AGENT = 'AI Job Hunter/0.1 (local desktop app)';
+export const USER_AGENT = 'AI Vacancy Hunter/0.1 (local desktop app)';
 
 /** Единый HTTP-клиент для сбора данных: фиксированный UA, без маскировки. */
 export const fetchPage: FetchPage = async (url, options) => {

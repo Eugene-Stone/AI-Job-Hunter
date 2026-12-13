@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ReactElement } from 'react';
-import { JOB_STATUSES, type JobStatus } from '@ai-job-hunter/domain';
+import { JOB_STATUSES, type JobStatus } from '@ai-vacancy-hunter/domain';
 import type {
   AvailabilityStatus,
   CoverLetterBatchStatus,
@@ -252,10 +252,10 @@ export function VacanciesPage(): ReactElement {
     };
     void load();
     const onChange = (): void => void load();
-    window.addEventListener('ajh:limits-changed', onChange);
+    window.addEventListener('avh:limits-changed', onChange);
     return () => {
       active = false;
-      window.removeEventListener('ajh:limits-changed', onChange);
+      window.removeEventListener('avh:limits-changed', onChange);
     };
   }, []);
 

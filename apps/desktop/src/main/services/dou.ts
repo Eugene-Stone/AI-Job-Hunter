@@ -3,14 +3,14 @@ import type {
   FetchedPage,
   JobDetails,
   PageInfo,
-} from '@ai-job-hunter/source-adapters';
+} from '@ai-vacancy-hunter/source-adapters';
 import {
   parseDouDetail,
   parseDouListingPage,
   toDouJobDetails,
-} from '@ai-job-hunter/source-adapters';
+} from '@ai-vacancy-hunter/source-adapters';
 import { backgroundHeadless, getBrowserAutomation, readBrowserPage } from './browser';
-import { sleep } from '@ai-job-hunter/source-adapters';
+import { sleep } from '@ai-vacancy-hunter/source-adapters';
 
 type FetchPage = (url: string, options?: { signal?: AbortSignal }) => Promise<FetchedPage>;
 

@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createEmptyCandidateProfile } from '@ai-job-hunter/domain';
+import { createEmptyCandidateProfile } from '@ai-vacancy-hunter/domain';
 import type { AppInfo, DashboardSummary, DbHealth, IpcResult } from '@shared/contracts';
 import { App } from './App';
 
 const appInfo: AppInfo = {
-  name: 'AI Job Hunter',
+  name: 'AI Vacancy Hunter',
   edition: 'personal',
   version: '0.1.0',
   electronVersion: '43.9.1',
@@ -14,12 +14,12 @@ const appInfo: AppInfo = {
   platform: 'darwin',
   arch: 'x64',
   isPackaged: false,
-  userDataPath: '/tmp/ai-job-hunter',
+  userDataPath: '/tmp/ai-vacancy-hunter',
 };
 
 const dbHealth: DbHealth = {
   status: 'ok',
-  file: '/tmp/ai-job-hunter/data/app.db',
+  file: '/tmp/ai-vacancy-hunter/data/app.db',
   schemaVersion: 1,
   appliedMigrations: ['0000_strong_boomerang'],
 };
@@ -259,7 +259,7 @@ describe('application shell', () => {
     await waitFor(() => {
       expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
     });
-    expect(window.localStorage.getItem('ajh.theme')).toBe('dark');
+    expect(window.localStorage.getItem('avh.theme')).toBe('dark');
   });
 
   it('loads the profile form', async () => {
@@ -287,7 +287,7 @@ describe('application shell', () => {
     render(<App />);
 
     expect(screen.queryByRole('link', { name: 'Поддержать' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Поддержать AI Job Hunter')).not.toBeInTheDocument();
+    expect(screen.queryByText('Поддержать AI Vacancy Hunter')).not.toBeInTheDocument();
   });
 
   it('shows an honest empty state when no vacancies were collected', async () => {

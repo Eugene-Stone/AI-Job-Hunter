@@ -1,14 +1,14 @@
-# AI Job Hunter
+# AI Vacancy Hunter
 
-<img src="apps/desktop/resources/icon.png" width="76" alt="AI Job Hunter" align="right" />
+<img src="apps/desktop/resources/icon.png" width="76" alt="AI Vacancy Hunter" align="right" />
 
-Пошук роботи — це робота. AI Job Hunter бере рутину на себе: збирає вакансії
+Пошук роботи — це робота. AI Vacancy Hunter бере рутину на себе: збирає вакансії
 з кількох платформ, прибирає дублікати, оцінює відповідність вашому профілю
 і допомагає підготувати відгук.
 
-**[Завантажити останню версію](https://github.com/Eugene-Stone/AI-Job-Hunter/releases/latest)**
+**[Завантажити останню версію](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/releases/latest)**
 
-<img src="docs/images/app/overview-light.png" width="900" alt="Огляд AI Job Hunter" />
+<img src="docs/images/app/overview-light.png" width="900" alt="Огляд AI Vacancy Hunter" />
 
 ## Навіщо це потрібно
 
@@ -42,7 +42,7 @@
 
 ## Встановлення
 
-Готові збірки — у [GitHub Releases](https://github.com/Eugene-Stone/AI-Job-Hunter/releases/latest).
+Готові збірки — у [GitHub Releases](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/releases/latest).
 
 - **macOS 12+**: Intel (x64) і Apple Silicon (arm64);
 - **Windows 10/11 x64**: інсталятор NSIS. Windows-артефакт додається до релізу
