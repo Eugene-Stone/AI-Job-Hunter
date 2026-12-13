@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEmptyCandidateProfile } from '@ai-vacancy-hunter/domain';
 import type { AppInfo, DashboardSummary, DbHealth, IpcResult } from '@shared/contracts';
+import { setLocale } from '@/i18n';
 import { App } from './App';
 
 const appInfo: AppInfo = {
@@ -212,6 +213,8 @@ function installApi(): void {
 }
 
 beforeEach(() => {
+  window.localStorage.removeItem('avh.locale');
+  setLocale('uk');
   installApi();
 });
 
@@ -219,7 +222,7 @@ describe('application shell', () => {
   it('renders the dashboard and loads data only through window.api', async () => {
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: 'Обзор' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Огляд' })).toBeInTheDocument();
     expect(await screen.findByText('43.9.1')).toBeInTheDocument();
     expect(await screen.findByText('7')).toBeInTheDocument();
     expect(window.api.app.getInfo).toHaveBeenCalledTimes(1);
@@ -230,8 +233,10 @@ describe('application shell', () => {
   it('shows browser setup notice when browser is not installed', async () => {
     render(<App />);
 
-    expect(await screen.findByText('Для работы нужен браузер')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Открыть настройки браузера' })).toBeInTheDocument();
+    expect(await screen.findByText('Для роботи потрібен браузер')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Відкрити налаштування браузера' }),
+    ).toBeInTheDocument();
   });
 
   it('does not show removed status badges and banners', () => {
@@ -244,17 +249,17 @@ describe('application shell', () => {
   it('navigates between sections', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('link', { name: 'Источники' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Джерела' }));
 
-    expect(await screen.findByRole('heading', { name: 'Источники' })).toBeInTheDocument();
-    expect(await screen.findByText('Источников нет')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Джерела' })).toBeInTheDocument();
+    expect(await screen.findByText('Немає джерел')).toBeInTheDocument();
   });
 
   it('applies the selected theme', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('link', { name: 'Настройки' }));
-    fireEvent.click(await screen.findByRole('radio', { name: 'Тёмная' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Налаштування' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Темна' }));
 
     await waitFor(() => {
       expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
@@ -265,9 +270,9 @@ describe('application shell', () => {
   it('loads the profile form', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('link', { name: 'Профиль и документы' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Профіль і документи' }));
 
-    expect(await screen.findByLabelText('Полное имя')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Повне ім’я')).toBeInTheDocument();
     expect(
       screen.queryByDisplayValue(/Военная тематика и оборонная промышленность/),
     ).not.toBeInTheDocument();
@@ -276,8 +281,8 @@ describe('application shell', () => {
   it('allows typing commas in list fields', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('link', { name: 'Профиль и документы' }));
-    const input = await screen.findByLabelText(/Желаемые должности/);
+    fireEvent.click(screen.getByRole('link', { name: 'Профіль і документи' }));
+    const input = await screen.findByLabelText(/Бажані посади/);
 
     fireEvent.change(input, { target: { value: 'Fullstack, React' } });
     expect(input).toHaveValue('Fullstack, React');
@@ -293,9 +298,24 @@ describe('application shell', () => {
   it('shows an honest empty state when no vacancies were collected', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('link', { name: 'Вакансии' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Вакансії' }));
 
-    expect(await screen.findByRole('heading', { name: 'Вакансии' })).toBeInTheDocument();
-    expect(await screen.findByText('Вакансий пока нет')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Вакансії' })).toBeInTheDocument();
+    expect(await screen.findByText('Вакансій поки немає')).toBeInTheDocument();
+  });
+
+  it('switches the full interface to Russian and saves the language choice', async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Налаштування' }));
+    const language = await screen.findByLabelText('Мова інтерфейсу');
+    fireEvent.change(language, { target: { value: 'ru' } });
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Настройки' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Обзор' })).toBeInTheDocument();
+      expect(window.localStorage.getItem('avh.locale')).toBe('ru');
+      expect(document.documentElement).toHaveAttribute('lang', 'ru');
+    });
   });
 });

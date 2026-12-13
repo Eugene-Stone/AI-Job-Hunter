@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import type { ReactElement } from 'react';
 import { HashRouter, Link, Route, Routes } from 'react-router-dom';
 import { AppShell } from './AppShell';
@@ -9,7 +10,7 @@ import { ApplicationsPage } from '@/features/applications/ApplicationsPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { SupportPage } from '@/features/support/SupportPage';
-import { t } from '@/i18n';
+import { t, useLocale } from '@/i18n';
 import { isPersonalEdition } from '@shared/edition';
 import { hasDonationDetails } from '@/config/donation';
 
@@ -26,6 +27,12 @@ function NotFoundPage(): ReactElement {
 }
 
 export function App(): ReactElement {
+  const locale = useLocale();
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
   return (
     <ThemeProvider>
       <HashRouter>

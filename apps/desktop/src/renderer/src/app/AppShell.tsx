@@ -15,33 +15,31 @@ interface NavItem {
   end?: boolean;
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: t('nav.dashboard'), icon: 'dashboard', end: true },
-  { to: '/sources', label: t('nav.sources'), icon: 'sources' },
-  { to: '/vacancies', label: t('nav.vacancies'), icon: 'vacancies' },
-  ...(isPersonalEdition
-    ? [{ to: '/applications', label: t('nav.applications'), icon: 'applications' as const }]
-    : []),
-  { to: '/profile', label: t('nav.profile'), icon: 'profile' },
-  { to: '/settings', label: t('nav.settings'), icon: 'settings' },
-  ...(hasDonationDetails
-    ? [{ to: '/support', label: t('nav.support'), icon: 'support' as const }]
-    : []),
-];
-
 const THEME_CYCLE: ThemeMode[] = ['system', 'light', 'dark'];
-
-const THEME_LABELS: Record<ThemeMode, string> = {
-  system: t('theme.system'),
-  light: t('theme.light'),
-  dark: t('theme.dark'),
-};
 
 export function AppShell(): ReactElement {
   const { mode, setMode } = useTheme();
   const location = useLocation();
   const [debugBrowser, setDebugBrowser] = useState(false);
   const [browserReady, setBrowserReady] = useState<boolean | null>(null);
+  const navItems: NavItem[] = [
+    { to: '/', label: t('nav.dashboard'), icon: 'dashboard', end: true },
+    { to: '/sources', label: t('nav.sources'), icon: 'sources' },
+    { to: '/vacancies', label: t('nav.vacancies'), icon: 'vacancies' },
+    ...(isPersonalEdition
+      ? [{ to: '/applications', label: t('nav.applications'), icon: 'applications' as const }]
+      : []),
+    { to: '/profile', label: t('nav.profile'), icon: 'profile' },
+    { to: '/settings', label: t('nav.settings'), icon: 'settings' },
+    ...(hasDonationDetails
+      ? [{ to: '/support', label: t('nav.support'), icon: 'support' as const }]
+      : []),
+  ];
+  const themeLabels: Record<ThemeMode, string> = {
+    system: t('theme.system'),
+    light: t('theme.light'),
+    dark: t('theme.dark'),
+  };
 
   useEffect(() => {
     let active = true;
@@ -112,7 +110,7 @@ export function AppShell(): ReactElement {
         </div>
 
         <nav className="nav" aria-label={t('app.name')}>
-          {NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -130,11 +128,11 @@ export function AppShell(): ReactElement {
             type="button"
             className="theme-toggle"
             onClick={cycleTheme}
-            title={`${t('theme.label')}: ${THEME_LABELS[mode]}`}
+            title={`${t('theme.label')}: ${themeLabels[mode]}`}
           >
             <span className="theme-toggle__dot" aria-hidden="true" />
             <span>
-              {t('theme.label')}: {THEME_LABELS[mode]}
+              {t('theme.label')}: {themeLabels[mode]}
             </span>
           </button>
         </div>

@@ -9,7 +9,7 @@ import { Modal } from '@/components/Modal';
 import { Badge } from '@/components/Badge';
 import { TextField, TextAreaField, SelectField } from '@/components/Form';
 import { Switch } from '@/components/Switch';
-import { t } from '@/i18n';
+import { getIntlLocale, t, type MessageKey } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
 
 const PLACEHOLDER_HOSTS = new Set([
@@ -35,17 +35,23 @@ function isPlaceholderSource(source: SourceDto): boolean {
   }
 }
 
-const ADAPTERS: Array<{ value: AdapterKey; label: string }> = [
-  { value: 'djinni', label: t('sources.adapter.djinni') },
-  { value: 'dou', label: t('sources.adapter.dou') },
-  { value: 'workua', label: t('sources.adapter.workua') },
-  { value: 'robota', label: t('sources.adapter.robota') },
-  { value: 'generic', label: t('sources.adapter.generic') },
-];
+const ADAPTER_LABEL_KEYS: Record<AdapterKey, MessageKey> = {
+  djinni: 'sources.adapter.djinni',
+  dou: 'sources.adapter.dou',
+  workua: 'sources.adapter.workua',
+  robota: 'sources.adapter.robota',
+  generic: 'sources.adapter.generic',
+};
 
-const ADAPTER_LABELS: Record<AdapterKey, string> = Object.fromEntries(
-  ADAPTERS.map((adapter) => [adapter.value, adapter.label]),
-) as Record<AdapterKey, string>;
+function getAdapters(): Array<{ value: AdapterKey; label: string }> {
+  return [
+    { value: 'djinni', label: t(ADAPTER_LABEL_KEYS.djinni) },
+    { value: 'dou', label: t(ADAPTER_LABEL_KEYS.dou) },
+    { value: 'workua', label: t(ADAPTER_LABEL_KEYS.workua) },
+    { value: 'robota', label: t(ADAPTER_LABEL_KEYS.robota) },
+    { value: 'generic', label: t(ADAPTER_LABEL_KEYS.generic) },
+  ];
+}
 
 // Адаптеры, у которых реализован сбор вакансий (Phase 4). Остальные — Phase 8.
 const SUPPORTED_ADAPTERS = new Set<AdapterKey>(['djinni', 'dou', 'robota', 'workua']);
@@ -71,7 +77,7 @@ function emptyForm(): FormState {
 function formatDate(value: string | null): string {
   if (!value) return t('common.never');
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('ru-RU');
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(getIntlLocale());
 }
 
 interface SourceFormProps {
@@ -173,7 +179,7 @@ function SourceForm({ initial, onClose, onSaved }: SourceFormProps): ReactElemen
           label={t('sources.adapter')}
           value={form.adapterKey}
           onChange={(value) => patch({ adapterKey: value as AdapterKey })}
-          options={ADAPTERS}
+          options={getAdapters()}
         />
         <TextField
           label={t('sources.interval')}
@@ -473,7 +479,7 @@ export function SourcesPage(): ReactElement {
                       <span className="source-row__name">
                         {source.name}
                         <span className="adapter-tag">
-                          {ADAPTER_LABELS[source.adapterKey] ?? source.adapterKey}
+                          {t(ADAPTER_LABEL_KEYS[source.adapterKey])}
                         </span>
                         <Badge
                           tone={SUPPORTED_ADAPTERS.has(source.adapterKey) ? 'success' : 'warning'}

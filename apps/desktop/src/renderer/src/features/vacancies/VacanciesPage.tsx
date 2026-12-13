@@ -19,18 +19,20 @@ import { EmptyState } from '@/components/EmptyState';
 import { Badge } from '@/components/Badge';
 import { Modal } from '@/components/Modal';
 import { SelectField, TextField } from '@/components/Form';
-import { t, type MessageKey } from '@/i18n';
+import { getIntlLocale, t, type MessageKey } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
 import { ApplicationBatchControls } from '@edition/batch-controls';
 import { VacancyApplicationTools } from '@edition/vacancy-tools';
 
-const STATUS_OPTIONS = [
-  { value: '', label: t('vacancies.allStatuses') },
-  ...JOB_STATUSES.map((status) => ({
-    value: status,
-    label: t(`status.${status}` as MessageKey),
-  })),
-];
+function getStatusOptions(): Array<{ value: string; label: string }> {
+  return [
+    { value: '', label: t('vacancies.allStatuses') },
+    ...JOB_STATUSES.map((status) => ({
+      value: status,
+      label: t(`status.${status}` as MessageKey),
+    })),
+  ];
+}
 
 const SALARY_PERIOD_KEYS: Record<string, MessageKey> = {
   monthly: 'salary.monthly',
@@ -184,7 +186,7 @@ function formatSalary(item: JobListItem): string {
 function formatDate(value: string | null): string {
   if (!value) return '—';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('ru-RU');
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(getIntlLocale());
 }
 
 export function VacanciesPage(): ReactElement {
@@ -772,7 +774,7 @@ export function VacanciesPage(): ReactElement {
             label={t('vacancies.statusFilter')}
             value={status}
             onChange={setStatus}
-            options={STATUS_OPTIONS}
+            options={getStatusOptions()}
           />
           <SelectField
             label={t('vacancies.sourceFilter')}

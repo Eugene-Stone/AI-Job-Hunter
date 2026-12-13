@@ -4,7 +4,7 @@ import type { ApplicationListItem } from '@shared/contracts';
 import { Badge } from '@/components/Badge';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
-import { t, type MessageKey } from '@/i18n';
+import { getIntlLocale, t, type MessageKey } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
 
 function statusLabel(status: string): string {
@@ -26,7 +26,7 @@ function statusTone(status: string): 'neutral' | 'success' | 'warning' | 'danger
 }
 
 function formatDate(value: string): string {
-  return new Date(value).toLocaleString('ru-RU', {
+  return new Date(value).toLocaleString(getIntlLocale(), {
     dateStyle: 'medium',
     timeStyle: 'short',
   });

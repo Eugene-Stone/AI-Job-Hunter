@@ -20,7 +20,7 @@ import {
   TextField,
 } from '@/components/Form';
 import { Switch } from '@/components/Switch';
-import { t } from '@/i18n';
+import { getIntlLocale, t } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
 import { showToast } from '@/lib/toast';
 import { StackFilterPanel } from './StackFilterPanel';
@@ -96,7 +96,7 @@ function formatBytes(size: number): string {
 
 function formatDate(value: string): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('ru-RU');
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(getIntlLocale());
 }
 
 export function ProfilePage(): ReactElement {

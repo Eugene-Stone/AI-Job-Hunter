@@ -3,7 +3,7 @@
  * - редакция production;
  * - preload не отдаёт globalThis.api.applications;
  * - personal IPC не попал в main-бандл;
- * - пункт «Отклики» отсутствует;
+ * - пункт «Відгуки» отсутствует;
  * - карточка вакансии открывается и письмо доступно.
  *
  * Запускать после `AVH_EDITION=production pnpm build`.
@@ -44,34 +44,38 @@ try {
   if (info?.edition !== 'production') {
     fail(`expected edition production, got ${info?.edition ?? 'null'}`);
   }
+  const locale = await page.locator('html').getAttribute('lang');
+  if (locale !== 'uk') {
+    fail(`expected default locale uk, got ${locale ?? 'null'}`);
+  }
 
   const applicationsType = await page.evaluate(() => typeof globalThis.api.applications);
   if (applicationsType !== 'undefined') {
     fail(`globalThis.api.applications must be undefined, got ${applicationsType}`);
   }
 
-  const applicationsNav = await page.getByRole('link', { name: 'Отклики' }).count();
+  const applicationsNav = await page.getByRole('link', { name: 'Відгуки' }).count();
   if (applicationsNav !== 0) {
     fail('applications navigation item is visible in production');
   }
 
-  const batchButton = await page.getByRole('button', { name: /Отправить отклики/ }).count();
+  const batchButton = await page.getByRole('button', { name: /Надіслати відгуки/ }).count();
   if (batchButton !== 0) {
     fail('batch send button is visible in production');
   }
 
-  await page.getByRole('link', { name: 'Вакансии' }).click();
+  await page.getByRole('link', { name: 'Вакансії' }).click();
   await page.waitForTimeout(1000);
   const row = page.locator('.vacancy-row').first();
   if ((await row.count()) > 0) {
     await row.click();
     await page.waitForTimeout(1000);
-    const submitButton = await page.getByRole('button', { name: 'Отправить отклик' }).count();
+    const submitButton = await page.getByRole('button', { name: 'Надіслати відгук' }).count();
     if (submitButton !== 0) {
       fail('submit button is visible in production');
     }
     const readinessButton = await page
-      .getByRole('button', { name: 'Проверить готовность' })
+      .getByRole('button', { name: 'Перевірити готовність' })
       .count();
     if (readinessButton !== 0) {
       fail('readiness button is visible in production');

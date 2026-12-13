@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import type { ScanStatus } from '@shared/contracts';
-import { t } from '@/i18n';
+import { getIntlLocale, t, type MessageKey } from '@/i18n';
 import { isPersonalEdition } from '@shared/edition';
 import { hasDonationDetails } from '@/config/donation';
 import { Badge } from '@/components/Badge';
@@ -15,16 +15,17 @@ const loadInfo = () => window.api.app.getInfo();
 const loadDbHealth = () => window.api.db.getHealth();
 const loadSummary = () => window.api.dashboard.getSummary();
 
-const ADAPTER_LABELS: Record<string, string> = {
-  djinni: t('sources.adapter.djinni'),
-  dou: t('sources.adapter.dou'),
-  robota: t('sources.adapter.robota'),
-  workua: t('sources.adapter.workua'),
-  generic: t('sources.adapter.generic'),
+const ADAPTER_LABEL_KEYS: Record<string, MessageKey> = {
+  djinni: 'sources.adapter.djinni',
+  dou: 'sources.adapter.dou',
+  robota: 'sources.adapter.robota',
+  workua: 'sources.adapter.workua',
+  generic: 'sources.adapter.generic',
 };
 
 function adapterLabel(key: string): string {
-  return ADAPTER_LABELS[key] ?? key;
+  const translationKey = ADAPTER_LABEL_KEYS[key];
+  return translationKey ? t(translationKey) : key;
 }
 
 function platformLabel(platform: string): string {
@@ -43,7 +44,7 @@ function platformLabel(platform: string): string {
 function formatTime(value: string | null): string {
   if (!value) return '—';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('ru-RU');
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(getIntlLocale());
 }
 
 export function DashboardPage(): ReactElement {

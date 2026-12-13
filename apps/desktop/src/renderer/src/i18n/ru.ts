@@ -553,6 +553,9 @@ export const ru = {
   'settings.subtitle': 'Провайдер AI, браузер, лимиты и хранение данных',
   'settings.appearance.title': 'Оформление',
   'settings.appearance.theme': 'Тема интерфейса',
+  'settings.appearance.language': 'Язык интерфейса',
+  'settings.appearance.language.uk': 'Українська',
+  'settings.appearance.language.ru': 'Русский',
   'settings.ai.title': 'AI-провайдер',
   'settings.ai.hint':
     'Любой OpenAI-совместимый провайдер. Смена вендора — это смена base URL, ключа и модели, код менять не нужно.',

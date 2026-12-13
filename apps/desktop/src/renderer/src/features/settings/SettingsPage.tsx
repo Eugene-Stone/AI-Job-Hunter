@@ -12,25 +12,10 @@ import { Badge } from '@/components/Badge';
 import { CheckboxField, SelectField, TextField } from '@/components/Form';
 import { ModelCombobox } from '@/components/ModelCombobox';
 import { useTheme, type ThemeMode } from '@/app/theme';
-import { t } from '@/i18n';
+import { getLocale, setLocale, t, type Locale } from '@/i18n';
 import { isPersonalEdition } from '@shared/edition';
 import { errorMessage, unwrap } from '@/lib/ipc';
 import { showToast } from '@/lib/toast';
-
-const THEME_OPTIONS: Array<{ value: ThemeMode; label: string }> = [
-  { value: 'system', label: t('theme.system') },
-  { value: 'light', label: t('theme.light') },
-  { value: 'dark', label: t('theme.dark') },
-];
-
-const BROWSER_PHASE_LABELS: Record<BrowserStatus['phase'], string> = {
-  'not-installed': t('settings.browser.status.not-installed'),
-  ready: t('settings.browser.status.ready'),
-  installing: t('settings.browser.status.installing'),
-  starting: t('settings.browser.status.starting'),
-  running: t('settings.browser.status.running'),
-  error: t('settings.browser.status.error'),
-};
 
 function phaseTone(phase: BrowserStatus['phase']): 'neutral' | 'success' | 'warning' | 'danger' {
   switch (phase) {
@@ -74,6 +59,23 @@ function toLimitForm(limits: LimitSettings): LimitForm {
 export function SettingsPage(): ReactElement {
   const [searchParams] = useSearchParams();
   const { mode, setMode } = useTheme();
+  const themeOptions: Array<{ value: ThemeMode; label: string }> = [
+    { value: 'system', label: t('theme.system') },
+    { value: 'light', label: t('theme.light') },
+    { value: 'dark', label: t('theme.dark') },
+  ];
+  const browserPhaseLabels: Record<BrowserStatus['phase'], string> = {
+    'not-installed': t('settings.browser.status.not-installed'),
+    ready: t('settings.browser.status.ready'),
+    installing: t('settings.browser.status.installing'),
+    starting: t('settings.browser.status.starting'),
+    running: t('settings.browser.status.running'),
+    error: t('settings.browser.status.error'),
+  };
+  const languageOptions: Array<{ value: Locale; label: string }> = [
+    { value: 'uk', label: t('settings.appearance.language.uk') },
+    { value: 'ru', label: t('settings.appearance.language.ru') },
+  ];
 
   const [ai, setAi] = useState<AiSettingsView | null>(null);
   const [apiKey, setApiKey] = useState('');
@@ -414,7 +416,7 @@ export function SettingsPage(): ReactElement {
             {t('settings.appearance.theme')}
           </span>
           <div className="segmented" role="radiogroup" aria-labelledby="theme-label">
-            {THEME_OPTIONS.map((option) => (
+            {themeOptions.map((option) => (
               <button
                 key={option.value}
                 type="button"
@@ -432,6 +434,14 @@ export function SettingsPage(): ReactElement {
             ))}
           </div>
         </div>
+        <SelectField
+          label={t('settings.appearance.language')}
+          value={getLocale()}
+          onChange={(value) => {
+            if (value === 'uk' || value === 'ru') setLocale(value);
+          }}
+          options={languageOptions}
+        />
       </section>
 
       <section className="panel">
@@ -727,7 +737,7 @@ export function SettingsPage(): ReactElement {
               <dt>{t('settings.browser.status')}</dt>
               <dd>
                 <Badge tone={phaseTone(browserStatus.phase)}>
-                  {BROWSER_PHASE_LABELS[browserStatus.phase]}
+                  {browserPhaseLabels[browserStatus.phase]}
                 </Badge>
               </dd>
             </div>
