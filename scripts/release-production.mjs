@@ -31,7 +31,9 @@ const checksumLines = releaseFiles.map((file) => {
     .digest('hex');
   return `${hash}  ${file}`;
 });
-writeFileSync(resolve(output, 'SHA256SUMS.txt'), `${checksumLines.join('\n')}\n`, 'utf8');
+const checksumFileName =
+  process.platform === 'darwin' ? 'SHA256SUMS-macos.txt' : 'SHA256SUMS-windows.txt';
+writeFileSync(resolve(output, checksumFileName), `${checksumLines.join('\n')}\n`, 'utf8');
 
 const artifacts = releaseFiles.map(
   (file) => `${file} (${Math.round(statSync(resolve(output, file)).size / 1024 / 1024)} MB)`,
@@ -39,5 +41,5 @@ const artifacts = releaseFiles.map(
 
 console.log('\n[release] Production artifacts:');
 for (const artifact of artifacts) console.log(`  - ${artifact}`);
-console.log('  - SHA256SUMS.txt');
+console.log(`  - ${checksumFileName}`);
 console.log('\n[release] Next: upload these files to GitHub Releases.');

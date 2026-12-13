@@ -54,18 +54,23 @@ for (const directory of readdirSync(releaseRoot)) {
     checked += 1;
     checkResources('win-unpacked', join(appDir, 'resources'));
     if (process.platform === 'win32') {
-      const native = join(
-        appDir,
-        'resources',
-        'app.asar.unpacked',
-        'node_modules',
-        '@libsql',
-        'win32-x64-msvc',
-      );
-      if (existsSync(native) && !existsSync(join(native, 'vcruntime140.dll'))) {
-        fail(
-          'VC++ runtime is not bundled next to @libsql; install VC++ Redistributable on the build machine',
+      const nativeModules = [
+        ['@libsql/win32-x64-msvc', 'next to @libsql'],
+        ['impit-win32-x64-msvc', 'next to impit'],
+      ];
+      for (const [relative, label] of nativeModules) {
+        const native = join(
+          appDir,
+          'resources',
+          'app.asar.unpacked',
+          'node_modules',
+          ...relative.split('/'),
         );
+        if (existsSync(native) && !existsSync(join(native, 'vcruntime140.dll'))) {
+          fail(
+            `VC++ runtime is not bundled ${label}; install VC++ Redistributable on the build machine`,
+          );
+        }
       }
     }
   }
