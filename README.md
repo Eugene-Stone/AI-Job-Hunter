@@ -2,13 +2,24 @@
 
 <img src="apps/desktop/resources/icon.png" width="76" alt="AI Vacancy Hunter" align="right" />
 
+[![Release](https://img.shields.io/github/v/release/Eugene-Stone/AI-Vacancy-Hunter?color=2f6fed&label=release)](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/releases/latest)
+[![CI](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1f8a4c.svg)](LICENSE)
+[![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-2f6fed.svg)](#встановлення)
+
+**Українська** · [English](README.en.md)
+
 Пошук роботи — це робота. AI Vacancy Hunter бере рутину на себе: збирає вакансії
 з кількох платформ, прибирає дублікати, оцінює відповідність вашому профілю
 і допомагає підготувати відгук.
 
-**[Завантажити останню версію](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/releases/latest)**
+**[Завантажити останню версію](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/releases/latest)** ·
+[Сайт проєкту](https://ai-vacancy-hunter.vercel.app/) ·
+[Демо (MP4)](docs/media/demo.mp4)
 
-<img src="docs/images/app/overview-light.png" width="900" alt="Огляд AI Vacancy Hunter" />
+![Демо AI Vacancy Hunter](docs/media/demo.gif)
+
+> Демо записано на вигаданих даних (профіль, вакансії та компанії вигадані), у світлій темі.
 
 ## Навіщо це потрібно
 
@@ -59,6 +70,18 @@
 в каталозі даних на вашому комп'ютері й не потрапляють до Git. API-ключ зберігається
 в системному сховищі секретів.
 
+## Підтримати проєкт
+
+AI Vacancy Hunter — безкоштовний відкритий проєкт під ліцензією MIT. Якщо він
+допомагає вам шукати роботу, поставте ⭐ зірочку на GitHub — це допомагає іншим
+людям знайти застосунок.
+
+[![GitHub stars](https://img.shields.io/github/stars/Eugene-Stone/AI-Vacancy-Hunter?style=social)](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/stargazers)
+
+Ідеї та повідомлення про помилки — у [Issues](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/issues)
+та [Discussions](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/discussions). Правила
+внеску — у [CONTRIBUTING.md](CONTRIBUTING.md), історія змін — у [CHANGELOG.md](CHANGELOG.md).
+
 ## Для розробників
 
 ```bash
@@ -79,7 +102,8 @@ pnpm smoke
 ```
 
 Архітектура та внутрішні деталі — у [`docs/`](docs/). Windows-збирання описано в
-[`docs/WINDOWS_NOTES.md`](docs/WINDOWS_NOTES.md).
+[`docs/WINDOWS_NOTES.md`](docs/WINDOWS_NOTES.md), вигадані демо-дані та запис
+скриншотів/відео — у [`demo/README.md`](demo/README.md).
 
 ## Ліцензія
 

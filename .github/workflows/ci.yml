@@ -1,8 +1,9 @@
 name: CI
 
-# Автоматические запуски отключены, чтобы не расходовать лимит GitHub Actions.
-# При необходимости проверку можно запустить вручную из вкладки Actions.
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 jobs:

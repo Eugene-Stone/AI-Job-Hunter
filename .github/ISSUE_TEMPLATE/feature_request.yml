@@ -1,0 +1,42 @@
+name: Пропозиція
+description: Запропонувати нову можливість або покращення
+title: '[Feature]: '
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Яку проблему це вирішує
+      description: Опишіть задачу користувача, а не лише готове рішення.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Запропоноване рішення
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Розглянуті альтернативи
+  - type: dropdown
+    id: area
+    attributes:
+      label: Область
+      options:
+        - Збір вакансій / адаптери
+        - AI-оцінка та листи
+        - Браузер / відгуки
+        - Інтерфейс і зручність
+        - Дані / експорт / відновлення
+        - Інше
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Перевірки
+      options:
+        - label: Я шукав схожі пропозиції перед створенням цієї.
+          required: true

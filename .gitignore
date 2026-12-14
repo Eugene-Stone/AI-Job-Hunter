@@ -49,3 +49,8 @@ desktop.ini
 .idea
 .vscode/
 _temp/
+
+# Демо-данные и артефакты записи (генерируются demo/*.mjs)
+/demo/user-data/
+/demo/screenshots/
+/demo/video/

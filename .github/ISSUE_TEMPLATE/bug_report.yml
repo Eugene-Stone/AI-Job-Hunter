@@ -1,0 +1,71 @@
+name: Баг-репорт
+description: Повідомити про помилку в застосунку
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Дякуємо за звіт! **Не додавайте** реальні CV, профілі, бази даних, cookies і API-ключі.
+        Діагностичний JSON можна отримати в застосунку: «Налаштування» → «Діагностика» (без секретів).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Що сталося
+      description: Опишіть помилку та що ви очікували побачити.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Кроки відтворення
+      placeholder: |
+        1. Відкрити ...
+        2. Натиснути ...
+        3. Побачити ...
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Платформа
+      options:
+        - macOS (Apple Silicon / arm64)
+        - macOS (Intel / x64)
+        - Windows 10/11 (x64)
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версія застосунку
+      placeholder: '0.1.0'
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Джерело вакансій (якщо стосується)
+      multiple: true
+      options:
+        - Djinni
+        - DOU
+        - Robota.ua
+        - Work.ua
+        - Інше / не стосується
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи або діагностика
+      description: Вставте релевантні рядки логів. Переконайтеся, що там немає персональних даних і ключів.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Перевірки
+      options:
+        - label: Я перевірив, що в issue немає персональних даних, API-ключів і cookies.
+          required: true
+        - label: Я шукав схожі issue перед створенням цієї.
+          required: true

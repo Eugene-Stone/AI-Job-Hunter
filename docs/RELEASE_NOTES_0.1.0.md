@@ -4,7 +4,7 @@
 з кількох платформ, прибирає дублікати, оцінює відповідність вашому профілю
 і допомагає підготувати відгук.
 
-![App](images/app/overview-light.png)
+<img src="https://raw.githubusercontent.com/Eugene-Stone/AI-Vacancy-Hunter/main/docs/images/app/overview-light.png" width="900" alt="Огляд AI Vacancy Hunter" />
 
 ## Навіщо це потрібно
 
