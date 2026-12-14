@@ -351,6 +351,8 @@ export const ru = {
   'application.letterLanguage': 'Язык письма',
   'application.letterLanguageAuto': 'Как в вакансии',
   'application.letterLanguageUk': 'Украинский',
+  'application.letterLanguageEn': 'Английский',
+  'application.letterLanguageRu': 'Русский',
   'application.generatingLetter': 'Формируем письмо…',
   'application.generateLetterHint':
     'ИИ проанализирует вакансию, резюме и письмо из профиля. Результат будет использован при отклике.',
@@ -458,8 +460,11 @@ export const ru = {
   'applications.title': 'Отклики',
   'applications.subtitle': 'История отправленных откликов и их статусы',
   'applications.letterBatchStart': 'Сформировать отклики',
+  'applications.letterBatchLanguageTitle': 'Язык писем',
   'applications.letterBatchConfirm':
-    'Сформировать письма для {count} вакансий? Текст резюме будет отправлен AI-провайдеру.',
+    'Сформировать письма для {count} вакансий? Выберите язык — текст резюме будет отправлен AI-провайдеру.',
+  'applications.letterBatchConfirmAction': 'Сформировать',
+  'applications.letterBatchGenerating': 'Формируем…',
   'applications.letterBatchProgress': 'Формирование сопроводительных писем',
   'applications.letterBatchGenerated': 'Сформировано',
   'applications.letterBatchRemaining': 'Осталось',

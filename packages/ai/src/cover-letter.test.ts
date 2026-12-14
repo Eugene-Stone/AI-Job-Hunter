@@ -7,6 +7,7 @@ import {
   isCompleteCoverLetter,
   isEchoOfCoverLetter,
   isPlausibleCoverLetter,
+  matchesCoverLetterLanguage,
   matchesVacancyLanguage,
   MAX_COVER_LETTER_CHARACTERS,
 } from './cover-letter';
@@ -231,6 +232,30 @@ describe('forced cover letter language', () => {
     const messages = buildCoverLetterMessages({ ...input, language: 'uk' });
     expect(messages.user).toContain('Write the letter in Ukrainian');
     expect(messages.user).toContain('"language": "uk"');
+  });
+
+  it('asks for English and Russian when forced', () => {
+    const english = buildCoverLetterMessages({ ...input, language: 'en' });
+    expect(english.user).toContain('Write the letter in English');
+    expect(english.user).toContain('"language": "en"');
+    const russian = buildCoverLetterMessages({ ...input, language: 'ru' });
+    expect(russian.user).toContain('Write the letter in Russian');
+    expect(russian.user).toContain('"language": "ru"');
+  });
+
+  it('validates forced letter languages', () => {
+    const english =
+      'Dear team, I have ten years of experience building React applications. Best regards, Eugene.';
+    const ukrainian =
+      'Вітаю! Понад десять років досвіду у веброзробці, з них шість років із React. З повагою, Євген.';
+    const russian =
+      'Здравствуйте! Более десяти лет опыта в веб-разработке, из них шесть лет с React. С уважением, Евгений.';
+    expect(matchesCoverLetterLanguage(english, 'en', 'Русская вакансия')).toBe(true);
+    expect(matchesCoverLetterLanguage(ukrainian, 'en', 'English vacancy')).toBe(false);
+    expect(matchesCoverLetterLanguage(ukrainian, 'uk', 'English vacancy')).toBe(true);
+    expect(matchesCoverLetterLanguage(russian, 'uk', 'English vacancy')).toBe(false);
+    expect(matchesCoverLetterLanguage(russian, 'ru', 'English vacancy')).toBe(true);
+    expect(matchesCoverLetterLanguage(ukrainian, 'ru', 'English vacancy')).toBe(false);
   });
 
   it('detects a Cyrillic letter', () => {

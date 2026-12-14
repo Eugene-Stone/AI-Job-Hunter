@@ -16,6 +16,7 @@ import {
   copyTextResultSchema,
   coverLetterSaveInputSchema,
   coverLetterBatchStatusSchema,
+  coverLetterBatchStartInputSchema,
   generateCoverLetterInputSchema,
   generatedCoverLetterSchema,
   saveCoverLetterInputSchema,
@@ -275,9 +276,9 @@ export async function registerIpcHandlers(): Promise<void> {
   );
   expose(
     IPC_CHANNELS.applicationsCoverLetterBatchStart,
-    noInput,
+    coverLetterBatchStartInputSchema,
     coverLetterBatchStatusSchema,
-    startCoverLetterBatch,
+    (input) => startCoverLetterBatch(input.language),
   );
   expose(
     IPC_CHANNELS.applicationsCoverLetterBatchStop,

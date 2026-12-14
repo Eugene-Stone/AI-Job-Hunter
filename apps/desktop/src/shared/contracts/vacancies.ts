@@ -47,7 +47,7 @@ export const evaluationSchema = z.object({
 
 export type Evaluation = z.infer<typeof evaluationSchema>;
 
-export const coverLetterLanguageSchema = z.enum(['auto', 'uk']);
+export const coverLetterLanguageSchema = z.enum(['auto', 'uk', 'en', 'ru']);
 
 export type CoverLetterLanguage = z.infer<typeof coverLetterLanguageSchema>;
 
@@ -57,6 +57,12 @@ export const generateCoverLetterInputSchema = z.object({
 });
 
 export type GenerateCoverLetterInput = z.infer<typeof generateCoverLetterInputSchema>;
+
+export const coverLetterBatchStartInputSchema = z.object({
+  language: coverLetterLanguageSchema.default('auto'),
+});
+
+export type CoverLetterBatchStartInput = z.infer<typeof coverLetterBatchStartInputSchema>;
 
 export const saveCoverLetterInputSchema = z.object({
   jobId: z.string().min(1),

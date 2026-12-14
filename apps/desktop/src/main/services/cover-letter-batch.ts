@@ -4,7 +4,7 @@ import {
   listJobsForApplicationBatch,
 } from '@ai-vacancy-hunter/database';
 import { isRoleRelevant } from '@ai-vacancy-hunter/domain';
-import { isOpenRouterFreeModel } from '@ai-vacancy-hunter/ai';
+import { isOpenRouterFreeModel, type CoverLetterLanguage } from '@ai-vacancy-hunter/ai';
 import { like } from 'drizzle-orm';
 import type { CoverLetterBatchStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
@@ -88,7 +88,9 @@ export async function getCoverLetterBatchStatus(): Promise<CoverLetterBatchStatu
   return { ...status, available: (await buildCandidates()).length };
 }
 
-export async function startCoverLetterBatch(): Promise<CoverLetterBatchStatus> {
+export async function startCoverLetterBatch(
+  language: CoverLetterLanguage = 'auto',
+): Promise<CoverLetterBatchStatus> {
   if (status.running) {
     throw new HandlerError('UNAVAILABLE', 'Формирование писем уже выполняется');
   }
@@ -123,7 +125,7 @@ export async function startCoverLetterBatch(): Promise<CoverLetterBatchStatus> {
     startedAt: new Date().toISOString(),
   };
 
-  void runBatch(candidates, controller.signal, delayMs);
+  void runBatch(candidates, controller.signal, delayMs, language);
   return getCoverLetterBatchStatus();
 }
 
@@ -131,6 +133,7 @@ async function runBatch(
   jobs: Array<{ id: string; title: string; sourceName: string | null; adapterKey: string | null }>,
   signal: AbortSignal,
   delayMs: number,
+  language: CoverLetterLanguage,
 ): Promise<void> {
   for (const [index, job] of jobs.entries()) {
     if (signal.aborted) break;
@@ -148,7 +151,7 @@ async function runBatch(
       if (existing) {
         status.generated += 1;
       } else {
-        await generateCoverLetterForJob(job.id, 'auto');
+        await generateCoverLetterForJob(job.id, language);
         status.generated += 1;
       }
     } catch (error) {

@@ -129,7 +129,7 @@ export interface CommonDesktopApi {
       language?: CoverLetterLanguage,
     ): Promise<IpcResult<GeneratedCoverLetter>>;
     save(jobId: string, text: string): Promise<IpcResult<GeneratedCoverLetter>>;
-    batchStart(): Promise<IpcResult<CoverLetterBatchStatus>>;
+    batchStart(language?: CoverLetterLanguage): Promise<IpcResult<CoverLetterBatchStatus>>;
     batchStop(): Promise<IpcResult<CoverLetterBatchStatus>>;
     batchStatus(): Promise<IpcResult<CoverLetterBatchStatus>>;
   };

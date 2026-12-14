@@ -346,6 +346,8 @@ export const uk = {
   'application.letterLanguage': 'Мова листа',
   'application.letterLanguageAuto': 'Як у вакансії',
   'application.letterLanguageUk': 'Українська',
+  'application.letterLanguageEn': 'Англійська',
+  'application.letterLanguageRu': 'Російська',
   'application.generatingLetter': 'Формуємо лист…',
   'application.generateLetterHint':
     'ШІ проаналізує вакансію, резюме та лист із профілю. Результат буде використано для відгуку.',
@@ -453,8 +455,11 @@ export const uk = {
   'applications.title': 'Відгуки',
   'applications.subtitle': 'Історія надісланих відгуків та їхні статуси',
   'applications.letterBatchStart': 'Сформувати відгуки',
+  'applications.letterBatchLanguageTitle': 'Мова листів',
   'applications.letterBatchConfirm':
-    'Сформувати відгуки для {count} вакансій? Текст резюме буде надіслано провайдеру AI.',
+    'Сформувати листи для {count} вакансій? Оберіть мову — текст резюме буде надіслано провайдеру AI.',
+  'applications.letterBatchConfirmAction': 'Сформувати',
+  'applications.letterBatchGenerating': 'Формуємо…',
   'applications.letterBatchProgress': 'Формування супровідних листів',
   'applications.letterBatchGenerated': 'Сформовано',
   'applications.letterBatchRemaining': 'Залишилося',

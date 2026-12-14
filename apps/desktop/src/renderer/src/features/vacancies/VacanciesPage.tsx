@@ -34,6 +34,15 @@ function getStatusOptions(): Array<{ value: string; label: string }> {
   ];
 }
 
+function getLetterLanguageOptions(): Array<{ value: CoverLetterLanguage; label: string }> {
+  return [
+    { value: 'auto', label: t('application.letterLanguageAuto') },
+    { value: 'uk', label: t('application.letterLanguageUk') },
+    { value: 'en', label: t('application.letterLanguageEn') },
+    { value: 'ru', label: t('application.letterLanguageRu') },
+  ];
+}
+
 const SALARY_PERIOD_KEYS: Record<string, MessageKey> = {
   monthly: 'salary.monthly',
   hourly: 'salary.hourly',
@@ -219,6 +228,8 @@ export function VacanciesPage(): ReactElement {
   const [letterDraft, setLetterDraft] = useState('');
   const [letterSaving, setLetterSaving] = useState(false);
   const [letterBatch, setLetterBatch] = useState<CoverLetterBatchStatus | null>(null);
+  const [letterBatchLanguage, setLetterBatchLanguage] = useState<CoverLetterLanguage>('auto');
+  const [letterBatchDialogOpen, setLetterBatchDialogOpen] = useState(false);
   const [letterBatchBusy, setLetterBatchBusy] = useState(false);
   const [letterBatchStopping, setLetterBatchStopping] = useState(false);
   const [hideLetterBatchPanel, setHideLetterBatchPanel] = useState(false);
@@ -553,18 +564,16 @@ export function VacanciesPage(): ReactElement {
     };
   }, []);
 
-  const startLetterBatch = async (): Promise<void> => {
+  const startLetterBatch = async (language: CoverLetterLanguage = 'auto'): Promise<void> => {
     const count = letterBatch?.available ?? 0;
     if (count <= 0) return;
-    if (!window.confirm(t('applications.letterBatchConfirm').replace('{count}', String(count)))) {
-      return;
-    }
+    setLetterBatchDialogOpen(false);
     setHideLetterBatchPanel(false);
     setLetterBatchStopping(false);
     setLetterBatchBusy(true);
     setError('');
     try {
-      setLetterBatch(await unwrap(window.api.coverLetters.batchStart()));
+      setLetterBatch(await unwrap(window.api.coverLetters.batchStart(language)));
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -910,7 +919,10 @@ export function VacanciesPage(): ReactElement {
               <button
                 type="button"
                 className="button button--small"
-                onClick={() => void startLetterBatch()}
+                onClick={() => {
+                  setLetterBatchLanguage('auto');
+                  setLetterBatchDialogOpen(true);
+                }}
                 disabled={
                   letterBatchBusy || (letterBatch?.available ?? 0) <= 0 || evalRun?.running === true
                 }
@@ -1547,8 +1559,11 @@ export function VacanciesPage(): ReactElement {
                           }
                           disabled={letterBusy || letterEditing}
                         >
-                          <option value="auto">{t('application.letterLanguageAuto')}</option>
-                          <option value="uk">{t('application.letterLanguageUk')}</option>
+                          {getLetterLanguageOptions().map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
                         </select>
                         <button
                           type="button"
@@ -1648,6 +1663,49 @@ export function VacanciesPage(): ReactElement {
                 </div>
               ) : null}
             </aside>
+          </div>
+        </Modal>
+      ) : null}
+
+      {letterBatchDialogOpen ? (
+        <Modal
+          title={t('applications.letterBatchLanguageTitle')}
+          onClose={() => setLetterBatchDialogOpen(false)}
+          footer={
+            <>
+              <button
+                type="button"
+                className="button"
+                onClick={() => setLetterBatchDialogOpen(false)}
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => void startLetterBatch(letterBatchLanguage)}
+                disabled={letterBatchBusy}
+              >
+                {letterBatchBusy
+                  ? t('applications.letterBatchGenerating')
+                  : t('applications.letterBatchConfirmAction')}
+              </button>
+            </>
+          }
+        >
+          <div className="section-stack">
+            <p className="muted-small">
+              {t('applications.letterBatchConfirm').replace(
+                '{count}',
+                String(letterBatch?.available ?? 0),
+              )}
+            </p>
+            <SelectField
+              label={t('application.letterLanguage')}
+              value={letterBatchLanguage}
+              onChange={(value) => setLetterBatchLanguage(value as CoverLetterLanguage)}
+              options={getLetterLanguageOptions()}
+            />
           </div>
         </Modal>
       ) : null}

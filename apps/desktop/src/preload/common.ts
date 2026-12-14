@@ -58,7 +58,10 @@ export const commonApi: CommonDesktopApi = {
       ipcRenderer.invoke(IPC_CHANNELS.applicationsGenerateCoverLetter, { jobId, language }),
     save: (jobId, text) =>
       ipcRenderer.invoke(IPC_CHANNELS.applicationsSaveCoverLetter, { jobId, text }),
-    batchStart: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterBatchStart),
+    batchStart: (language) =>
+      ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterBatchStart, {
+        language: language ?? 'auto',
+      }),
     batchStop: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterBatchStop),
     batchStatus: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterBatchStatus),
   },

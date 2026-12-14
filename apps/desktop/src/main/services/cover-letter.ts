@@ -8,12 +8,11 @@ import {
   type CoverLetterLanguage,
   collectCoverLetterLinks,
   finalizeCoverLetterText,
-  isCyrillicLetter,
+  matchesCoverLetterLanguage,
   isCompleteCoverLetter,
   isEchoOfCoverLetter,
   isOpenRouterFreeModel,
   isPlausibleCoverLetter,
-  matchesVacancyLanguage,
 } from '@ai-vacancy-hunter/ai';
 import type { GeneratedCoverLetter } from '@shared/contracts';
 import { z } from 'zod';
@@ -163,10 +162,11 @@ export async function generateCoverLetterForJob(
       );
 
       const candidate = finalizeCoverLetterText(result.text, links, MAX_COVER_LETTER_CHARACTERS);
-      const languageMatches =
-        language === 'uk'
-          ? isCyrillicLetter(candidate)
-          : matchesVacancyLanguage(candidate, job.description ?? '');
+      const languageMatches = matchesCoverLetterLanguage(
+        candidate,
+        language,
+        job.description ?? '',
+      );
       const plausible = isPlausibleCoverLetter(candidate);
       const complete = isCompleteCoverLetter(result.text);
       const echo = isEchoOfCoverLetter(candidate, baseText);
