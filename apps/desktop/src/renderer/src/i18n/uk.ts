@@ -41,6 +41,7 @@ export const uk = {
   'common.testing': 'Перевірка…',
   'common.never': 'ніколи',
   'common.notSet': 'не задано',
+  'error.aiKeyMissing': 'AI-ключ не задано. Вкажіть його в налаштуваннях.',
 
   'dashboard.title': 'Огляд',
   'dashboard.subtitle': 'Стан програми та локальної бази даних',

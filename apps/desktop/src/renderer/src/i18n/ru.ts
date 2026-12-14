@@ -43,6 +43,7 @@ export const ru = {
   'common.testing': 'Проверка…',
   'common.never': 'никогда',
   'common.notSet': 'не задано',
+  'error.aiKeyMissing': 'AI-ключ не задан. Укажите его в Настройках.',
 
   'dashboard.title': 'Обзор',
   'dashboard.subtitle': 'Состояние приложения и локальной базы данных',

@@ -9,6 +9,9 @@ export type Locale = 'uk' | 'ru';
 
 const STORAGE_KEY = 'avh.locale';
 const dictionaries = { uk, ru } satisfies Record<Locale, Record<MessageKey, string>>;
+const backendErrorKeys: Partial<Record<string, MessageKey>> = {
+  'AI-ключ не задан. Укажите его в Настройках.': 'error.aiKeyMissing',
+};
 const listeners = new Set<() => void>();
 
 function isLocale(value: string | null): value is Locale {
@@ -65,4 +68,9 @@ export function getIntlLocale(): string {
 
 export function t(key: MessageKey): string {
   return dictionaries[locale][key];
+}
+
+export function localizeBackendError(message: string): string {
+  const key = backendErrorKeys[message];
+  return key ? t(key) : message;
 }
