@@ -53,6 +53,10 @@ Instead of dozens of tabs, spreadsheets and repetitive actions:
 4. Start a scan.
 5. Review vacancies, run AI evaluation and prepare cover letters.
 
+> **You can use the app without an AI key.** Vacancy collection, filters, sorting,
+> availability checks, personal exclusion rules and manual work run locally without AI.
+> An AI key is only required for AI evaluation and cover letter generation.
+
 ## Installation
 
 Ready-to-use builds are on [GitHub Releases](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/releases/latest).

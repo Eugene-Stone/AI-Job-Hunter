@@ -12,28 +12,7 @@ import { Switch } from '@/components/Switch';
 import { getIntlLocale, getLocale, t, type MessageKey } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
 
-const PLACEHOLDER_HOSTS = new Set([
-  'djinni.co',
-  'jobs.dou.ua',
-  'robota.ua',
-  'www.work.ua',
-  'work.ua',
-]);
-
-/** Стартовый источник — домашняя страница площадки без поисковых фильтров. */
-function isPlaceholderSource(source: SourceDto): boolean {
-  try {
-    const url = new URL(source.searchUrl);
-    return (
-      PLACEHOLDER_HOSTS.has(url.hostname.toLowerCase()) &&
-      (url.pathname === '/' || url.pathname === '') &&
-      !url.search &&
-      !url.hash
-    );
-  } catch {
-    return false;
-  }
-}
+import { isPlaceholderSourceUrl } from './source-url';
 
 const ADAPTER_LABEL_KEYS: Record<AdapterKey, MessageKey> = {
   djinni: 'sources.adapter.djinni',
@@ -505,7 +484,7 @@ export function SourcesPage(): ReactElement {
                       <span className="source-row__url" title={source.searchUrl}>
                         {source.searchUrl}
                       </span>
-                      {isPlaceholderSource(source) ? (
+                      {isPlaceholderSourceUrl(source.searchUrl) ? (
                         <span className="source-row__hint">{t('sources.placeholderHint')}</span>
                       ) : null}
                       <span className="source-row__meta">
@@ -565,10 +544,10 @@ export function SourcesPage(): ReactElement {
                           scanStatus?.running === true ||
                           busyId === source.id ||
                           !SUPPORTED_ADAPTERS.has(source.adapterKey) ||
-                          isPlaceholderSource(source)
+                          isPlaceholderSourceUrl(source.searchUrl)
                         }
                         title={
-                          isPlaceholderSource(source)
+                          isPlaceholderSourceUrl(source.searchUrl)
                             ? t('sources.scanNeedsUrl')
                             : SUPPORTED_ADAPTERS.has(source.adapterKey)
                               ? t('sources.scan')

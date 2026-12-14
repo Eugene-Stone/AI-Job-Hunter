@@ -450,6 +450,9 @@ export function SettingsPage(): ReactElement {
         <p className="muted-small" style={{ marginTop: 6 }}>
           {t('settings.ai.openRouterHint')}
         </p>
+        <div className="status-line status-line--info" style={{ marginTop: 10 }}>
+          {t('settings.ai.optionalNote')}
+        </div>
 
         <div className="section-stack" style={{ marginTop: 12 }}>
           <div className="form-grid">

@@ -2135,6 +2135,119 @@ select.input {
   margin-top: 2px;
 }
 
+/* ---------- Onboarding checklist (dashboard) ---------- */
+
+.onboarding-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.onboarding-checklist__head {
+  align-items: flex-start;
+}
+
+.onboarding-checklist__head .panel__title {
+  margin-bottom: 2px;
+}
+
+.onboarding-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onboarding-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.onboarding-step--done {
+  border-color: color-mix(in srgb, var(--success) 30%, var(--border));
+  background: color-mix(in srgb, var(--success-soft) 55%, var(--surface));
+}
+
+.onboarding-step--optional {
+  background: var(--surface);
+}
+
+.onboarding-step__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  margin-top: 1px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.onboarding-step--done .onboarding-step__mark {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.onboarding-step__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.onboarding-step__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.onboarding-step__hint {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.onboarding-step__note {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.onboarding-step__action {
+  flex: 0 0 auto;
+  padding-top: 1px;
+}
+
+@media (max-width: 720px) {
+  .onboarding-step {
+    flex-wrap: wrap;
+  }
+
+  .onboarding-step__action {
+    width: 100%;
+    padding-left: 34px;
+  }
+}
+
 /* ---------- Toasts ---------- */
 
 .toast-host {

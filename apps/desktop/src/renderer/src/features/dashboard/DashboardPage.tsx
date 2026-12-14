@@ -9,11 +9,17 @@ import { Badge } from '@/components/Badge';
 import { PageHeader } from '@/components/PageHeader';
 import { StatCard } from '@/components/StatCard';
 import { useIpcData } from '@/app/useIpcData';
+import { isPlaceholderSourceUrl } from '@/features/sources/source-url';
 import { errorMessage, unwrap } from '@/lib/ipc';
 
 const loadInfo = () => window.api.app.getInfo();
 const loadDbHealth = () => window.api.db.getHealth();
 const loadSummary = () => window.api.dashboard.getSummary();
+const loadAiSettings = () => window.api.ai.getSettings();
+const loadBrowserStatus = () => window.api.browser.getStatus();
+const loadProfile = () => window.api.profile.get();
+const loadCvStatus = () => window.api.documents.getCv();
+const loadSources = () => window.api.sources.list();
 
 const ADAPTER_LABEL_KEYS: Record<string, MessageKey> = {
   djinni: 'sources.adapter.djinni',
@@ -53,6 +59,11 @@ export function DashboardPage(): ReactElement {
 
   const [summaryVersion, setSummaryVersion] = useState(0);
   const summary = useIpcData(loadSummary, summaryVersion);
+  const ai = useIpcData(loadAiSettings);
+  const browserStatus = useIpcData(loadBrowserStatus);
+  const profile = useIpcData(loadProfile);
+  const cvStatus = useIpcData(loadCvStatus);
+  const sources = useIpcData(loadSources);
 
   const [scan, setScan] = useState<ScanStatus | null>(null);
   const [scanBusy, setScanBusy] = useState(false);
@@ -109,9 +120,174 @@ export function DashboardPage(): ReactElement {
     }
   };
 
+  const onboardingLoaded =
+    ai.status !== 'loading' &&
+    browserStatus.status !== 'loading' &&
+    profile.status !== 'loading' &&
+    cvStatus.status !== 'loading' &&
+    sources.status !== 'loading' &&
+    summary.status !== 'loading';
+  const browserDone =
+    browserStatus.status === 'ready' &&
+    browserStatus.data.installed &&
+    browserStatus.data.phase !== 'error';
+  const aiDone = ai.status === 'ready' && ai.data.hasApiKey;
+  const profileDone =
+    profile.status === 'ready' &&
+    profile.data.fullName.trim().length > 0 &&
+    (profile.data.desiredTitles.length > 0 || profile.data.mainTechnologies.length > 0);
+  const cvDone =
+    cvStatus.status === 'ready' && cvStatus.data.available && cvStatus.data.metadata !== null;
+  const profileStepDone = profileDone && cvDone;
+  const sourcesDone =
+    sources.status === 'ready' &&
+    sources.data.some((source) => source.enabled && !isPlaceholderSourceUrl(source.searchUrl));
+  const scanDone = summary.status === 'ready' && summary.data.jobsTotal > 0;
+  const requiredStepsDone = [browserDone, profileStepDone, sourcesDone, scanDone].filter(
+    Boolean,
+  ).length;
+  const onboardingComplete = browserDone && profileStepDone && sourcesDone && scanDone;
+  const nextRequiredStep = !browserDone
+    ? 'browser'
+    : !profileStepDone
+      ? 'profile'
+      : !sourcesDone
+        ? 'sources'
+        : !scanDone
+          ? 'scan'
+          : null;
+
+  const stepActionClass = (id: string): string =>
+    id === nextRequiredStep ? 'button button--small button--primary' : 'button button--small';
+
+  const onboardingSteps: Array<{
+    id: 'browser' | 'ai' | 'profile' | 'sources' | 'scan';
+    title: string;
+    hint: string;
+    note?: string;
+    done: boolean;
+    optional?: boolean;
+    action: ReactElement | null;
+  }> = [
+    {
+      id: 'browser',
+      title: t('dashboard.onboarding.browser.title'),
+      hint: t('dashboard.onboarding.browser.hint'),
+      done: browserDone,
+      action: browserDone ? null : (
+        <Link className={stepActionClass('browser')} to="/settings?focus=browser">
+          {t('dashboard.onboarding.action.browser')}
+        </Link>
+      ),
+    },
+    {
+      id: 'ai',
+      title: t('dashboard.onboarding.ai.title'),
+      hint: t('dashboard.onboarding.ai.hint'),
+      note: t('dashboard.onboarding.ai.note'),
+      done: aiDone,
+      optional: true,
+      action: aiDone ? null : (
+        <Link className={stepActionClass('ai')} to="/settings">
+          {t('dashboard.onboarding.action.ai')}
+        </Link>
+      ),
+    },
+    {
+      id: 'profile',
+      title: t('dashboard.onboarding.profile.title'),
+      hint: t('dashboard.onboarding.profile.hint'),
+      done: profileStepDone,
+      action: profileStepDone ? null : (
+        <Link className={stepActionClass('profile')} to="/profile">
+          {t('dashboard.onboarding.action.profile')}
+        </Link>
+      ),
+    },
+    {
+      id: 'sources',
+      title: t('dashboard.onboarding.sources.title'),
+      hint: t('dashboard.onboarding.sources.hint'),
+      done: sourcesDone,
+      action: sourcesDone ? null : (
+        <Link className={stepActionClass('sources')} to="/sources">
+          {t('dashboard.onboarding.action.sources')}
+        </Link>
+      ),
+    },
+    {
+      id: 'scan',
+      title: t('dashboard.onboarding.scan.title'),
+      hint: t('dashboard.onboarding.scan.hint'),
+      done: scanDone,
+      action: scanDone ? null : (
+        <button
+          type="button"
+          className={stepActionClass('scan')}
+          onClick={() => void startScan()}
+          disabled={scanBusy || scan?.running === true || !sourcesDone}
+          title={!sourcesDone ? t('dashboard.scan.noSources') : undefined}
+        >
+          {scanBusy ? t('dashboard.scan.starting') : t('dashboard.onboarding.action.scan')}
+        </button>
+      ),
+    },
+  ];
+
   return (
     <div className="page-stack">
       <PageHeader title={t('dashboard.title')} subtitle={t('dashboard.subtitle')} />
+
+      {onboardingLoaded && !onboardingComplete ? (
+        <section
+          className="panel onboarding-checklist"
+          aria-labelledby="onboarding-checklist-title"
+        >
+          <div className="toolbar onboarding-checklist__head">
+            <div>
+              <h2 className="panel__title" id="onboarding-checklist-title">
+                {t('dashboard.onboarding.title')}
+              </h2>
+              <p className="muted-small">{t('dashboard.onboarding.subtitle')}</p>
+            </div>
+            <span className="badge badge--neutral">
+              {t('dashboard.onboarding.progress')}: {requiredStepsDone} / 4
+            </span>
+          </div>
+          <ol className="onboarding-steps">
+            {onboardingSteps.map((step, index) => (
+              <li
+                key={step.id}
+                className={
+                  step.done
+                    ? 'onboarding-step onboarding-step--done'
+                    : step.optional
+                      ? 'onboarding-step onboarding-step--optional'
+                      : 'onboarding-step'
+                }
+              >
+                <span className="onboarding-step__mark" aria-hidden="true">
+                  {step.done ? '✓' : step.optional ? 'i' : index + 1}
+                </span>
+                <div className="onboarding-step__body">
+                  <span className="onboarding-step__title">
+                    {step.title}
+                    {step.optional ? (
+                      <Badge tone="neutral">{t('dashboard.onboarding.optional')}</Badge>
+                    ) : null}
+                    {step.done ? (
+                      <Badge tone="success">{t('dashboard.onboarding.done')}</Badge>
+                    ) : null}
+                  </span>
+                  {!step.done ? <span className="onboarding-step__hint">{step.hint}</span> : null}
+                  {step.note ? <span className="onboarding-step__note">{step.note}</span> : null}
+                </div>
+                {step.action ? <div className="onboarding-step__action">{step.action}</div> : null}
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
 
       <section className="stats-grid" aria-label={t('dashboard.title')}>
         <StatCard

@@ -239,6 +239,16 @@ describe('application shell', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the first-run checklist and marks the AI key step as optional', async () => {
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Перший запуск' })).toBeInTheDocument();
+    expect(screen.getByText('AI-ключ')).toBeInTheDocument();
+    expect(screen.getByText('Необов’язково')).toBeInTheDocument();
+    expect(screen.getByText(/без AI-ключа працюють збір вакансій/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Налаштувати браузер' })).toBeInTheDocument();
+  });
+
   it('does not show removed status badges and banners', () => {
     render(<App />);
 
