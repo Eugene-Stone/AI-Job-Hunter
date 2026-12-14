@@ -21,6 +21,7 @@ export function AppShell(): ReactElement {
   const { mode, setMode } = useTheme();
   const location = useLocation();
   const [debugBrowser, setDebugBrowser] = useState(false);
+  const showDebugBrowser = isPersonalEdition && debugBrowser;
   const [browserReady, setBrowserReady] = useState<boolean | null>(null);
   const navItems: NavItem[] = [
     { to: '/', label: t('nav.dashboard'), icon: 'dashboard', end: true },
@@ -140,7 +141,7 @@ export function AppShell(): ReactElement {
 
       <main className="workspace">
         <header className="topbar">
-          {debugBrowser ? (
+          {showDebugBrowser ? (
             <span className="status-pill status-pill--debug" title={t('shell.debugBrowserHint')}>
               <span className="status-pill__dot" aria-hidden="true" />
               {t('shell.debugBrowser')}

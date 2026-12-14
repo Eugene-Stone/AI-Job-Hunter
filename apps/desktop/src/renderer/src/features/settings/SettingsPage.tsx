@@ -812,18 +812,22 @@ export function SettingsPage(): ReactElement {
               { value: 'chromium', label: t('settings.browser.chromium') },
             ]}
           />
-          <CheckboxField
-            label={t('settings.browser.headless')}
-            checked={browser.headless}
-            onChange={(checked) => setBrowser({ ...browser, headless: checked })}
-            hint={t('settings.browser.headlessHint')}
-          />
-          <CheckboxField
-            label={t('settings.browser.debugWindow')}
-            checked={browser.showBackgroundWindow}
-            onChange={(checked) => setBrowser({ ...browser, showBackgroundWindow: checked })}
-            hint={t('settings.browser.debugWindowHint')}
-          />
+          {isPersonalEdition ? (
+            <>
+              <CheckboxField
+                label={t('settings.browser.headless')}
+                checked={browser.headless}
+                onChange={(checked) => setBrowser({ ...browser, headless: checked })}
+                hint={t('settings.browser.headlessHint')}
+              />
+              <CheckboxField
+                label={t('settings.browser.debugWindow')}
+                checked={browser.showBackgroundWindow}
+                onChange={(checked) => setBrowser({ ...browser, showBackgroundWindow: checked })}
+                hint={t('settings.browser.debugWindowHint')}
+              />
+            </>
+          ) : null}
           <div className="inline-actions">
             <button
               type="button"

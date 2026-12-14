@@ -152,16 +152,25 @@ export async function testAiConnection(): Promise<AiConnectionResult> {
 }
 
 export async function getBrowserSettings(): Promise<BrowserSettings> {
-  return getSetting(getDatabase().db, BROWSER_KEY, browserSettingsSchema, defaultBrowserSettings());
-}
-
-export async function saveBrowserSettings(input: BrowserSettings): Promise<BrowserSettings> {
-  return setSetting(
+  const settings = await getSetting(
     getDatabase().db,
     BROWSER_KEY,
     browserSettingsSchema,
-    browserSettingsSchema.parse(input),
+    defaultBrowserSettings(),
   );
+  if (isPersonalEdition) return settings;
+  // Production: отладочные режимы браузера всегда выключены (фоновые проверки
+  // без окна, ручной вход — с видимым окном) и не зависят от старых данных.
+  return { ...settings, headless: false, showBackgroundWindow: false };
+}
+
+export async function saveBrowserSettings(input: BrowserSettings): Promise<BrowserSettings> {
+  const parsed = browserSettingsSchema.parse(input);
+  if (!isPersonalEdition) {
+    parsed.headless = false;
+    parsed.showBackgroundWindow = false;
+  }
+  return setSetting(getDatabase().db, BROWSER_KEY, browserSettingsSchema, parsed);
 }
 
 export async function getLimitSettings(): Promise<LimitSettings> {
