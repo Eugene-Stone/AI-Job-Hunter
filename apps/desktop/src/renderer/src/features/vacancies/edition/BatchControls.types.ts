@@ -1,6 +1,5 @@
 export interface ApplicationBatchControlsProps {
   totalAll: number;
-  maxPerRun: number;
   realSubmissionEnabled: boolean;
   evalRunning: boolean;
   availabilityRunning: boolean;

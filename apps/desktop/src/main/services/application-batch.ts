@@ -13,10 +13,11 @@ import { getDatabase } from './database';
 import { getLimitSettings } from './settings';
 import { parseForm, submitApplication } from './applications';
 
-function idleStatus(): ApplicationBatchStatus {
+function idleStatus(available = 0): ApplicationBatchStatus {
   return {
     running: false,
     total: 0,
+    available,
     processed: 0,
     submitted: 0,
     unconfirmed: 0,
@@ -35,7 +36,8 @@ let status: ApplicationBatchStatus = idleStatus();
 let controller: AbortController | null = null;
 
 export async function getApplicationBatchStatus(): Promise<ApplicationBatchStatus> {
-  return { ...status };
+  if (status.running) return { ...status };
+  return { ...status, available: (await buildCandidates()).length };
 }
 
 export function resetApplicationBatchStatus(): void {
@@ -68,7 +70,7 @@ async function buildCandidates(): Promise<
     }));
 }
 
-export async function startApplicationBatch(): Promise<ApplicationBatchStatus> {
+export async function startApplicationBatch(limit?: number): Promise<ApplicationBatchStatus> {
   if (status.running) {
     throw new HandlerError('UNAVAILABLE', 'Пакетная отправка уже выполняется');
   }
@@ -102,6 +104,16 @@ export async function startApplicationBatch(): Promise<ApplicationBatchStatus> {
     throw new HandlerError('NOT_FOUND', 'Нет вакансий с простой формой для отправки');
   }
 
+  if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
+    throw new HandlerError('UNAVAILABLE', 'Некорректное количество откликов');
+  }
+  if (limit !== undefined && limit > candidates.length) {
+    throw new HandlerError(
+      'UNAVAILABLE',
+      `Можно отправить не больше ${candidates.length} откликов`,
+    );
+  }
+
   const dayStart = new Date();
   dayStart.setHours(0, 0, 0, 0);
   const sentToday = await countSubmittedApplicationsSince(getDatabase().db, dayStart);
@@ -115,15 +127,15 @@ export async function startApplicationBatch(): Promise<ApplicationBatchStatus> {
     );
   }
 
-  const perRun = limits.maxApplicationsPerRun > 0 ? limits.maxApplicationsPerRun : 0;
-  const total = Math.min(perRun, dailyRemaining, candidates.length);
+  const requested = limit ?? candidates.length;
+  const total = Math.min(requested, dailyRemaining, candidates.length);
   if (total === 0) {
-    throw new HandlerError('UNAVAILABLE', 'Лимит откликов за прогон равен 0');
+    throw new HandlerError('UNAVAILABLE', 'Лимит откликов на сегодня исчерпан');
   }
 
   controller = new AbortController();
   status = {
-    ...idleStatus(),
+    ...idleStatus(candidates.length),
     running: true,
     total,
     startedAt: new Date().toISOString(),

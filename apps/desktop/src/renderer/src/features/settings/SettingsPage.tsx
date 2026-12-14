@@ -594,14 +594,6 @@ export function SettingsPage(): ReactElement {
               <p className="muted-small">{t('settings.limits.applicationsHint')}</p>
               <div className="form-grid">
                 <TextField
-                  label={t('settings.limits.perRun')}
-                  type="number"
-                  min={0}
-                  max={50}
-                  value={limits.maxApplicationsPerRun}
-                  onChange={(value) => setLimits({ ...limits, maxApplicationsPerRun: value })}
-                />
-                <TextField
                   label={t('settings.limits.perDay')}
                   type="number"
                   min={0}

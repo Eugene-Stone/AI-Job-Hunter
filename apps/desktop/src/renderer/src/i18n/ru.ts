@@ -473,10 +473,21 @@ export const ru = {
   'applications.letterBatchHint':
     'Формирует письма для вакансий с простой формой без готового письма. Повторно готовые не генерируются.',
   'applications.batchStart': 'Отправить отклики',
+  'applications.batchTitle': 'Сколько откликов отправить?',
+  'applications.batchAvailableText': 'Доступно для отправки: {count}.',
+  'applications.batchModeLabel': 'Количество',
+  'applications.batchModeAll': 'Все доступные ({count})',
+  'applications.batchModeCustom': 'Указать количество',
+  'applications.batchCustomLabel': 'Сколько отправить',
+  'applications.batchCustomHint': 'От 1 до {count}',
+  'applications.batchInvalidCount': 'Укажите целое число от 1 до {count}.',
+  'applications.batchSendAction': 'Отправить',
+  'applications.batchStarting': 'Запуск…',
+  'applications.batchNoCandidates': 'Нет подготовленных вакансий для отправки',
   'applications.batchStop': 'Остановить отправку',
   'applications.batchStopping': 'Остановка…',
   'applications.batchHint':
-    'Реальная пакетная отправка. Останавливается при первом неподтверждённом результате.',
+    'Реальная пакетная отправка. Перед запуском выбирается количество. Останавливается при первом неподтверждённом результате.',
   'applications.batchNeedSetting': 'Включите реальную отправку в Настройках → Лимиты откликов.',
   'applications.batchConfirm':
     'Отправить до {count} реальных откликов? При первом неподтверждённом результате отправка остановится.',
@@ -667,7 +678,6 @@ export const ru = {
   'settings.limits.scanTitle': 'Сканирование',
   'settings.limits.scanBadge': 'приложение',
   'settings.limits.scanHint': 'Настройки сбора вакансий. Не зависят от AI.',
-  'settings.limits.perRun': 'Максимум откликов за прогон',
   'settings.limits.allowRealSubmission': 'Разрешить реальную отправку откликов',
   'settings.limits.allowRealSubmissionHint':
     'По умолчанию выключено. Включайте только для контролируемой проверки: кнопка «Отправить отклик» реально отправит форму.',

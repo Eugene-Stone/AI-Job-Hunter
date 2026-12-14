@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { IPC_CHANNELS } from '@shared/channels';
 import {
+  applicationBatchStartInputSchema,
   applicationBatchStatusSchema,
   applicationDryRunResultSchema,
   applicationListSchema,
@@ -70,9 +71,9 @@ export function registerPersonalIpcHandlers(): void {
   );
   expose(
     IPC_CHANNELS.applicationsBatchStart,
-    noInput,
+    applicationBatchStartInputSchema,
     applicationBatchStatusSchema,
-    startApplicationBatch,
+    (input) => startApplicationBatch(input.limit),
   );
   expose(
     IPC_CHANNELS.applicationsBatchStop,

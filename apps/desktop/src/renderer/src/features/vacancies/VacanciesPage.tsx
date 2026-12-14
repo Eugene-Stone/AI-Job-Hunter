@@ -234,7 +234,6 @@ export function VacanciesPage(): ReactElement {
   const [letterBatchStopping, setLetterBatchStopping] = useState(false);
   const [hideLetterBatchPanel, setHideLetterBatchPanel] = useState(false);
   const [realSubmissionEnabled, setRealSubmissionEnabled] = useState(false);
-  const [maxPerRun, setMaxPerRun] = useState(0);
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
   const previousEvalRunning = useRef(false);
@@ -260,7 +259,6 @@ export function VacanciesPage(): ReactElement {
         const result = await window.api.limits.getSettings();
         if (active && result.ok) {
           setRealSubmissionEnabled(result.data.allowRealSubmission);
-          setMaxPerRun(result.data.maxApplicationsPerRun);
         }
       } catch {
         // Настройка не должна ломать страницу.
@@ -1115,7 +1113,6 @@ export function VacanciesPage(): ReactElement {
 
       <ApplicationBatchControls
         totalAll={totalAll}
-        maxPerRun={maxPerRun}
         realSubmissionEnabled={realSubmissionEnabled}
         evalRunning={evalRun?.running === true}
         availabilityRunning={availability?.running === true}

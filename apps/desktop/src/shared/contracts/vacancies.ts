@@ -259,9 +259,16 @@ export type ApplicationListItem = z.infer<typeof applicationListItemSchema>;
 
 export const applicationListSchema = z.array(applicationListItemSchema);
 
+export const applicationBatchStartInputSchema = z.object({
+  limit: z.number().int().positive().optional(),
+});
+
+export type ApplicationBatchStartInput = z.infer<typeof applicationBatchStartInputSchema>;
+
 export const applicationBatchStatusSchema = z.object({
   running: z.boolean(),
   total: z.number().int().nonnegative(),
+  available: z.number().int().nonnegative(),
   processed: z.number().int().nonnegative(),
   submitted: z.number().int().nonnegative(),
   unconfirmed: z.number().int().nonnegative(),

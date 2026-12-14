@@ -468,10 +468,21 @@ export const uk = {
   'applications.letterBatchHint':
     'Формує листи для вакансій із простою формою, для яких ще немає готового листа. Готові листи повторно не створюються.',
   'applications.batchStart': 'Надіслати відгуки',
+  'applications.batchTitle': 'Скільки відгуків надіслати?',
+  'applications.batchAvailableText': 'Доступно для надсилання: {count}.',
+  'applications.batchModeLabel': 'Кількість',
+  'applications.batchModeAll': 'Усі доступні ({count})',
+  'applications.batchModeCustom': 'Вказати кількість',
+  'applications.batchCustomLabel': 'Скільки надіслати',
+  'applications.batchCustomHint': 'Від 1 до {count}',
+  'applications.batchInvalidCount': 'Вкажіть ціле число від 1 до {count}.',
+  'applications.batchSendAction': 'Надіслати',
+  'applications.batchStarting': 'Запуск…',
+  'applications.batchNoCandidates': 'Немає підготовлених вакансій для надсилання',
   'applications.batchStop': 'Зупинити надсилання',
   'applications.batchStopping': 'Зупиняємо…',
   'applications.batchHint':
-    'Пакетне надсилання реальних відгуків. Зупиняється після першого непідтвердженого результату.',
+    'Пакетне надсилання реальних відгуків. Перед запуском обирається кількість. Зупиняється після першого непідтвердженого результату.',
   'applications.batchNeedSetting':
     'Увімкніть реальне надсилання в «Налаштування → Ліміти відгуків».',
   'applications.batchConfirm':
@@ -663,7 +674,6 @@ export const uk = {
   'settings.limits.scanTitle': 'Сканування',
   'settings.limits.scanBadge': 'програма',
   'settings.limits.scanHint': 'Налаштування збору вакансій. Не залежать від AI.',
-  'settings.limits.perRun': 'Максимум відгуків за один запуск',
   'settings.limits.allowRealSubmission': 'Дозволити реальне надсилання відгуків',
   'settings.limits.allowRealSubmissionHint':
     'За замовчуванням вимкнено. Вмикайте лише для контрольованої перевірки: кнопка «Надіслати відгук» справді надішле форму.',

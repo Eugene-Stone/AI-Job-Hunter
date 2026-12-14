@@ -3,6 +3,8 @@ import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import type { ApplicationBatchStatus } from '@shared/contracts';
 import { Badge } from '@/components/Badge';
+import { Modal } from '@/components/Modal';
+import { SelectField, TextField } from '@/components/Form';
 import { t, type MessageKey } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
 import type { ApplicationBatchControlsProps } from './BatchControls.types';
@@ -16,7 +18,6 @@ function adapterLabelForKey(key: string | null | undefined): string | null {
 /** Personal-only: пакетная отправка откликов и её прогресс. */
 export function ApplicationBatchControls({
   totalAll,
-  maxPerRun,
   realSubmissionEnabled,
   evalRunning,
   availabilityRunning,
@@ -29,6 +30,9 @@ export function ApplicationBatchControls({
   const [stopping, setStopping] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [limitMode, setLimitMode] = useState<'all' | 'custom'>('all');
+  const [limitValue, setLimitValue] = useState('');
   const previousRunning = useRef(false);
   const signature = useRef('');
 
@@ -84,14 +88,30 @@ export function ApplicationBatchControls({
     };
   }, [onReload]);
 
+  const available = status?.available ?? 0;
+  const parsedLimit = Number(limitValue.trim());
+  const customLimitValid =
+    limitValue.trim().length > 0 &&
+    Number.isInteger(parsedLimit) &&
+    parsedLimit >= 1 &&
+    parsedLimit <= available;
+  const chosenCount = limitMode === 'all' ? available : customLimitValid ? parsedLimit : null;
+
+  const openDialog = (): void => {
+    setLimitMode('all');
+    setLimitValue(String(available));
+    setDialogOpen(true);
+  };
+
   const start = async (): Promise<void> => {
+    if (chosenCount === null || chosenCount <= 0) return;
+    setDialogOpen(false);
     setHidden(false);
     setStopping(false);
-    const count = maxPerRun > 0 ? maxPerRun : 1;
-    if (!window.confirm(t('applications.batchConfirm').replace('{count}', String(count)))) return;
     setBusy(true);
     try {
-      setStatus(await unwrap(window.api.applications.batchStart()));
+      const limit = limitMode === 'all' ? undefined : chosenCount;
+      setStatus(await unwrap(window.api.applications.batchStart(limit)));
       previousRunning.current = true;
     } catch (caught) {
       onError(errorMessage(caught));
@@ -129,20 +149,24 @@ export function ApplicationBatchControls({
     <button
       type="button"
       className="button button--small button--primary"
-      onClick={() => void start()}
+      onClick={openDialog}
       disabled={
         busy ||
         !realSubmissionEnabled ||
-        maxPerRun <= 0 ||
+        available <= 0 ||
         evalRunning ||
         availabilityRunning ||
         letterBatchRunning
       }
       title={
-        realSubmissionEnabled ? t('applications.batchHint') : t('applications.batchNeedSetting')
+        !realSubmissionEnabled
+          ? t('applications.batchNeedSetting')
+          : available <= 0
+            ? t('applications.batchNoCandidates')
+            : t('applications.batchHint')
       }
     >
-      {`${t('applications.batchStart')} (${maxPerRun})`}
+      {`${t('applications.batchStart')} (${available})`}
     </button>
   ) : null;
 
@@ -224,6 +248,69 @@ export function ApplicationBatchControls({
             </div>
           ) : null}
         </section>
+      ) : null}
+
+      {dialogOpen ? (
+        <Modal
+          title={t('applications.batchTitle')}
+          onClose={() => setDialogOpen(false)}
+          footer={
+            <>
+              <button type="button" className="button" onClick={() => setDialogOpen(false)}>
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => void start()}
+                disabled={busy || chosenCount === null || chosenCount <= 0}
+              >
+                {busy
+                  ? t('applications.batchStarting')
+                  : `${t('applications.batchSendAction')}${chosenCount !== null ? ` (${chosenCount})` : ''}`}
+              </button>
+            </>
+          }
+        >
+          <div className="section-stack">
+            <p className="muted-small">
+              {t('applications.batchAvailableText').replace('{count}', String(available))}
+            </p>
+            <SelectField
+              label={t('applications.batchModeLabel')}
+              value={limitMode}
+              onChange={(value) => setLimitMode(value as 'all' | 'custom')}
+              options={[
+                {
+                  value: 'all',
+                  label: t('applications.batchModeAll').replace('{count}', String(available)),
+                },
+                { value: 'custom', label: t('applications.batchModeCustom') },
+              ]}
+            />
+            {limitMode === 'custom' ? (
+              <>
+                <TextField
+                  label={t('applications.batchCustomLabel')}
+                  type="number"
+                  min={1}
+                  max={available}
+                  value={limitValue}
+                  onChange={setLimitValue}
+                  hint={t('applications.batchCustomHint').replace('{count}', String(available))}
+                />
+                {!customLimitValid ? (
+                  <div className="status-line status-line--error">
+                    {t('applications.batchInvalidCount').replace('{count}', String(available))}
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+            <p className="muted-small">
+              {t('applications.batchConfirm').replace('{count}', String(chosenCount ?? 0))}
+            </p>
+          </div>
+        </Modal>
       ) : null}
     </>
   );
