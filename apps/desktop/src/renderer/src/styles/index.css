@@ -879,6 +879,13 @@ select.input {
   flex-wrap: wrap;
 }
 
+#vacancy-application-actions-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* ---------- Switch ---------- */
 
 .switch {

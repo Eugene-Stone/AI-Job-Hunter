@@ -199,6 +199,13 @@ export function SettingsPage(): ReactElement {
       setAi(saved);
       setApiKey('');
       showToast(t('settings.ai.saved'));
+      if (clearApiKey) {
+        setModels([]);
+        setModelsMessage('');
+      } else if (saved.hasApiKey) {
+        // Модели загружаются автоматически после сохранения ключа/настроек.
+        await loadModels({ baseUrl: saved.baseUrl });
+      }
     } catch (caught) {
       setAiError(errorMessage(caught));
     } finally {
@@ -468,30 +475,17 @@ export function SettingsPage(): ReactElement {
               onChange={(value) => setAi({ ...ai, model: value })}
               options={models}
               placeholder="deepseek-chat"
-              hint={t('settings.ai.modelsHint')}
+              hint={
+                modelsBusy
+                  ? t('settings.ai.modelsLoading')
+                  : models.length > 0
+                    ? `${t('settings.ai.modelsHint')} · ${t('settings.ai.modelsFound')}: ${models.length}`
+                    : t('settings.ai.modelsHint')
+              }
             />
           </div>
 
-          <div className="inline-actions">
-            <button
-              type="button"
-              className="button button--small"
-              onClick={() =>
-                void loadModels({
-                  baseUrl: ai.baseUrl,
-                  ...(apiKey.trim().length > 0 ? { apiKey: apiKey.trim() } : {}),
-                })
-              }
-              disabled={modelsBusy || (!ai.hasApiKey && apiKey.trim().length === 0)}
-            >
-              {modelsBusy ? t('common.loading') : t('settings.ai.refreshModels')}
-            </button>
-            {models.length > 0 ? (
-              <span className="muted-small">
-                {t('settings.ai.modelsFound')}: {models.length}
-              </span>
-            ) : null}
-          </div>
+          <p className="muted-small">{t('settings.ai.modelsAutoHint')}</p>
 
           {modelsMessage ? (
             <div className="status-line status-line--error">{modelsMessage}</div>
