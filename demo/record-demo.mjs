@@ -214,20 +214,34 @@ await waitFor(() => evaluate(`Boolean(document.querySelector('.page-title'))`));
 await evaluate(PREPARE_SCRIPT);
 await sleep(600);
 
-// --- Запись screencast -------------------------------------------------------
+// --- Покадровая запись ровно 1280×800 через Page.captureScreenshot -----------
+// Emulation.setDeviceMetricsOverride меняет layout viewport, но не размер
+// реального окна, поэтому screencast захватывает окно целиком с пустыми полями.
+// captureScreenshot с явным clip даёт чистый кадр 1280×800 без полей.
 const frames = [];
 const recordStart = Date.now();
-cdp.on('Page.screencastFrame', (params) => {
-  frames.push({ t: Date.now() - recordStart, data: params.data });
-  void cdp.send('Page.screencastFrameAck', { sessionId: params.sessionId }).catch(() => undefined);
-});
-await cdp.send('Page.startScreencast', {
-  format: 'jpeg',
-  quality: 85,
-  maxWidth: VIEWPORT.width,
-  maxHeight: VIEWPORT.height,
-  everyNthFrame: 1,
-});
+let capturing = true;
+let captureError;
+const captureIntervalMs = 70;
+const captureLoop = (async () => {
+  while (capturing) {
+    const startedAt = Date.now();
+    try {
+      const { data } = await cdp.send('Page.captureScreenshot', {
+        format: 'jpeg',
+        quality: 88,
+        fromSurface: true,
+        clip: { x: 0, y: 0, width: VIEWPORT.width, height: VIEWPORT.height, scale: 1 },
+      });
+      frames.push({ t: Date.now() - recordStart, data });
+    } catch (error) {
+      captureError = error;
+      break;
+    }
+    const elapsed = Date.now() - startedAt;
+    if (captureIntervalMs > elapsed) await sleep(captureIntervalMs - elapsed);
+  }
+})();
 
 async function clickNav(hash, title) {
   await evaluate(`document.querySelector('.nav-link[href="#${hash}"]')?.click()`);
@@ -280,11 +294,13 @@ await sleep(3000);
 await clickNav('/', 'Огляд');
 await sleep(2200);
 
-await cdp.send('Page.stopScreencast').catch(() => undefined);
+capturing = false;
+await captureLoop;
 await stopApp();
 cdp.close();
 
-if (frames.length === 0) throw new Error('Screencast не получил ни одного кадра');
+if (captureError) throw captureError;
+if (frames.length === 0) throw new Error('Запись не получила ни одного кадра');
 
 // --- Сборка равномерной последовательности кадров ----------------------------
 const totalMs = frames[frames.length - 1].t + 1000;
