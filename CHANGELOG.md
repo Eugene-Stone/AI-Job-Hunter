@@ -3,7 +3,7 @@
 Формат натхненний [Keep a Changelog](https://keepachangelog.com/uk/1.1.0/),
 версії відповідають [Semantic Versioning](https://semver.org/lang/uk/).
 
-## [Unreleased]
+## [0.1.1] — 2026-12-14
 
 ### Додано
 
@@ -96,3 +96,4 @@
 - API-ключ зберігається в системному сховищі секретів; у резервні копії та діагностику не потрапляє.
 
 [0.1.0]: https://github.com/Eugene-Stone/AI-Vacancy-Hunter/releases/tag/v0.1.0
+[0.1.1]: https://github.com/Eugene-Stone/AI-Vacancy-Hunter/releases/tag/v0.1.1
