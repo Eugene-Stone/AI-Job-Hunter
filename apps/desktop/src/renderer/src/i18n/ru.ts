@@ -4,7 +4,7 @@
  */
 export const ru = {
   'app.name': 'AI Vacancy Hunter',
-  'app.edition.personal': 'Personal',
+  'app.edition.personal': 'PERS',
   'app.tagline': 'Помошник поискa вакансий',
 
   'nav.dashboard': 'Обзор',

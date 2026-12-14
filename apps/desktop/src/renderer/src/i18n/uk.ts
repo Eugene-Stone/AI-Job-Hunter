@@ -2,7 +2,7 @@ import type { MessageKey } from './ru';
 
 export const uk = {
   'app.name': 'AI Vacancy Hunter',
-  'app.edition.personal': 'Personal',
+  'app.edition.personal': 'PERS',
   'app.tagline': 'Помічник із пошуку вакансій',
 
   'nav.dashboard': 'Огляд',
