@@ -4,44 +4,217 @@
 
 Не покладайся на підсумок попередньої сесії. Перед будь-якими змінами:
 
-1. Перечитай `README.md` і цей `AGENTS.md`.
+1. Перечитай `README.md`, цей `AGENTS.md`, `CHANGELOG.md` (розділ `[Unreleased]`) та
+   `docs/ROADMAP.md`.
 2. Перечитай усі `docs/**/*.md`, які стосуються задачі. Для загального контексту —
    `docs/DECISIONS.md`, `docs/BACKLOG.md`, `docs/BLOCKERS.md`,
    `docs/TECHNICAL_SPECIFICATION.md`.
 3. Перевір `git status` і `git diff`, щоб не перезаписати ручні правки користувача.
-4. З'ясуй актуальний стан: останні коміти, відкриті гілки, артефакти релізу.
+4. З'ясуй актуальний стан: останні коміти, віддалений `origin/main`, відкриті процеси
+   застосунку, артефакти релізу.
 
-## Карта документації
+## Проєкт і структура
 
-- `README.md` — огляд продукту, встановлення, розробка. `README.en.md` — English version.
-- `demo/` — вымышленные демо-данные и скрипты записи скриншотов/видео (`demo/README.md`).
-- `docs/INSTALL.md` — встановлення на macOS і Windows.
-- `docs/USER_GUIDE.md` — користувацький посібник.
-- `docs/TECHNICAL_SPECIFICATION.md` — технічна специфікація.
-- `docs/IMPLEMENTATION_PLAN.md` — план реалізації.
-- `docs/DECISIONS.md` — ухвалені рішення.
-- `docs/BACKLOG.md` — заплановані задачі.
-- `docs/ROADMAP.md` — ідеї майбутніх оновлень (зокрема, покращення головного екрана).
-- `docs/BLOCKERS.md` — відомі блокери.
-- `docs/RELEASE.md`, `docs/RELEASE_CHECKLIST.md` — процес і чекліст релізу.
-- `docs/RELEASE_NOTES_0.1.0.md` — локальні нотатки релізу (можуть відрізнятися від GitHub).
-- `docs/WINDOWS_NOTES.md` — особливості Windows-збирання.
-- `docs/WINDOWS_BUILD_TZ.md` — ТЗ для Windows-агента.
-- `docs/REPOSITORY_INVENTORY.md` — огляд структури репозиторію.
-- `docs/adapters/*.md` — опис адаптерів джерел вакансій.
+- **AI Vacancy Hunter** — безкоштовний локальний десктопний застосунок для пошуку роботи
+  (Україна): збір вакансій з Djinni, DOU, Robota.ua, Work.ua, AI-оцінка, супровідні листи.
+- GitHub: `https://github.com/Eugene-Stone/AI-Vacancy-Hunter` (публічний, MIT).
+- Сайт: `https://ai-vacancy-hunter.vercel.app/` (окремий репозиторій, див. нижче).
+- Монорепозиторій pnpm 12 + Node 22.15–24:
+  - `apps/desktop` — Electron 43 + React 19 + TypeScript (main / preload / renderer);
+  - `packages/domain` — типи, zod-схеми, правила, статуси;
+  - `packages/database` — libsql/SQLite, drizzle-схема й міграції (`drizzle/`);
+  - `packages/ai` — OpenAI-сумісний клієнт, промпти, валідація відповідей;
+  - `packages/source-adapters` — адаптери Djinni, DOU, Robota.ua, Work.ua;
+  - `packages/browser` — Camoufox/Chromium, Playwright-автоматизація;
+  - `demo/` — вигадані демо-дані та скрипти запису скріншотів/відео;
+  - `scripts/` — збірка, CI-перевірки, реліз, рендер HTML у PNG, social preview.
+- Стек фіксований: React/Vite/Electron 43.9.1, pnpm 12.23.0, TypeScript 5.9.3,
+  `camoufox@0.5.9`, `playwright-core@1.62.1` (не оновлювати вище без перевірки peer).
 
-## Правила
+## Правила роботи з користувачем і комітами
 
-- Общайся с пользователем по-русски.
-- Не перезаписуй ручні правки користувача в документації та описах релізів.
-- Не комітуй реальні донат-реквізити, API-ключі, CV, бази даних і cookies.
+- Спілкуйся з користувачем **по-русски**.
+- Після завершеного логічного етапу роби **коміт і push** у `main` (вимога власника);
+  не додавай агента як `Co-authored-by` / співавтора.
+- Не перезаписуй ручні правки користувача в документації, скріншотах і описах релізів.
+- Не комітуй реальні донат-реквізити, API-ключі, CV, бази даних, cookies, `.env.local`,
+  `release/`, `_temp/`, `demo/user-data/`, `demo/screenshots/`, `demo/video/`.
+- Після змін, помітних користувачам (функції, виправлення, зміни поведінки/інтерфейсу),
+  обовʼязково оновлюй `CHANGELOG.md` (розділ `Unreleased`) у тому ж коміті.
+- Не змінюй і не пуш інші репозиторії поза робочою директорією (наприклад, сусідній
+  лендинг `../AI-Vacancy-Hunter-Site`) без явного підтвердження користувача.
 - Windows-установщик збирай і перевіряй лише на Windows.
-- Публічні GitHub Releases містять лише Production Edition.
-- Не змінюй і не пуш інші репозиторії поза робочою директорією проєкту (наприклад, сусідній лендинг `../AI-Vacancy-Hunter-Site`) без явного підтвердження користувача. Якщо для задачі потрібен інший репозиторій — спочатку запитай.
-- Після змін, помітних користувачам (функції, виправлення, зміни поведінки чи інтерфейсу), обовʼязково оновлюй `CHANGELOG.md` (розділ `Unreleased` або поточна версія) — не забувай це робити в тому ж коміті/PR.
+- Публічні GitHub Releases містять **лише Production Edition**; Personal Edition —
+  локальна збірка власника.
+
+## Дві редакції: Production і Personal
+
+Редакція задається compile-time змінною `AVH_EDITION=personal|production`:
+
+- **Production** (`build:production`, `package:production`, публічний реліз):
+  без розділу «Відгуки», пакетної відправки, лімітів відгуків, support-сторінки,
+  без відладочних перемикачів браузера (завжди `headless=false` для ручного входу,
+  `showBackgroundWindow=false` для фонових перевірок), на «Огляді» **немає** плитки
+  «Доступно для відгуку» і немає блоку технічної інформації.
+- **Personal** (`pnpm dev` за замовчуванням, `package:personal`): усі personal-функції,
+  відладочні перемикачі браузера, плитка «Доступно для відгуку», а технічна інформація
+  на «Огляді» згорнута в `<details>` «Технічна інформація».
+- Дані: `app.setName('AI Vacancy Hunter')` (dev/Production) або
+  `AI Vacancy Hunter Personal` (встановлена Personal). Каталоги:
+  macOS `~/Library/Application Support/AI Vacancy Hunter`,
+  Windows `%APPDATA%\AI Vacancy Hunter`.
+- Одноразова міграція старих даних: `apps/desktop/src/main/legacy-user-data.ts`
+  (`AI Job Hunter` → `AI Vacancy Hunter`, `AI Job Hunter Personal` → `... Personal`).
+- `isPersonalEdition` з `@shared/edition` використовується і в main, і в renderer;
+  у main personal-поля примусово скидаються, навіть якщо прийшли через IPC.
+
+## Запуск і перевірки
+
+```bash
+corepack enable pnpm
+pnpm install
+pnpm dev                 # Personal dev (Vite dev server + Electron)
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build               # збірка поточної редакції з AVH_EDITION (типово personal)
+pnpm smoke               # smoke-запуск
+pnpm build:production && pnpm check:production
+```
+
+- `scripts/electron-vite.mjs` очищає `ELECTRON_RUN_AS_NODE` (його експортують деякі
+  IDE/агенти; без очищення Electron стартує як Node і падає на `app.setName`).
+  Якщо запускаєш бінарник Electron напряму — використовуй `env -u ELECTRON_RUN_AS_NODE`.
+- Production-перезбірка для показу без установщика:
+  `pnpm build:production`, потім із `apps/desktop`:
+  `env -u ELECTRON_RUN_AS_NODE ../../node_modules/electron/dist/Electron.app/Contents/MacOS/Electron out/main/index.js`.
+- Ізольований «чистий» запуск (не зачіпає реальні дані):
+  `HOME=/tmp/... AVH_USER_DATA_DIR=/tmp/... pnpm dev` (порожній `HOME` також імітує
+  відсутність Camoufox). Без override dev/Production використовують реальну БД власника.
+- Після запуску в фоні завершуй процеси акуратно (не залишай Electron/electron-vite;
+  `pkill -f "scripts/electron-vite.mjs"`, `pkill -f "node_modules/electron/dist/Electron.app/Contents/MacOS/Electron"`).
+- CI (`.github/workflows/ci.yml`): `push` у `main`, `pull_request`, `workflow_dispatch`;
+  запускає install, lint, format:check, typecheck, test, build. Бейдж у README.
+
+## Змінні оточення
+
+- `AVH_EDITION` — `personal` (типово) / `production`.
+- `AVH_USER_DATA_DIR` — перекриває `userData` (smoke/тести/чистий запуск).
+- `AVH_IMPORT_CV_PATH` — діагностичний імпорт CV.
+- `AVH_DONATION_URL`, `AVH_DONATION_CARD` — реквізити донатів лише через build-time
+  або gitignored `.env.local`; у репозиторії значень немає, без них блок підтримки
+  прихований.
+- `AVH_SMOKE_TEST`, `AVH_BROWSER_SMOKE`, `AVH_AVAILABILITY_SMOKE`, `AVH_SCAN_SMOKE` — smoke.
+- `AVH_APP_BINARY` — шлях до бінарника застосунку для демо-скриптів.
+
+## Дані, БД і приватність
+
+- SQLite/libsql у `userData/data/app.db`; міграції drizzle у `packages/database/drizzle`
+  (поточна схема v6). Нові міграції додавати через drizzle, не редагувати старі.
+- Реальні дані користувача (CV, профіль, cookies, ключі) ніколи не відкривати для змін
+  в тестах/демо й не комітити. Для експериментів — тимчасовий `AVH_USER_DATA_DIR`.
+- API-ключ AI шифрується через Electron `safeStorage` (Keychain/DPAPI). У dev-запуску
+  ключ, збережений установленою збіркою, може не розшифруватися (`failed to decrypt stored secret`) —
+  це нормально для dev; ключ вводиться заново.
+- AI-провайдер OpenAI-сумісний: Base URL + модель + API-ключ. Ollama не перевіряє ключ,
+  але застосунок вимагає непорожній ключ (наприклад `ollama`). Моделі автозавантажуються
+  після «Зберегти»; під полем моделі показується «Знайдено моделей: N».
+- AI-оцінка не надсилає контакти/CV; резюме йде провайдеру лише при генерації листа.
+  Таймаут запиту 45 с (90 с для безкоштовних моделей OpenRouter).
+
+## Важливі семантики даних (не зламати!)
+
+- Статуси вакансій: активні `DISCOVERED`, `MATCH`, `REVIEW`; відправлені
+  `APPLIED`, `APPLIED_MANUALLY`; відхилені/недоступні `REJECTED`
+  (`rejectionKind`: `UNAVAILABLE`, `USER`, `HARD`, `STACK`, `AI`).
+- «Вже відгукувалися» = `APPLIED` + `APPLIED_MANUALLY` (не таблиця `applications`!).
+- «Недоступні» = `REJECTED` + `rejectionKind='UNAVAILABLE'`;
+  «Відхилені» = `REJECTED` без `UNAVAILABLE`.
+- «Складні форми» = активні вакансії з `formAnalysisJson.classification='COMPLEX'`.
+  Основний список = без `COMPLEX`, без `REJECTED/APPLIED/APPLIED_MANUALLY`,
+  `applicationAvailable` = `NULL` або `true`.
+- Плитки «Огляду»:
+  - «Вакансій вже розглянуто» (`jobsReviewed`) = `APPLIED` + `APPLIED_MANUALLY` + `REJECTED`;
+  - «Очікують розгляду» (`reviewPending`) = активні + (`COMPLEX` або
+    `applicationAvailable` = `NULL`/`true`) — основний доступний список + складні форми;
+  - «Доступно для відгуку» (`jobsAvailable`, лише Personal) = активні прості
+    (`!= COMPLEX`) + `applicationAvailable=true`;
+  - «Надісланих відгуків» (`applicationsSent`) = `APPLIED` + `APPLIED_MANUALLY`.
+- Пакетна відправка відгуків (Personal): `applications.batchStart(limit?)`; якщо `limit`
+  не передано — усі доступні кандидати; ліміт перевіряється на 1..доступні; денний ліміт
+  із налаштувань лишається. Кількість обирається в діалозі, поля «максимум за запуск»
+  в UI немає (поле в БД лишено для сумісності).
+- Пакетна генерація листів: мова `auto | uk | en | ru`; примусові мови перевіряються
+  валідацією `matchesCoverLetterLanguage`; діалог вибору мови перед запуском.
+- Помилки з main-процесу приходять російськими рядками; нові відомі повідомлення
+  додавай до `backendErrorKeys` у `apps/desktop/src/renderer/src/i18n/index.ts`.
+
+## UI та i18n
+
+- Інтерфейс централізований: `apps/desktop/src/renderer/src/i18n/{uk,ru}.ts`,
+  типово українська (`localStorage['avh.locale']`), тема `localStorage['avh.theme']`.
+  Літерали в компонентах заборонені; додавай ключі в обидва словники.
+- Огляд: онбординг-чекліст першого запуску (4 обовʼязкові кроки + необовʼязковий AI-ключ;
+  картка зникає після виконання обовʼязкових); лічильники сканування приховані до першого
+  запуску/результатів; технічна інформація — у Налаштуваннях → «Дані та приватність»,
+  у Personal також згорнута на Огляді.
+- «Вакансії»: кнопка «Сканувати зараз» запускає скан усіх увімкнених джерел; окремої
+  кнопки «Оновити список» немає (список оновлюється автоматично).
+- «Джерела»: перемикач з підписом «Увімкнено/Вимкнено», бейдж «Адаптер готовий»,
+  плюралізація лічильника; у Production немає dev-перемикачів браузера.
+- AI-ключ необовʼязковий: без нього працюють збір, фільтри, перевірка доступності,
+  винятки й ручна робота; недоступні AI-оцінка та листи. Це явно позначено в UI/документації.
+- Готові ідеї для майбутніх покращень «Огляду» — `docs/ROADMAP.md`.
 
 ## Демо, скриншоты и видео
 
-- Для любых демонстраций (скриншоты, GIF, видео, лендинг, соцсети) используй **только вымышленные данные** из `demo/seed-demo.mjs` (профиль «Олена Ковальчук», вакансии и компании вымышлены). Никогда не показывай реальные CV, профиль, БД, cookies, пути пользователя и API-ключи; пути в UI маскируй как `/Users/olena/...`.
-- Тема оформления для демо-скриншотов и демо-видео — **светлая** (`localStorage['avh.theme'] = 'light'`). Скрипты `demo/capture-screenshots.mjs` и `demo/record-demo.mjs` выставляют её принудительно.
-- Сгенерированные `demo/user-data/`, `demo/screenshots/`, `demo/video/` не коммитятся; в Git попадают только скрипты и финальные материалы в `docs/`.
+- Для будь-яких демонстрацій (скриншоти, GIF, відео, лендинг, соцмережі) — **лише
+  вигадані дані** з `demo/seed-demo.mjs` (профіль «Олена Ковальчук», вакансії/компанії
+  вигадані). Ніколи не показуй реальні CV, профіль, БД, cookies, шляхи користувача, ключі;
+  шляхи в UI маскуються як `/Users/olena/...`.
+- Тема для демо — **світла** (`avh.theme=light`), скрипти виставляють примусово.
+- Скрипти: `demo/seed-demo.mjs`, `demo/capture-screenshots.mjs`, `demo/generate-slides.mjs`,
+  `demo/record-demo.mjs --final` (пише `docs/media/demo.mp4` і `demo.gif`; запис через
+  `Page.captureScreenshot` з clip 1280×800, не screencast — інакше зʼявляються поля).
+- HTML→PNG: `scripts/render-html.mjs` / `scripts/lib/render-html.mjs` (Electron,
+  окремий тимчасовий профіль; не використовувати debugger у прихованому вікні — був segfault).
+- `scripts/generate-social-preview.mjs` → `docs/images/social-preview.png` (1280×640);
+  social preview завантажено в налаштуваннях GitHub власником.
+
+## Реліз, лендинг і зовнішні ресурси
+
+- Реліз `v0.1.0` (2026-12-14): Production Edition; асети macOS arm64/x64 DMG +
+  `SHA256SUMS-macos.txt`, Windows x64 `.exe` + `SHA256SUMS-windows.txt` (додано
+  Windows-агентом). Джерело ТЗ/нотаток: `docs/RELEASE.md`, `docs/RELEASE_CHECKLIST.md`,
+  `docs/RELEASE_NOTES_0.1.0.md`.
+- Публічний реліз збирається `pnpm release:production` (package + check:production +
+  check:release + checksums); Personal-артефакти в GitHub Releases не завантажуються.
+  Windows-збірку додає Windows-агент у той самий реліз.
+- **Важливо:** поточні асети GitHub Release `v0.1.0` можуть бути старішими за останні
+  зміни в `main`; після змін для Production потрібна пересборка/перезаливка асетів
+  (узгоджуй з користувачем; не змінюй опис релізу без потреби — історія вже оновлена).
+- Лендинг `../AI-Vacancy-Hunter-Site` (Next.js static export, Vercel):
+  окремий git-репозиторій `Eugene-Stone/AI-Vacancy-Hunter-Site`; редагувати/пушити
+  лише з явного дозволу. У ньому: star CTA, SEO keywords (uk/ru/en), structured data,
+  помітка про необовʼязковий AI-ключ. Живий сайт може відставати від `main`, якщо
+  Vercel не задеплоїв автоматично.
+- Корисні команди перевірки посилань/релізу: `gh release view v0.1.0 -R Eugene-Stone/AI-Vacancy-Hunter`,
+  `curl -sIL <asset-url>`. Соціальні посилання на зірку ведуть на корінь репозиторію
+  (`/stargazers` віддає 404 для ботів/curl).
+- Відомі обмеження: немає Apple Developer ID/Windows code-signing (Gatekeeper/SmartScreen
+  попередження); Windows-перевірка встановлення — вручну на Windows-машині.
+
+## Карта документації
+
+- `README.md` — огляд продукту, встановлення, розробка; `README.en.md` — English.
+- `CHANGELOG.md` — історія змін (оновлювати завжди для користувацьких змін).
+- `CONTRIBUTING.md`, `.github/ISSUE_TEMPLATE/*`, `.github/pull_request_template.md`.
+- `demo/README.md` — вигадані дані та запис скріншотів/відео.
+- `docs/INSTALL.md` — встановлення macOS/Windows; `docs/USER_GUIDE.md` — посібник.
+- `docs/TECHNICAL_SPECIFICATION.md`, `AI_Vacancy_Hunter_Technical_Specification.md` (копія ТЗ).
+- `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md`, `docs/BACKLOG.md`,
+  `docs/ROADMAP.md`, `docs/BLOCKERS.md`.
+- `docs/RELEASE.md`, `docs/RELEASE_CHECKLIST.md`, `docs/RELEASE_NOTES_0.1.0.md`.
+- `docs/WINDOWS_NOTES.md`, `docs/WINDOWS_BUILD_TZ.md`, `docs/REPOSITORY_INVENTORY.md`.
+- `docs/adapters/*.md` — опис адаптерів джерел.
