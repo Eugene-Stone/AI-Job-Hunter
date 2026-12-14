@@ -58,8 +58,7 @@ Instead of dozens of tabs, spreadsheets and repetitive actions:
 Ready-to-use builds are on [GitHub Releases](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/releases/latest).
 
 - **macOS 12+**: Intel (x64) and Apple Silicon (arm64);
-- **Windows 10/11 x64**: NSIS installer. The Windows artifact is added to the release
-  after a separate build and verification on Windows.
+- **Windows 10/11 x64**: NSIS installer (`.exe`).
 
 First-launch instructions are available in the installation guide:
 **[docs/INSTALL.md](docs/INSTALL.md)** (Ukrainian).
@@ -76,7 +75,7 @@ AI Vacancy Hunter is free and open source under the MIT license. If it helps you
 your job search, please ⭐ star the repository on GitHub — it helps other people find
 the app.
 
-[![GitHub stars](https://img.shields.io/github/stars/Eugene-Stone/AI-Vacancy-Hunter?style=social)](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/Eugene-Stone/AI-Vacancy-Hunter?style=social)](https://github.com/Eugene-Stone/AI-Vacancy-Hunter)
 
 Ideas and bug reports are welcome in [Issues](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/issues)
 and [Discussions](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/discussions). Contribution

@@ -57,6 +57,7 @@ export function DashboardPage(): ReactElement {
   const [scan, setScan] = useState<ScanStatus | null>(null);
   const [scanBusy, setScanBusy] = useState(false);
   const [scanError, setScanError] = useState('');
+  const noEnabledSources = summary.status === 'ready' && summary.data.sourcesEnabled === 0;
 
   useEffect(() => {
     let active = true;
@@ -165,7 +166,8 @@ export function DashboardPage(): ReactElement {
                 type="button"
                 className="button button--primary"
                 onClick={() => void startScan()}
-                disabled={scanBusy}
+                disabled={scanBusy || noEnabledSources}
+                title={noEnabledSources ? t('dashboard.scan.noSources') : undefined}
               >
                 {scanBusy ? t('dashboard.scan.starting') : t('dashboard.action.scan')}
               </button>
@@ -226,6 +228,15 @@ export function DashboardPage(): ReactElement {
         {scanError ? (
           <div className="status-line status-line--error" style={{ marginTop: 12 }}>
             {scanError}
+          </div>
+        ) : null}
+
+        {!scan?.running && noEnabledSources ? (
+          <div className="status-line status-line--info" style={{ marginTop: 12 }}>
+            <span>{t('dashboard.scan.noSources')}</span>{' '}
+            <Link className="status-line__link" to="/sources">
+              {t('dashboard.scan.goSources')}
+            </Link>
           </div>
         ) : null}
       </section>

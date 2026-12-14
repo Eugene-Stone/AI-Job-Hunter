@@ -11,6 +11,13 @@ const STORAGE_KEY = 'avh.locale';
 const dictionaries = { uk, ru } satisfies Record<Locale, Record<MessageKey, string>>;
 const backendErrorKeys: Partial<Record<string, MessageKey>> = {
   'AI-ключ не задан. Укажите его в Настройках.': 'error.aiKeyMissing',
+  'Нет включённых источников': 'error.noEnabledSources',
+  'Нет включённых источников с реализованным адаптером (сейчас поддерживаются Djinni, DOU, Robota.ua и Work.ua)':
+    'error.noSupportedSources',
+  'Сканирование уже выполняется': 'error.scanAlreadyRunning',
+  'Источник не найден': 'error.sourceNotFound',
+  'Источник выключен': 'error.sourceDisabled',
+  'Нет включённых источников для входа': 'error.noSourcesForLogin',
 };
 const listeners = new Set<() => void>();
 

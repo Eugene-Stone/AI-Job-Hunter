@@ -58,8 +58,7 @@
 Готові збірки — у [GitHub Releases](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/releases/latest).
 
 - **macOS 12+**: Intel (x64) і Apple Silicon (arm64);
-- **Windows 10/11 x64**: інсталятор NSIS. Windows-артефакт додається до релізу
-  після окремого збирання й перевірки на Windows.
+- **Windows 10/11 x64**: інсталятор NSIS (`.exe`).
 
 Інструкції з першого запуску доступні в посібнику зі встановлення:
 **[docs/INSTALL.md](docs/INSTALL.md)**.
@@ -76,7 +75,7 @@ AI Vacancy Hunter — безкоштовний відкритий проєкт �
 допомагає вам шукати роботу, поставте ⭐ зірочку на GitHub — це допомагає іншим
 людям знайти застосунок.
 
-[![GitHub stars](https://img.shields.io/github/stars/Eugene-Stone/AI-Vacancy-Hunter?style=social)](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/Eugene-Stone/AI-Vacancy-Hunter?style=social)](https://github.com/Eugene-Stone/AI-Vacancy-Hunter)
 
 Ідеї та повідомлення про помилки — у [Issues](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/issues)
 та [Discussions](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/discussions). Правила

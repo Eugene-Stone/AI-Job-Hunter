@@ -9,7 +9,7 @@ import { Modal } from '@/components/Modal';
 import { Badge } from '@/components/Badge';
 import { TextField, TextAreaField, SelectField } from '@/components/Form';
 import { Switch } from '@/components/Switch';
-import { getIntlLocale, t, type MessageKey } from '@/i18n';
+import { getIntlLocale, getLocale, t, type MessageKey } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
 
 const PLACEHOLDER_HOSTS = new Set([
@@ -78,6 +78,14 @@ function formatDate(value: string | null): string {
   if (!value) return t('common.never');
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString(getIntlLocale());
+}
+
+function groupCountLabel(count: number): string {
+  const locale = getLocale() === 'uk' ? 'uk-UA' : 'ru-RU';
+  const form = new Intl.PluralRules(locale).select(count);
+  if (form === 'one') return t('sources.groupCount.one');
+  if (form === 'few') return t('sources.groupCount.few');
+  return t('sources.groupCount.many');
 }
 
 interface SourceFormProps {
@@ -459,7 +467,7 @@ export function SourcesPage(): ReactElement {
               <div className="source-group__header">
                 <h2 className="source-group__title">{domain}</h2>
                 <span className="source-group__count">
-                  {items.length} {t('sources.groupCount')}
+                  {items.length} {groupCountLabel(items.length)}
                 </span>
               </div>
 
@@ -469,11 +477,16 @@ export function SourcesPage(): ReactElement {
                     key={source.id}
                     className={source.enabled ? 'source-row' : 'source-row source-row--disabled'}
                   >
-                    <Switch
-                      checked={source.enabled}
-                      onChange={() => void toggle(source)}
-                      label={source.enabled ? t('sources.disable') : t('sources.enable')}
-                    />
+                    <div className="source-row__toggle">
+                      <Switch
+                        checked={source.enabled}
+                        onChange={() => void toggle(source)}
+                        label={source.enabled ? t('sources.disable') : t('sources.enable')}
+                      />
+                      <span className="source-row__toggle-label">
+                        {source.enabled ? t('sources.enabled') : t('sources.disabled')}
+                      </span>
+                    </div>
 
                     <div className="source-row__main">
                       <span className="source-row__name">

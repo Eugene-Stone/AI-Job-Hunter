@@ -42,6 +42,14 @@ export const uk = {
   'common.never': 'ніколи',
   'common.notSet': 'не задано',
   'error.aiKeyMissing': 'AI-ключ не задано. Вкажіть його в налаштуваннях.',
+  'error.noEnabledSources': 'Немає увімкнених джерел. Увімкніть хоча б одне на сторінці «Джерела».',
+  'error.noSupportedSources':
+    'Серед увімкнених джерел немає підтримуваних. Зараз працюють Djinni, DOU, Robota.ua і Work.ua.',
+  'error.scanAlreadyRunning': 'Сканування вже виконується.',
+  'error.sourceNotFound': 'Джерело не знайдено.',
+  'error.sourceDisabled': 'Джерело вимкнено. Увімкніть його, щоб сканувати.',
+  'error.noSourcesForLogin':
+    'Немає увімкнених джерел для входу. Спочатку увімкніть джерело на сторінці «Джерела».',
 
   'dashboard.title': 'Огляд',
   'dashboard.subtitle': 'Стан програми та локальної бази даних',
@@ -92,6 +100,9 @@ export const uk = {
   'dashboard.scan.countHint':
     'Повторно знайдені вакансії оновлюються; у базі кожна вакансія зберігається один раз.',
   'dashboard.scan.skipped': 'Пропущено джерел',
+  'dashboard.scan.noSources':
+    'Немає увімкнених джерел. Увімкніть хоча б одне, щоб запустити сканування.',
+  'dashboard.scan.goSources': 'Перейти до джерел',
   'dashboard.scan.finished': 'Останнє сканування',
   'dashboard.scan.error': 'Помилка сканування',
   'dashboard.loading': 'Завантаження…',
@@ -135,13 +146,15 @@ export const uk = {
   'sources.browser': 'Браузер',
   'sources.openInBrowser': 'Відкрити в браузері',
   'sources.browserOpened': 'Браузер відкрито. Увійдіть на сайт — сесія збережеться у профілі.',
-  'sources.groupCount': 'джерел',
+  'sources.groupCount.one': 'джерело',
+  'sources.groupCount.few': 'джерела',
+  'sources.groupCount.many': 'джерел',
   'sources.adapter.djinni': 'Djinni',
   'sources.adapter.dou': 'DOU',
   'sources.adapter.workua': 'Work.ua',
   'sources.adapter.robota': 'Robota.ua',
   'sources.adapter.generic': 'Універсальний',
-  'sources.status.ready': 'Працює',
+  'sources.status.ready': 'Адаптер готовий',
   'sources.status.soon': 'Незабаром',
   'sources.scanUnavailable': 'Адаптер ще розробляється',
   'sources.scanning': 'Сканування',

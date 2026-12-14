@@ -1074,6 +1074,21 @@ select.input {
   opacity: 0.55;
 }
 
+.source-row__toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.source-row__toggle-label {
+  color: var(--text-muted);
+  font-size: 10.5px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
 .source-row__main {
   display: flex;
   flex-direction: column;

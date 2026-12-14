@@ -44,6 +44,15 @@ export const ru = {
   'common.never': 'никогда',
   'common.notSet': 'не задано',
   'error.aiKeyMissing': 'AI-ключ не задан. Укажите его в Настройках.',
+  'error.noEnabledSources':
+    'Нет включённых источников. Включите хотя бы один на странице «Источники».',
+  'error.noSupportedSources':
+    'Среди включённых источников нет поддерживаемых. Сейчас работают Djinni, DOU, Robota.ua и Work.ua.',
+  'error.scanAlreadyRunning': 'Сканирование уже выполняется.',
+  'error.sourceNotFound': 'Источник не найден.',
+  'error.sourceDisabled': 'Источник выключен. Включите его, чтобы сканировать.',
+  'error.noSourcesForLogin':
+    'Нет включённых источников для входа. Сначала включите источник на странице «Источники».',
 
   'dashboard.title': 'Обзор',
   'dashboard.subtitle': 'Состояние приложения и локальной базы данных',
@@ -95,6 +104,9 @@ export const ru = {
   'dashboard.scan.countHint':
     'Повторно найденные вакансии обновляются; в базе каждая вакансия хранится один раз.',
   'dashboard.scan.skipped': 'Источников пропущено',
+  'dashboard.scan.noSources':
+    'Нет включённых источников. Включите хотя бы один, чтобы запустить сканирование.',
+  'dashboard.scan.goSources': 'Перейти к источникам',
   'dashboard.scan.finished': 'Последнее сканирование',
   'dashboard.scan.error': 'Ошибка сканирования',
   'dashboard.loading': 'Загрузка…',
@@ -138,13 +150,15 @@ export const ru = {
   'sources.browser': 'Браузер',
   'sources.openInBrowser': 'Открыть в браузере',
   'sources.browserOpened': 'Браузер открыт. Войдите на сайт — сессия сохранится в профиле.',
-  'sources.groupCount': 'источников',
+  'sources.groupCount.one': 'источник',
+  'sources.groupCount.few': 'источника',
+  'sources.groupCount.many': 'источников',
   'sources.adapter.djinni': 'Djinni',
   'sources.adapter.dou': 'DOU',
   'sources.adapter.workua': 'Work.ua',
   'sources.adapter.robota': 'Robota.ua',
   'sources.adapter.generic': 'Универсальный',
-  'sources.status.ready': 'В работе',
+  'sources.status.ready': 'Адаптер готов',
   'sources.status.soon': 'Скоро',
   'sources.scanUnavailable': 'Адаптер ещё в разработке',
   'sources.scanning': 'Сканирование',
