@@ -202,8 +202,14 @@ export const ru = {
   'vacancies.sourceFilter': 'Источник',
   'vacancies.allStatuses': 'Все статусы',
   'vacancies.allSources': 'Все источники',
-  'vacancies.refresh': 'Обновить список',
+  'vacancies.scanNow': 'Сканировать сейчас',
+  'vacancies.scanStarting': 'Запуск…',
+  'vacancies.scanRunning': 'Сканирование…',
+  'vacancies.scanStarted': 'Сканирование запущено',
+  'vacancies.scanGoOverview': 'прогресс на странице «Обзор»',
+  'vacancies.scanHint': 'Запустить сканирование всех включённых источников и перечитать список.',
   'applications.total': 'Всего откликов',
+  'applications.refresh': 'Обновить список',
   'applications.openOriginalHint': 'Открыть вакансию в системном браузере',
   'vacancies.openOriginal': 'Открыть оригинал',
   'vacancies.markApplied': 'Откликнулся',
@@ -254,8 +260,6 @@ export const ru = {
   'evaluation.hint':
     'Отправляет неоценённые вакансии в AI, проверяет доступность формы на сайте (headless) и ставит статус: Подходит / На разбор / Отклонена.',
   'vacancies.clearHistory': 'Очистить историю',
-  'vacancies.refreshHint':
-    'Перечитать список из локальной базы. Скан и AI не запускаются, токены не тратятся.',
   'vacancies.clearHint':
     'Удалить вакансии, оценки и историю разбора. Источники, профиль и настройки сохранятся.',
   'vacancies.exclude': 'Исключить',

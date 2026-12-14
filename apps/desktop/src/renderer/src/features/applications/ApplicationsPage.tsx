@@ -85,7 +85,7 @@ export function ApplicationsPage(): ReactElement {
           onClick={() => void load()}
           disabled={loading}
         >
-          {t('vacancies.refresh')}
+          {t('applications.refresh')}
         </button>
       </div>
 

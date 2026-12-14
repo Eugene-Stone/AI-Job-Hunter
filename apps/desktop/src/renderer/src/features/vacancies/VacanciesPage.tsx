@@ -227,6 +227,9 @@ export function VacanciesPage(): ReactElement {
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
   const previousEvalRunning = useRef(false);
+  const [scanBusy, setScanBusy] = useState(false);
+  const [scanRunning, setScanRunning] = useState(false);
+  const previousScanRunning = useRef(false);
   const [availability, setAvailability] = useState<AvailabilityStatus | null>(null);
   const [availabilityBusy, setAvailabilityBusy] = useState(false);
   const [hideEvalPanel, setHideEvalPanel] = useState(false);
@@ -440,6 +443,31 @@ export function VacanciesPage(): ReactElement {
           }
         }
         previousEvalRunning.current = result.data.running;
+      } catch {
+        // Фоновый опрос статуса не должен ломать страницу.
+      }
+    };
+
+    void tick();
+    const timer = setInterval(() => void tick(), 2000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [reload]);
+
+  useEffect(() => {
+    let active = true;
+
+    const tick = async (): Promise<void> => {
+      try {
+        const result = await window.api.scan.getStatus();
+        if (!active || !result.ok) return;
+        setScanRunning(result.data.running);
+        if (previousScanRunning.current && !result.data.running) {
+          await reload();
+        }
+        previousScanRunning.current = result.data.running;
       } catch {
         // Фоновый опрос статуса не должен ломать страницу.
       }
@@ -726,6 +754,21 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
+  const startScan = async (): Promise<void> => {
+    setScanBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await unwrap(window.api.scan.startAll());
+      setScanRunning(true);
+      setMessage(t('vacancies.scanStarted'));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setScanBusy(false);
+    }
+  };
+
   const clearHistory = async (): Promise<void> => {
     if (!window.confirm(t('vacancies.clearConfirm'))) return;
     setError('');
@@ -753,12 +796,26 @@ export function VacanciesPage(): ReactElement {
   };
 
   const hasFilters = Boolean(search.trim() || status || sourceId);
+  const hasEnabledSources = sources.some((source) => source.enabled);
 
   return (
     <div className="page-stack">
       <PageHeader title={t('vacancies.title')} subtitle={t('vacancies.subtitle')} />
 
-      {message ? <div className="status-line status-line--success">{message}</div> : null}
+      {message ? (
+        <div className="status-line status-line--success">
+          {message === t('vacancies.scanStarted') ? (
+            <>
+              {message} —{' '}
+              <Link className="status-line__link" to="/">
+                {t('vacancies.scanGoOverview')}
+              </Link>
+            </>
+          ) : (
+            message
+          )}
+        </div>
+      ) : null}
       {error ? <div className="status-line status-line--error">{error}</div> : null}
       {detailError ? <div className="status-line status-line--error">{detailError}</div> : null}
 
@@ -865,10 +922,15 @@ export function VacanciesPage(): ReactElement {
             <button
               type="button"
               className="button button--small"
-              onClick={() => void reload()}
-              title={t('vacancies.refreshHint')}
+              onClick={() => void startScan()}
+              disabled={scanBusy || scanRunning || !hasEnabledSources}
+              title={hasEnabledSources ? t('vacancies.scanHint') : t('dashboard.scan.noSources')}
             >
-              {t('vacancies.refresh')}
+              {scanBusy
+                ? t('vacancies.scanStarting')
+                : scanRunning
+                  ? t('vacancies.scanRunning')
+                  : t('vacancies.scanNow')}
             </button>
             <button
               type="button"

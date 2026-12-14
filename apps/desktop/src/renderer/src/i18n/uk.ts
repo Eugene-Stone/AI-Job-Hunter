@@ -198,8 +198,14 @@ export const uk = {
   'vacancies.sourceFilter': 'Джерело',
   'vacancies.allStatuses': 'Усі статуси',
   'vacancies.allSources': 'Усі джерела',
-  'vacancies.refresh': 'Оновити список',
+  'vacancies.scanNow': 'Сканувати зараз',
+  'vacancies.scanStarting': 'Запуск…',
+  'vacancies.scanRunning': 'Сканування…',
+  'vacancies.scanStarted': 'Сканування запущено',
+  'vacancies.scanGoOverview': 'прогрес на сторінці «Огляд»',
+  'vacancies.scanHint': 'Запустити сканування всіх увімкнених джерел і повторно прочитати список.',
   'applications.total': 'Усього відгуків',
+  'applications.refresh': 'Оновити список',
   'applications.openOriginalHint': 'Відкрити вакансію в системному браузері',
   'vacancies.openOriginal': 'Відкрити оригінал',
   'vacancies.markApplied': 'Відгукнувся',
@@ -250,8 +256,6 @@ export const uk = {
   'evaluation.hint':
     'Надсилає вакансії без оцінки до AI, перевіряє доступність форми на сайті (у фоновому режимі) та встановлює статус: підходить / на розгляд / відхилено.',
   'vacancies.clearHistory': 'Очистити історію',
-  'vacancies.refreshHint':
-    'Перечитати список із локальної бази. Сканування та AI не запускаються, токени не витрачаються.',
   'vacancies.clearHint':
     'Видалити вакансії, оцінки та історію розгляду. Джерела, профіль і налаштування залишаться.',
   'vacancies.exclude': 'Виключити',
@@ -448,9 +452,9 @@ export const uk = {
 
   'applications.title': 'Відгуки',
   'applications.subtitle': 'Історія надісланих відгуків та їхні статуси',
-  'applications.letterBatchStart': 'Сформувати листи',
+  'applications.letterBatchStart': 'Сформувати відгуки',
   'applications.letterBatchConfirm':
-    'Сформувати листи для {count} вакансій? Текст резюме буде надіслано провайдеру AI.',
+    'Сформувати відгуки для {count} вакансій? Текст резюме буде надіслано провайдеру AI.',
   'applications.letterBatchProgress': 'Формування супровідних листів',
   'applications.letterBatchGenerated': 'Сформовано',
   'applications.letterBatchRemaining': 'Залишилося',
