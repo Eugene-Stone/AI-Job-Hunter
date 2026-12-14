@@ -147,6 +147,16 @@ export function DashboardPage(): ReactElement {
     Boolean,
   ).length;
   const onboardingComplete = browserDone && profileStepDone && sourcesDone && scanDone;
+  const hasScanSummary = Boolean(
+    scan &&
+    (scan.running ||
+      scan.startedAt !== null ||
+      scan.finishedAt !== null ||
+      scan.pagesScanned > 0 ||
+      scan.jobsFound > 0 ||
+      scan.jobsCreated > 0 ||
+      scan.jobsUpdated > 0),
+  );
   const nextRequiredStep = !browserDone
     ? 'browser'
     : !profileStepDone
@@ -292,7 +302,7 @@ export function DashboardPage(): ReactElement {
       <section className="stats-grid" aria-label={t('dashboard.title')}>
         <StatCard
           label={t('dashboard.stat.jobs')}
-          value={summary.status === 'ready' ? summary.data.jobsTotal : '—'}
+          value={summary.status === 'ready' ? summary.data.jobsReviewed : '—'}
         />
         <StatCard
           label={t('dashboard.stat.available')}
@@ -305,7 +315,7 @@ export function DashboardPage(): ReactElement {
         {isPersonalEdition ? (
           <StatCard
             label={t('dashboard.stat.applications')}
-            value={summary.status === 'ready' ? summary.data.applicationsSubmitted : '—'}
+            value={summary.status === 'ready' ? summary.data.applicationsSent : '—'}
           />
         ) : null}
         <StatCard
@@ -351,7 +361,7 @@ export function DashboardPage(): ReactElement {
           </div>
         </div>
 
-        {scan ? (
+        {hasScanSummary && scan ? (
           <div className="scan-summary">
             <span className="scan-summary__item">
               <span className="scan-summary__value">{scan.pagesScanned}</span>
