@@ -21,6 +21,7 @@
 - `docs/IMPLEMENTATION_PLAN.md` — план реалізації.
 - `docs/DECISIONS.md` — ухвалені рішення.
 - `docs/BACKLOG.md` — заплановані задачі.
+- `docs/ROADMAP.md` — ідеї майбутніх оновлень (зокрема, покращення головного екрана).
 - `docs/BLOCKERS.md` — відомі блокери.
 - `docs/RELEASE.md`, `docs/RELEASE_CHECKLIST.md` — процес і чекліст релізу.
 - `docs/RELEASE_NOTES_0.1.0.md` — локальні нотатки релізу (можуть відрізнятися від GitHub).
