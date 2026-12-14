@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { ReactElement } from 'react';
+import type { AsyncState } from '@/app/useIpcData';
 import type {
   BrowserSettings,
   LimitSettings,
   StackFilterSettings,
 } from '@ai-vacancy-hunter/domain';
-import type { AiSettingsView, BrowserStatus } from '@shared/contracts';
+import type { AiSettingsView, AppInfo, BrowserStatus, DbHealth } from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
+import { SystemInfoPanels } from '@/components/SystemInfoPanels';
 import { Badge } from '@/components/Badge';
 import { CheckboxField, SelectField, TextField } from '@/components/Form';
 import { ModelCombobox } from '@/components/ModelCombobox';
@@ -92,6 +94,8 @@ export function SettingsPage(): ReactElement {
     stackFilter: StackFilterSettings;
   } | null>(null);
   const [dataPath, setDataPath] = useState('');
+  const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
+  const [dbHealth, setDbHealth] = useState<AsyncState<DbHealth>>({ status: 'loading' });
   const [exportBusy, setExportBusy] = useState(false);
   const [exportMessage, setExportMessage] = useState('');
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
@@ -117,7 +121,8 @@ export function SettingsPage(): ReactElement {
         loadedBrowserStatus,
         loadedLimits,
         loadedEvaluation,
-        appInfo,
+        loadedAppInfo,
+        dbHealthResult,
       ] = await Promise.all([
         unwrap(window.api.ai.getSettings()),
         unwrap(window.api.browser.getSettings()),
@@ -125,6 +130,7 @@ export function SettingsPage(): ReactElement {
         unwrap(window.api.limits.getSettings()),
         unwrap(window.api.evaluation.getSettings()),
         unwrap(window.api.app.getInfo()),
+        window.api.db.getHealth(),
       ]);
       setAi(loadedAi);
       setBrowser(loadedBrowser);
@@ -135,7 +141,13 @@ export function SettingsPage(): ReactElement {
         minConfidence: String(loadedEvaluation.minConfidence),
         stackFilter: loadedEvaluation.stackFilter,
       });
-      setDataPath(appInfo.userDataPath);
+      setAppInfo(loadedAppInfo);
+      setDataPath(loadedAppInfo.userDataPath);
+      setDbHealth(
+        dbHealthResult.ok
+          ? { status: 'ready', data: dbHealthResult.data }
+          : { status: 'error', message: dbHealthResult.error.message },
+      );
       setGlobalError('');
     } catch (caught) {
       setGlobalError(errorMessage(caught));
@@ -714,6 +726,16 @@ export function SettingsPage(): ReactElement {
           {exportMessage ? (
             <div className="status-line status-line--success">{exportMessage}</div>
           ) : null}
+
+          <details className="tech-details">
+            <summary className="tech-details__summary">{t('settings.tech.title')}</summary>
+            <div className="panel-grid" style={{ marginTop: 12 }}>
+              <SystemInfoPanels
+                info={appInfo ? { status: 'ready', data: appInfo } : { status: 'loading' }}
+                dbHealth={dbHealth}
+              />
+            </div>
+          </details>
         </div>
       </section>
 

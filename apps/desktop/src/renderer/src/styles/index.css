@@ -2154,6 +2154,32 @@ select.input {
   margin-top: 2px;
 }
 
+/* ---------- Collapsible technical info ---------- */
+
+.tech-details {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.panel.tech-details {
+  margin-top: 0;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.tech-details__summary {
+  cursor: pointer;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 650;
+  list-style-position: inside;
+}
+
+.tech-details[open] .tech-details__summary {
+  margin-bottom: 4px;
+}
+
 /* ---------- Onboarding checklist (dashboard) ---------- */
 
 .onboarding-checklist {

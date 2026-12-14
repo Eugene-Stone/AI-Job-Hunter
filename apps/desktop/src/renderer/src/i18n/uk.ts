@@ -53,6 +53,8 @@ export const uk = {
 
   'dashboard.title': 'Огляд',
   'dashboard.subtitle': 'Стан програми та локальної бази даних',
+  'dashboard.tech.title': 'Технічна інформація',
+  'settings.tech.title': 'Технічна інформація',
   'dashboard.stat.jobs': 'Вакансій вже розглянуто',
   'dashboard.stat.available': 'Доступно для відгуку',
   'dashboard.stat.review': 'Очікують розгляду',
