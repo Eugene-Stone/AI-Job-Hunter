@@ -33,8 +33,6 @@ AI Vacancy Hunter поширюється безкоштовно. Поточні 
 
 ![SmartScreen](images/install/windows/01-smartscreen.png)
 
-![Докладніше і Виконати все одно](images/install/windows/02-run-anyway.png)
-
 4. Пройдіть встановлення й запустіть **AI Vacancy Hunter**.
 
 ## Після встановлення
@@ -48,3 +46,5 @@ AI Vacancy Hunter поширюється безкоштовно. Поточні 
 
 Під час першого запуску застосунок покаже сповіщення, якщо браузер ще не встановлено,
 і спрямує до налаштувань браузера.
+
+![Вікно програми](images/install/macos/05-app.png)
