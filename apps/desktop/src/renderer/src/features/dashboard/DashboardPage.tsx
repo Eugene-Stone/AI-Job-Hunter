@@ -237,8 +237,6 @@ export function DashboardPage(): ReactElement {
     <div className="page-stack">
       <PageHeader title={t('dashboard.title')} subtitle={t('dashboard.subtitle')} />
 
-      {scan?.running ? <ScanProgressPanel status={scan} /> : null}
-
       {onboardingLoaded && !onboardingComplete ? (
         <section
           className="panel onboarding-checklist"
@@ -417,6 +415,8 @@ export function DashboardPage(): ReactElement {
           </div>
         ) : null}
       </section>
+
+      {scan?.running ? <ScanProgressPanel status={scan} /> : null}
 
       <section className="panel" aria-labelledby="adapters-panel-title">
         <h2 className="panel__title" id="adapters-panel-title">
