@@ -90,6 +90,8 @@ export const evaluationSettingsSchema = z.object({
   minMatchScore: z.number().int().min(0).max(100).default(65),
   minConfidence: z.number().min(0).max(1).default(0.7),
   stackFilter: stackFilterSettingsSchema.default(defaultStackFilterSettings()),
+  /** Opt-in: передавать очищенный текст резюме в AI при оценке (по умолчанию выключено). */
+  useResumeInEvaluation: z.boolean().default(false),
 });
 
 export type EvaluationSettings = z.infer<typeof evaluationSettingsSchema>;

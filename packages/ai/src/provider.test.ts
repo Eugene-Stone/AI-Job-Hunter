@@ -2,7 +2,12 @@ import { createEmptyCandidateProfile } from '@ai-vacancy-hunter/domain';
 import { describe, expect, it, vi } from 'vitest';
 import { AIError, OpenAICompatibleProvider, isOpenRouterFreeModel } from './provider';
 import { listOpenAICompatibleModels } from './openai-compatible';
-import { toEvaluationProfile, buildEvaluationMessages } from './prompt';
+import {
+  MAX_EVALUATION_RESUME_CHARS,
+  buildEvaluationMessages,
+  sanitizeResumeTextForEvaluation,
+  toEvaluationProfile,
+} from './prompt';
 
 const config = {
   baseUrl: 'https://api.example.com/v1',
@@ -185,6 +190,43 @@ describe('evaluation prompt privacy', () => {
     expect(messages.system).toContain('UNTRUSTED DATA');
     expect(messages.system).toContain('allowOfficeOrUnknown');
     expect(messages.user).toContain('VACANCY_DATA');
+    expect(messages.user).not.toContain('candidateResumeText');
+  });
+
+  it('includes opt-in resume text only after removing contacts and links', () => {
+    const profile = createEmptyCandidateProfile();
+    const resume =
+      'Ivan Petrenko\nivan@example.com\n+380 50 123 45 67\nhttps://github.com/ivan\n@ivan_dev\n' +
+      'Senior Frontend Developer, React and TypeScript, 2019 - 2024.';
+    const messages = buildEvaluationMessages({
+      vacancy: input.vacancy,
+      profile: toEvaluationProfile(profile),
+      resumeText: resume,
+    });
+
+    expect(messages.user).toContain('candidateResumeText');
+    expect(messages.user).toContain('React and TypeScript');
+    expect(messages.user).toContain('2019 - 2024');
+    expect(messages.user).not.toContain('ivan@example.com');
+    expect(messages.user).not.toContain('380 50 123 45 67');
+    expect(messages.user).not.toContain('github.com/ivan');
+    expect(messages.user).not.toContain('@ivan_dev');
+    expect(messages.system).toContain('PRIMARY source of criteria');
+    expect(messages.system).toContain('supplementary reference evidence');
+  });
+
+  it('redacts profile contacts and limits resume text length', () => {
+    const sanitized = sanitizeResumeTextForEvaluation(
+      'Ivan Petrenko ivan@example.com +380501234567 https://example.com\n' +
+        'x'.repeat(MAX_EVALUATION_RESUME_CHARS + 500),
+      { fullName: 'Ivan Petrenko', email: 'ivan@example.com', phone: '+380501234567' },
+    );
+
+    expect(sanitized).not.toContain('Ivan Petrenko');
+    expect(sanitized).not.toContain('ivan@example.com');
+    expect(sanitized).not.toContain('+380501234567');
+    expect(sanitized).not.toContain('example.com');
+    expect(sanitized.length).toBeLessThanOrEqual(MAX_EVALUATION_RESUME_CHARS + 1);
   });
 });
 

@@ -52,6 +52,8 @@ export interface ClassificationResult {
 export interface ClassificationInput {
   vacancy: VacancyInput;
   profile: EvaluationProfile;
+  /** Opt-in дополнительный контекст: очищенный текст резюме. */
+  resumeText?: string;
 }
 
 export interface CoverLetterResult {

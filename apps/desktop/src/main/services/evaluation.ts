@@ -13,6 +13,7 @@ import {
   PROMPT_VERSION,
   finalizeDecision,
   isOpenRouterFreeModel,
+  sanitizeResumeTextForEvaluation,
   toEvaluationProfile,
   type TokenUsage,
   type VacancyDecision,
@@ -39,6 +40,8 @@ import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
 import { resetAvailabilityStatus, verifyJobAvailability } from './availability';
+import { extractCvTextFromPdf } from './cv-import';
+import { readCvFile } from './documents';
 import { getProfile } from './profile';
 import { getAiRuntimeConfig, getEvaluationSettings } from './settings';
 
@@ -46,6 +49,30 @@ const provider = new OpenAICompatibleProvider();
 const PROVIDER_NAME = 'openai-compatible';
 const FREE_REQUEST_DELAY_MS = 3200;
 const FREE_TIMEOUT_MS = 90_000;
+
+let resumeTextCache: { sha256: string; text: string } | null = null;
+
+/**
+ * Текст резюме для opt-in AI-оценки. Извлекается локально из PDF и
+ * кешируется по sha256 файла, чтобы пакетная оценка не парсила PDF на каждой
+ * вакансии. Контакты вырезаются перед отправкой в промпт.
+ */
+async function loadResumeTextForEvaluation(): Promise<string | null> {
+  try {
+    const cv = await readCvFile();
+    if (!cv) return null;
+    if (resumeTextCache?.sha256 === cv.metadata.sha256) return resumeTextCache.text;
+    const text = await extractCvTextFromPdf(cv.buffer);
+    resumeTextCache = { sha256: cv.metadata.sha256, text };
+    logger.info('cv text extracted for evaluation', { characters: text.length });
+    return text;
+  } catch (error) {
+    logger.warn('cv text extraction failed for evaluation', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return null;
+  }
+}
 
 function parseJsonArray(value: string | null): string[] {
   if (!value) return [];
@@ -257,6 +284,17 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
   const freeTier = isOpenRouterFreeModel(runtimeConfig.baseUrl, runtimeConfig.model);
   const config = freeTier ? { ...runtimeConfig, timeoutMs: FREE_TIMEOUT_MS } : runtimeConfig;
 
+  // Текст резюме отправляется только при явно включённой настройке
+  // и после очистки от контактов/ссылок; профиль остаётся основным критерием.
+  const resumeText = thresholds.useResumeInEvaluation ? await loadResumeTextForEvaluation() : null;
+  const preparedResumeText = resumeText
+    ? sanitizeResumeTextForEvaluation(resumeText, {
+        fullName: profile.fullName,
+        email: profile.email,
+        phone: profile.phone,
+      })
+    : '';
+
   let decision: VacancyDecision;
   let rawResponse: string | null;
   let usage: TokenUsage | null;
@@ -277,6 +315,7 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
           description: job.description ?? '',
         },
         profile: toEvaluationProfile(profile),
+        ...(preparedResumeText ? { resumeText: preparedResumeText } : {}),
       },
       config,
     );

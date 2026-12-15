@@ -92,6 +92,7 @@ export function SettingsPage(): ReactElement {
     minMatchScore: string;
     minConfidence: string;
     stackFilter: StackFilterSettings;
+    useResumeInEvaluation: boolean;
   } | null>(null);
   const [dataPath, setDataPath] = useState('');
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
@@ -140,6 +141,7 @@ export function SettingsPage(): ReactElement {
         minMatchScore: String(loadedEvaluation.minMatchScore),
         minConfidence: String(loadedEvaluation.minConfidence),
         stackFilter: loadedEvaluation.stackFilter,
+        useResumeInEvaluation: loadedEvaluation.useResumeInEvaluation,
       });
       setAppInfo(loadedAppInfo);
       setDataPath(loadedAppInfo.userDataPath);
@@ -304,12 +306,14 @@ export function SettingsPage(): ReactElement {
           minMatchScore: Number(evalSettings.minMatchScore),
           minConfidence: Number(evalSettings.minConfidence),
           stackFilter: evalSettings.stackFilter,
+          useResumeInEvaluation: evalSettings.useResumeInEvaluation,
         }),
       );
       setEvalSettings({
         minMatchScore: String(saved.minMatchScore),
         minConfidence: String(saved.minConfidence),
         stackFilter: saved.stackFilter,
+        useResumeInEvaluation: saved.useResumeInEvaluation,
       });
       showToast(t('settings.evaluation.saved'));
     } catch (caught) {
@@ -576,6 +580,14 @@ export function SettingsPage(): ReactElement {
               onChange={(value) => setEvalSettings({ ...evalSettings, minConfidence: value })}
             />
           </div>
+          <CheckboxField
+            label={t('settings.evaluation.useResume')}
+            checked={evalSettings.useResumeInEvaluation}
+            onChange={(checked) =>
+              setEvalSettings({ ...evalSettings, useResumeInEvaluation: checked })
+            }
+            hint={t('settings.evaluation.useResumeHint')}
+          />
           <div className="inline-actions">
             <button
               type="button"

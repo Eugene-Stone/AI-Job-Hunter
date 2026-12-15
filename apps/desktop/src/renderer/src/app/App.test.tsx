@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEmptyCandidateProfile } from '@ai-vacancy-hunter/domain';
 import type { AppInfo, DashboardSummary, DbHealth, IpcResult } from '@shared/contracts';
@@ -243,6 +243,7 @@ function installApi(): void {
           ok({
             minMatchScore: 65,
             minConfidence: 0.7,
+            useResumeInEvaluation: false,
             stackFilter: {
               enabled: true,
               skills: ['React', 'Next.js', 'HTML', 'CSS'],
@@ -489,6 +490,40 @@ describe('application shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Сформувати' }));
     await waitFor(() => {
       expect(window.api.coverLetters.batchStart).toHaveBeenCalledWith('auto', 'simple');
+    });
+  });
+
+  it('keeps resume-in-evaluation off by default and saves opt-in', async () => {
+    const evaluationSettings = {
+      minMatchScore: 65,
+      minConfidence: 0.7,
+      useResumeInEvaluation: false,
+      stackFilter: {
+        enabled: true,
+        skills: ['React', 'Next.js', 'HTML', 'CSS'],
+        requiredTechnologies: ['React', 'Next.js'],
+        undesirableTechnologies: ['Shopify', 'Angular', 'Vue.js'],
+      },
+    };
+    vi.mocked(window.api.evaluation.saveSettings).mockResolvedValue({
+      ok: true,
+      data: { ...evaluationSettings, useResumeInEvaluation: true },
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('link', { name: 'Налаштування' }));
+    const checkbox = await screen.findByLabelText(/Враховувати текст резюме при AI-оцінці/);
+    expect(checkbox).not.toBeChecked();
+
+    fireEvent.click(checkbox);
+    expect(checkbox).toBeChecked();
+    const section = checkbox.closest('section');
+    expect(section).not.toBeNull();
+    fireEvent.click(within(section as HTMLElement).getByRole('button', { name: 'Зберегти' }));
+    await waitFor(() => {
+      expect(window.api.evaluation.saveSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ useResumeInEvaluation: true }),
+      );
     });
   });
 

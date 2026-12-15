@@ -722,7 +722,10 @@ export const ru = {
     'Пороги относятся к работе AI: они применяются к решениям при оценке вакансий и не отправляют отклики.',
   'settings.evaluation.minScore': 'Минимальный score для MATCH',
   'settings.evaluation.minConfidence': 'Минимальная уверенность (0–1)',
-  'settings.evaluation.saved': 'Пороги сохранены',
+  'settings.evaluation.useResume': 'Учитывать текст резюме при AI-оценке',
+  'settings.evaluation.useResumeHint':
+    'Текст загруженного PDF-резюме (без контактов и ссылок) будет отправлен AI-провайдеру вместе с описанием вакансии. Выключено по умолчанию; структурированный профиль остаётся основным источником критериев.',
+  'settings.evaluation.saved': 'Настройки оценки сохранены',
 
   'support.title': 'Поддержать AI Vacancy Hunter',
   'support.subtitle': 'Приложение бесплатное. Поддержка помогает его развивать.',
