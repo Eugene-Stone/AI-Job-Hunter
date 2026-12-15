@@ -976,27 +976,6 @@ export function VacanciesPage(): ReactElement {
             {totalAll > total ? ` (${t('vacancies.hiddenCount')}: ${totalAll - total})` : ''}
           </span>
           <div className="inline-actions">
-            {unchecked > 0 && !availability?.running ? (
-              <button
-                type="button"
-                className="button button--small"
-                onClick={() => void startAvailability(true)}
-                disabled={availabilityBusy}
-                title={t('availability.hint')}
-              >
-                {t('availability.checkRemaining')}
-              </button>
-            ) : null}
-            {availability?.running ? (
-              <button
-                type="button"
-                className="button button--small button--danger"
-                onClick={() => void stopAvailability()}
-                disabled={availabilityBusy}
-              >
-                {t('availability.stop')}
-              </button>
-            ) : null}
             {evalRun?.running ? (
               <button
                 type="button"
@@ -1020,7 +999,6 @@ export function VacanciesPage(): ReactElement {
                 {evalBusy ? t('evaluation.starting') : t('evaluation.run')}
               </button>
             ) : null}
-            <span id="application-batch-slot" />
             {letterBatch?.running ? (
               <button
                 type="button"
@@ -1046,9 +1024,31 @@ export function VacanciesPage(): ReactElement {
                 }
                 title={t('applications.letterBatchHint')}
               >
-                {`${t('applications.letterBatchStart')} (${letterBatch?.available ?? 0})`}
+                {t('applications.letterBatchStart')}
               </button>
             )}
+            <span id="application-batch-slot" />
+            {unchecked > 0 && !availability?.running ? (
+              <button
+                type="button"
+                className="button button--small"
+                onClick={() => void startAvailability(true)}
+                disabled={availabilityBusy}
+                title={t('availability.hint')}
+              >
+                {t('availability.checkRemaining')}
+              </button>
+            ) : null}
+            {availability?.running ? (
+              <button
+                type="button"
+                className="button button--small button--danger"
+                onClick={() => void stopAvailability()}
+                disabled={availabilityBusy}
+              >
+                {t('availability.stop')}
+              </button>
+            ) : null}
             <button
               type="button"
               className="button button--small"

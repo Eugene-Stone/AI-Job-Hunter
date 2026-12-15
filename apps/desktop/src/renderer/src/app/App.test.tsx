@@ -536,7 +536,7 @@ describe('application shell', () => {
       expect(window.api.evaluation.start).toHaveBeenCalledWith(undefined, 'simple');
     });
 
-    fireEvent.click(await screen.findByRole('button', { name: /Сформувати відгуки \(4\)/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Сформувати відгуки' }));
     expect(await screen.findByRole('heading', { name: 'Сформувати відгуки' })).toBeInTheDocument();
     expect(screen.getByLabelText('Вакансії для листів')).toHaveValue('simple');
     expect(screen.getByRole('option', { name: /Лише з простою.*2/ })).toBeInTheDocument();
@@ -665,7 +665,7 @@ describe('application shell', () => {
 
     render(<App />);
     fireEvent.click(screen.getByRole('link', { name: 'Вакансії' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Надіслати відгуки (5)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Надіслати відгуки' }));
     expect(await screen.findByText('Доступно для надсилання: 5.')).toBeInTheDocument();
     const checkbox = screen.getByLabelText(/Надсилати лише вакансії, схвалені AI/);
     expect(checkbox).not.toBeChecked();

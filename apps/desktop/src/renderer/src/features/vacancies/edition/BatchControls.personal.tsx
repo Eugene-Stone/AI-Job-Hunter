@@ -177,7 +177,7 @@ export function ApplicationBatchControls({
             : t('applications.batchHint')
       }
     >
-      {`${t('applications.batchStart')} (${totalAvailable})`}
+      {t('applications.batchStart')}
     </button>
   ) : null;
 
