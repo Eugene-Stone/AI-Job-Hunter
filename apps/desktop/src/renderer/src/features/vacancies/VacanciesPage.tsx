@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import { JOB_STATUSES, type JobStatus } from '@ai-vacancy-hunter/domain';
@@ -24,6 +24,7 @@ import { Modal } from '@/components/Modal';
 import { SelectField, TextField } from '@/components/Form';
 import { getIntlLocale, t, type MessageKey } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
+import { orderSourcesForDisplay } from '@/features/sources/source-order';
 import { ApplicationBatchControls } from '@edition/batch-controls';
 import { VacancyApplicationTools } from '@edition/vacancy-tools';
 
@@ -817,6 +818,7 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
+  const orderedSources = useMemo(() => orderSourcesForDisplay(sources), [sources]);
   const hasFilters = Boolean(search.trim() || status || sourceId);
   const hasEnabledSources = sources.some((source) => source.enabled);
   const letterBatchScopeCount =
@@ -869,7 +871,7 @@ export function VacanciesPage(): ReactElement {
             onChange={setSourceId}
             options={[
               { value: '', label: t('vacancies.allSources') },
-              ...sources.map((source) => ({ value: source.id, label: source.name })),
+              ...orderedSources.map((source) => ({ value: source.id, label: source.name })),
             ]}
           />
         </div>

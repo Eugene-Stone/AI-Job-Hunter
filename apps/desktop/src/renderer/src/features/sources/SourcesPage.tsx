@@ -14,6 +14,7 @@ import { getIntlLocale, getLocale, t, type MessageKey } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
 
 import { isPlaceholderSourceUrl } from './source-url';
+import { groupSourcesByDomain } from './source-order';
 
 const ADAPTER_LABEL_KEYS: Record<AdapterKey, MessageKey> = {
   djinni: 'sources.adapter.djinni',
@@ -243,15 +244,7 @@ export function SourcesPage(): ReactElement {
     };
   }, [reload]);
 
-  const groups = useMemo(() => {
-    const map = new Map<string, SourceDto[]>();
-    for (const source of sources) {
-      const list = map.get(source.domain) ?? [];
-      list.push(source);
-      map.set(source.domain, list);
-    }
-    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [sources]);
+  const groups = useMemo(() => groupSourcesByDomain(sources), [sources]);
 
   const toggle = async (source: SourceDto): Promise<void> => {
     setBusyId(source.id);
