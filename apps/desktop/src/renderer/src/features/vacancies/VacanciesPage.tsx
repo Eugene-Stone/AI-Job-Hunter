@@ -301,6 +301,26 @@ export function VacanciesPage(): ReactElement {
   const previousAvailabilityRunning = useRef(false);
   const availabilitySignature = useRef('');
   const selectedRef = useRef<JobDetail | null>(null);
+  const moreMenuRef = useRef<HTMLDetailsElement | null>(null);
+
+  useEffect(() => {
+    const closeOnOutsideClick = (event: PointerEvent): void => {
+      const menu = moreMenuRef.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent): void => {
+      const menu = moreMenuRef.current;
+      if (event.key === 'Escape' && menu?.open) menu.open = false;
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, []);
 
   useEffect(() => {
     selectedRef.current = selected;
@@ -976,13 +996,18 @@ export function VacanciesPage(): ReactElement {
           ) : null}
         </div>
 
-        <div className="toolbar" style={{ marginTop: 12 }}>
-          <span className="muted-small">
-            {t('vacancies.listCount')}: {total}
-            {unchecked > 0 ? ` · ${t('vacancies.uncheckedCount')}: ${unchecked}` : ''}
+        <div className="toolbar vacancies-toolbar" style={{ marginTop: 12 }}>
+          <div className="vacancies-summary muted-small">
+            <span>
+              {t('vacancies.listCount')}: {total}
+            </span>
+            {unchecked > 0 ? (
+              <span>
+                {t('vacancies.uncheckedCount')}: {unchecked}
+              </span>
+            ) : null}
             {unevaluatedCount > 0 ? (
-              <>
-                {' · '}
+              <span>
                 <button
                   type="button"
                   className="stat-link"
@@ -995,9 +1020,9 @@ export function VacanciesPage(): ReactElement {
                 >
                   {t('vacancies.unevaluatedShort')}: {unevaluatedCount}
                 </button>
-              </>
+              </span>
             ) : null}
-          </span>
+          </div>
           <div className="inline-actions">
             {evalRun?.running ? (
               <button
@@ -1086,7 +1111,7 @@ export function VacanciesPage(): ReactElement {
                   ? t('vacancies.scanRunning')
                   : t('vacancies.scanNow')}
             </button>
-            <details className="toolbar-menu">
+            <details className="toolbar-menu" ref={moreMenuRef}>
               <summary
                 className="button button--small button--ghost"
                 title={t('common.more')}
@@ -1098,7 +1123,10 @@ export function VacanciesPage(): ReactElement {
                 <button
                   type="button"
                   className="button button--small button--danger"
-                  onClick={() => void clearHistory()}
+                  onClick={() => {
+                    if (moreMenuRef.current) moreMenuRef.current.open = false;
+                    void clearHistory();
+                  }}
                   title={t('vacancies.clearHint')}
                 >
                   {t('vacancies.clearHistory')}
