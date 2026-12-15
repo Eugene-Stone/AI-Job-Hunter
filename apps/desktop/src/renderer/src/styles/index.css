@@ -1018,14 +1018,18 @@ select.input {
   }
 }
 
-#vacancy-application-actions-slot {
+#vacancy-application-actions-slot,
+#vacancy-application-readiness-slot,
+#vacancy-application-dryrun-slot {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
 
-#vacancy-application-submit-slot:empty {
+#vacancy-application-submit-slot:empty,
+#vacancy-application-readiness-slot:empty,
+#vacancy-application-dryrun-slot:empty {
   display: none;
 }
 

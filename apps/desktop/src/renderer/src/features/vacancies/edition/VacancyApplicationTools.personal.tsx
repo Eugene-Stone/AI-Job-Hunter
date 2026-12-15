@@ -11,7 +11,8 @@ import { t, type MessageKey } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
 import type { VacancyApplicationToolsProps } from './VacancyApplicationTools.types';
 
-const ACTIONS_SLOT_ID = 'vacancy-application-actions-slot';
+const READINESS_SLOT_ID = 'vacancy-application-readiness-slot';
+const DRYRUN_SLOT_ID = 'vacancy-application-dryrun-slot';
 const SUBMIT_SLOT_ID = 'vacancy-application-submit-slot';
 
 /** Personal-only: готовность, dry-run, отправка и восстановление отклика. */
@@ -32,12 +33,14 @@ export function VacancyApplicationTools({
   const [retryBusy, setRetryBusy] = useState(false);
   const [reconcileBusy, setReconcileBusy] = useState(false);
   const [reconcileMessage, setReconcileMessage] = useState('');
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [readinessSlot, setReadinessSlot] = useState<HTMLElement | null>(null);
+  const [dryRunSlot, setDryRunSlot] = useState<HTMLElement | null>(null);
   const [submitSlot, setSubmitSlot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      setSlot(document.getElementById(ACTIONS_SLOT_ID));
+      setReadinessSlot(document.getElementById(READINESS_SLOT_ID));
+      setDryRunSlot(document.getElementById(DRYRUN_SLOT_ID));
       setSubmitSlot(document.getElementById(SUBMIT_SLOT_ID));
     });
     return () => cancelAnimationFrame(frame);
@@ -162,7 +165,7 @@ export function VacancyApplicationTools({
     selected.formAnalysis?.classification === 'SIMPLE' &&
     ['DISCOVERED', 'MATCH', 'REVIEW'].includes(selected.status);
 
-  const actions = (
+  const readinessActions = (
     <>
       {!archived ? (
         <button
@@ -172,17 +175,6 @@ export function VacancyApplicationTools({
           disabled={readinessBusy}
         >
           {readinessBusy ? t('common.loading') : t('application.check')}
-        </button>
-      ) : null}
-      {!archived && simpleActive ? (
-        <button
-          type="button"
-          className="button button--small"
-          onClick={() => void runDryRun()}
-          disabled={dryRunBusy}
-          title={t('application.dryRunHint')}
-        >
-          {dryRunBusy ? t('common.loading') : t('application.dryRun')}
         </button>
       ) : null}
       {selected.status === 'SUBMISSION_UNCONFIRMED' ? (
@@ -208,6 +200,19 @@ export function VacancyApplicationTools({
     </>
   );
 
+  const dryRunAction =
+    !archived && simpleActive ? (
+      <button
+        type="button"
+        className="button button--small"
+        onClick={() => void runDryRun()}
+        disabled={dryRunBusy}
+        title={t('application.dryRunHint')}
+      >
+        {dryRunBusy ? t('common.loading') : t('application.dryRun')}
+      </button>
+    ) : null;
+
   const submitAction =
     !archived && simpleActive ? (
       <button
@@ -225,7 +230,8 @@ export function VacancyApplicationTools({
 
   return (
     <>
-      {slot ? createPortal(actions, slot) : null}
+      {readinessSlot ? createPortal(readinessActions, readinessSlot) : null}
+      {dryRunSlot && dryRunAction ? createPortal(dryRunAction, dryRunSlot) : null}
       {submitSlot && submitAction ? createPortal(submitAction, submitSlot) : null}
 
       {reconcileMessage ? (

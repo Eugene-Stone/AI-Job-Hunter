@@ -1617,9 +1617,9 @@ export function VacanciesPage(): ReactElement {
                   {t('vacancies.exclude')}
                 </button>
               ) : null}
-              <button type="button" className="button" onClick={() => setSelected(null)}>
-                {t('common.close')}
-              </button>
+              {isPersonalEdition && !selectedIsArchived ? (
+                <span id="vacancy-application-submit-slot" />
+              ) : null}
               {!selectedIsArchived ? (
                 !selected.evaluation ? (
                   <button
@@ -1641,9 +1641,13 @@ export function VacanciesPage(): ReactElement {
                   </button>
                 )
               ) : null}
-              {isPersonalEdition && !selectedIsArchived ? (
-                <span id="vacancy-application-submit-slot" />
-              ) : null}
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => void openOriginal()}
+              >
+                {t('vacancies.openOriginal')}
+              </button>
               {!selectedIsArchived ? (
                 <button
                   type="button"
@@ -1654,13 +1658,6 @@ export function VacanciesPage(): ReactElement {
                   <span aria-hidden="true">✓</span> {t('vacancies.markApplied')}
                 </button>
               ) : null}
-              <button
-                type="button"
-                className="button button--primary"
-                onClick={() => void openOriginal()}
-              >
-                {t('vacancies.openOriginal')}
-              </button>
             </>
           }
         >
@@ -1721,6 +1718,7 @@ export function VacanciesPage(): ReactElement {
               ) : null}
 
               <div className="inline-actions">
+                {isPersonalEdition ? <span id="vacancy-application-readiness-slot" /> : null}
                 {!selectedIsArchived &&
                 ['DISCOVERED', 'MATCH', 'REVIEW', 'REJECTED'].includes(selected.status) ? (
                   <button
@@ -1732,7 +1730,7 @@ export function VacanciesPage(): ReactElement {
                     {analysisBusy ? t('common.loading') : t('vacancies.inspectForm')}
                   </button>
                 ) : null}
-                <span id="vacancy-application-actions-slot" />
+                {isPersonalEdition ? <span id="vacancy-application-dryrun-slot" /> : null}
               </div>
 
               <VacancyApplicationTools
