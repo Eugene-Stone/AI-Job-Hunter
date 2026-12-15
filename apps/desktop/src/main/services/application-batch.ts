@@ -2,6 +2,7 @@ import {
   countSubmittedApplicationsSince,
   listApplications,
   listJobsForApplicationBatch,
+  listLatestEvaluations,
 } from '@ai-vacancy-hunter/database';
 import { isRoleRelevant } from '@ai-vacancy-hunter/domain';
 import type { ApplicationBatchStatus } from '@shared/contracts';
@@ -13,11 +14,12 @@ import { getDatabase } from './database';
 import { getLimitSettings } from './settings';
 import { parseForm, submitApplication } from './applications';
 
-function idleStatus(available = 0): ApplicationBatchStatus {
+function idleStatus(available = 0, availableAiApproved = 0): ApplicationBatchStatus {
   return {
     running: false,
     total: 0,
     available,
+    availableAiApproved,
     processed: 0,
     submitted: 0,
     unconfirmed: 0,
@@ -37,7 +39,12 @@ let controller: AbortController | null = null;
 
 export async function getApplicationBatchStatus(): Promise<ApplicationBatchStatus> {
   if (status.running) return { ...status };
-  return { ...status, available: (await buildCandidates()).length };
+  const candidates = await buildCandidates();
+  return {
+    ...status,
+    available: candidates.length,
+    availableAiApproved: candidates.filter((candidate) => candidate.aiApproved).length,
+  };
 }
 
 export function resetApplicationBatchStatus(): void {
@@ -45,9 +52,15 @@ export function resetApplicationBatchStatus(): void {
   status = idleStatus();
 }
 
-async function buildCandidates(): Promise<
-  Array<{ id: string; title: string; sourceName: string | null; adapterKey: string | null }>
-> {
+type ApplicationBatchCandidate = {
+  id: string;
+  title: string;
+  sourceName: string | null;
+  adapterKey: string | null;
+  aiApproved: boolean;
+};
+
+async function buildCandidates(): Promise<ApplicationBatchCandidate[]> {
   const db = getDatabase().db;
   const jobs = await listJobsForApplicationBatch(db, 500);
   const applications = await listApplications(db);
@@ -55,22 +68,31 @@ async function buildCandidates(): Promise<
     applications.filter((item) => item.status === 'SUBMITTED').map((item) => item.jobId),
   );
 
-  return jobs
-    .filter(
-      (job) =>
-        !submitted.has(job.id) &&
-        isRoleRelevant(job.title, job.description ?? '') &&
-        parseForm(job.formAnalysisJson ?? '')?.classification === 'SIMPLE',
-    )
-    .map((job) => ({
-      id: job.id,
-      title: job.title,
-      sourceName: job.sourceName,
-      adapterKey: job.adapterKey,
-    }));
+  const eligible = jobs.filter(
+    (job) =>
+      !submitted.has(job.id) &&
+      isRoleRelevant(job.title, job.description ?? '') &&
+      parseForm(job.formAnalysisJson ?? '')?.classification === 'SIMPLE',
+  );
+  if (eligible.length === 0) return [];
+  const evaluations = await listLatestEvaluations(
+    db,
+    eligible.map((job) => job.id),
+  );
+
+  return eligible.map((job) => ({
+    id: job.id,
+    title: job.title,
+    sourceName: job.sourceName,
+    adapterKey: job.adapterKey,
+    aiApproved: evaluations.get(job.id)?.category === 'MATCH',
+  }));
 }
 
-export async function startApplicationBatch(limit?: number): Promise<ApplicationBatchStatus> {
+export async function startApplicationBatch(
+  limit?: number,
+  options: { aiApprovedOnly?: boolean } = {},
+): Promise<ApplicationBatchStatus> {
   if (status.running) {
     throw new HandlerError('UNAVAILABLE', 'Пакетная отправка уже выполняется');
   }
@@ -99,9 +121,17 @@ export async function startApplicationBatch(limit?: number): Promise<Application
     );
   }
 
-  const candidates = await buildCandidates();
+  const allCandidates = await buildCandidates();
+  const candidates = options.aiApprovedOnly
+    ? allCandidates.filter((candidate) => candidate.aiApproved)
+    : allCandidates;
   if (candidates.length === 0) {
-    throw new HandlerError('NOT_FOUND', 'Нет вакансий с простой формой для отправки');
+    throw new HandlerError(
+      'NOT_FOUND',
+      options.aiApprovedOnly
+        ? 'Нет доступных вакансий, одобренных AI, для отправки'
+        : 'Нет вакансий с простой формой для отправки',
+    );
   }
 
   if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
@@ -135,7 +165,10 @@ export async function startApplicationBatch(limit?: number): Promise<Application
 
   controller = new AbortController();
   status = {
-    ...idleStatus(candidates.length),
+    ...idleStatus(
+      candidates.length,
+      allCandidates.filter((candidate) => candidate.aiApproved).length,
+    ),
     running: true,
     total,
     startedAt: new Date().toISOString(),

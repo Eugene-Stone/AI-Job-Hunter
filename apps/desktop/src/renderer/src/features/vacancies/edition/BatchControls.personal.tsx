@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import type { ApplicationBatchStatus } from '@shared/contracts';
 import { Badge } from '@/components/Badge';
 import { Modal } from '@/components/Modal';
-import { SelectField, TextField } from '@/components/Form';
+import { CheckboxField, SelectField, TextField } from '@/components/Form';
 import { t, type MessageKey } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
 import type { ApplicationBatchControlsProps } from './BatchControls.types';
@@ -31,6 +31,7 @@ export function ApplicationBatchControls({
   const [hidden, setHidden] = useState(false);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [aiApprovedOnly, setAiApprovedOnly] = useState(false);
   const [limitMode, setLimitMode] = useState<'all' | 'custom'>('all');
   const [limitValue, setLimitValue] = useState('');
   const previousRunning = useRef(false);
@@ -88,7 +89,9 @@ export function ApplicationBatchControls({
     };
   }, [onReload]);
 
-  const available = status?.available ?? 0;
+  const totalAvailable = status?.available ?? 0;
+  const aiApprovedAvailable = status?.availableAiApproved ?? 0;
+  const available = aiApprovedOnly ? aiApprovedAvailable : totalAvailable;
   const parsedLimit = Number(limitValue.trim());
   const customLimitValid =
     limitValue.trim().length > 0 &&
@@ -98,9 +101,17 @@ export function ApplicationBatchControls({
   const chosenCount = limitMode === 'all' ? available : customLimitValid ? parsedLimit : null;
 
   const openDialog = (): void => {
+    setAiApprovedOnly(false);
     setLimitMode('all');
-    setLimitValue(String(available));
+    setLimitValue(String(totalAvailable));
     setDialogOpen(true);
+  };
+
+  const toggleAiApprovedOnly = (checked: boolean): void => {
+    const nextAvailable = checked ? aiApprovedAvailable : totalAvailable;
+    setAiApprovedOnly(checked);
+    setLimitMode('all');
+    setLimitValue(String(nextAvailable));
   };
 
   const start = async (): Promise<void> => {
@@ -111,7 +122,7 @@ export function ApplicationBatchControls({
     setBusy(true);
     try {
       const limit = limitMode === 'all' ? undefined : chosenCount;
-      setStatus(await unwrap(window.api.applications.batchStart(limit)));
+      setStatus(await unwrap(window.api.applications.batchStart(limit, aiApprovedOnly)));
       previousRunning.current = true;
     } catch (caught) {
       onError(errorMessage(caught));
@@ -153,7 +164,7 @@ export function ApplicationBatchControls({
       disabled={
         busy ||
         !realSubmissionEnabled ||
-        available <= 0 ||
+        totalAvailable <= 0 ||
         evalRunning ||
         availabilityRunning ||
         letterBatchRunning
@@ -161,12 +172,12 @@ export function ApplicationBatchControls({
       title={
         !realSubmissionEnabled
           ? t('applications.batchNeedSetting')
-          : available <= 0
+          : totalAvailable <= 0
             ? t('applications.batchNoCandidates')
             : t('applications.batchHint')
       }
     >
-      {`${t('applications.batchStart')} (${available})`}
+      {`${t('applications.batchStart')} (${totalAvailable})`}
     </button>
   ) : null;
 
@@ -276,6 +287,17 @@ export function ApplicationBatchControls({
             <p className="muted-small">
               {t('applications.batchAvailableText').replace('{count}', String(available))}
             </p>
+            <CheckboxField
+              label={t('applications.batchAiOnly')}
+              checked={aiApprovedOnly}
+              onChange={toggleAiApprovedOnly}
+              hint={t('applications.batchAiOnlyHint')}
+            />
+            {aiApprovedOnly && available <= 0 ? (
+              <div className="status-line status-line--error">
+                {t('applications.batchNoAiCandidates')}
+              </div>
+            ) : null}
             <SelectField
               label={t('applications.batchModeLabel')}
               value={limitMode}

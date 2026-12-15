@@ -278,6 +278,7 @@ export const applicationListSchema = z.array(applicationListItemSchema);
 
 export const applicationBatchStartInputSchema = z.object({
   limit: z.number().int().positive().optional(),
+  aiApprovedOnly: z.boolean().default(false),
 });
 
 export type ApplicationBatchStartInput = z.infer<typeof applicationBatchStartInputSchema>;
@@ -286,6 +287,7 @@ export const applicationBatchStatusSchema = z.object({
   running: z.boolean(),
   total: z.number().int().nonnegative(),
   available: z.number().int().nonnegative(),
+  availableAiApproved: z.number().int().nonnegative(),
   processed: z.number().int().nonnegative(),
   submitted: z.number().int().nonnegative(),
   unconfirmed: z.number().int().nonnegative(),

@@ -185,6 +185,51 @@ function installApi(): void {
       },
       applications: {
         check: vi.fn(),
+        dryRun: vi.fn(),
+        submit: vi.fn(),
+        openScreenshot: vi.fn(),
+        list: vi.fn(),
+        retry: vi.fn(),
+        reconcile: vi.fn(),
+        batchStart: vi.fn(() =>
+          ok({
+            running: true,
+            total: 0,
+            available: 0,
+            availableAiApproved: 0,
+            processed: 0,
+            submitted: 0,
+            unconfirmed: 0,
+            failed: 0,
+            skipped: 0,
+            currentJobTitle: null,
+            currentJobSourceName: null,
+            currentJobAdapterKey: null,
+            startedAt: null,
+            finishedAt: null,
+            lastError: null,
+          }),
+        ),
+        batchStop: vi.fn(),
+        batchStatus: vi.fn(() =>
+          ok({
+            running: false,
+            total: 0,
+            available: 0,
+            availableAiApproved: 0,
+            processed: 0,
+            submitted: 0,
+            unconfirmed: 0,
+            failed: 0,
+            skipped: 0,
+            currentJobTitle: null,
+            currentJobSourceName: null,
+            currentJobAdapterKey: null,
+            startedAt: null,
+            finishedAt: null,
+            lastError: null,
+          }),
+        ),
       },
       availability: {
         start: vi.fn(() =>
@@ -565,6 +610,62 @@ describe('application shell', () => {
     expect(await screen.findByRole('heading', { name: 'Вакансії' })).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByText('Перевірка доступності відгуків')).not.toBeInTheDocument();
+    });
+  });
+
+  it('recalculates batch send count when only AI-approved vacancies are selected', async () => {
+    vi.mocked(window.api.limits.getSettings).mockResolvedValue({
+      ok: true,
+      data: {
+        maxApplicationsPerRun: 1,
+        maxApplicationsPerDay: 5,
+        allowRealSubmission: true,
+        minActionDelayMs: 3000,
+        maxActionDelayMs: 3000,
+        sourceCooldownMinutes: 30,
+        maxPagesPerSource: 20,
+      },
+    });
+    vi.mocked(window.api.vacancies.list).mockResolvedValue({
+      ok: true,
+      data: { items: [], total: 0, totalAll: 1, available: 0, unchecked: 0 },
+    });
+    const idleBatch = {
+      running: false,
+      total: 0,
+      available: 5,
+      availableAiApproved: 2,
+      processed: 0,
+      submitted: 0,
+      unconfirmed: 0,
+      failed: 0,
+      skipped: 0,
+      currentJobTitle: null,
+      currentJobSourceName: null,
+      currentJobAdapterKey: null,
+      startedAt: null,
+      finishedAt: null,
+      lastError: null,
+    };
+    vi.mocked(window.api.applications.batchStatus).mockResolvedValue({ ok: true, data: idleBatch });
+    vi.mocked(window.api.applications.batchStart).mockResolvedValue({
+      ok: true,
+      data: { ...idleBatch, running: true, total: 2 },
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('link', { name: 'Вакансії' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Надіслати відгуки (5)' }));
+    expect(await screen.findByText('Доступно для надсилання: 5.')).toBeInTheDocument();
+    const checkbox = screen.getByLabelText(/Надсилати лише вакансії, схвалені AI/);
+    expect(checkbox).not.toBeChecked();
+
+    fireEvent.click(checkbox);
+    expect(await screen.findByText('Доступно для надсилання: 2.')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Усі доступні (2)' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Надіслати (2)' }));
+    await waitFor(() => {
+      expect(window.api.applications.batchStart).toHaveBeenCalledWith(undefined, true);
     });
   });
 

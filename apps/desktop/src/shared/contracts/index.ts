@@ -164,7 +164,10 @@ export interface PersonalDesktopApi {
     reconcile(
       jobId: string,
     ): Promise<IpcResult<{ status: 'APPLIED' | 'NOT_SENT'; message: string }>>;
-    batchStart(limit?: number): Promise<IpcResult<ApplicationBatchStatus>>;
+    batchStart(
+      limit?: number,
+      aiApprovedOnly?: boolean,
+    ): Promise<IpcResult<ApplicationBatchStatus>>;
     batchStop(): Promise<IpcResult<ApplicationBatchStatus>>;
     batchStatus(): Promise<IpcResult<ApplicationBatchStatus>>;
   };

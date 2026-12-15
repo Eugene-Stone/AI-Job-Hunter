@@ -11,9 +11,10 @@ export const personalApi: PersonalDesktopApi = {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsList),
     retry: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsRetry, { jobId }),
     reconcile: (jobId) => ipcRenderer.invoke(IPC_CHANNELS.applicationsReconcile, { jobId }),
-    batchStart: (limit) =>
+    batchStart: (limit, aiApprovedOnly) =>
       ipcRenderer.invoke(IPC_CHANNELS.applicationsBatchStart, {
         ...(limit === undefined ? {} : { limit }),
+        ...(aiApprovedOnly ? { aiApprovedOnly: true } : {}),
       }),
     batchStop: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsBatchStop),
     batchStatus: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsBatchStatus),

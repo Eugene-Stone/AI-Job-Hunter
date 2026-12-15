@@ -73,7 +73,7 @@ export function registerPersonalIpcHandlers(): void {
     IPC_CHANNELS.applicationsBatchStart,
     applicationBatchStartInputSchema,
     applicationBatchStatusSchema,
-    (input) => startApplicationBatch(input.limit),
+    (input) => startApplicationBatch(input.limit, { aiApprovedOnly: input.aiApprovedOnly }),
   );
   expose(
     IPC_CHANNELS.applicationsBatchStop,
