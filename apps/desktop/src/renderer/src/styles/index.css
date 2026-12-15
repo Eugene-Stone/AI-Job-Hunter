@@ -875,6 +875,21 @@ select.input {
   background: color-mix(in srgb, var(--success) 24%, transparent);
 }
 
+.button--attention {
+  border-color: #176b3c;
+  background: linear-gradient(135deg, #25965a 0%, #187a45 100%);
+  color: #fff;
+  font-weight: 700;
+  padding: 6px 12px;
+  box-shadow: 0 3px 12px rgba(24, 122, 69, 0.35);
+}
+
+.button--attention:hover:not(:disabled) {
+  border-color: #125c33;
+  background: linear-gradient(135deg, #1f8550 0%, #126337 100%);
+  box-shadow: 0 4px 16px rgba(24, 122, 69, 0.48);
+}
+
 .button--small {
   padding: 5px 9px;
   font-size: 12px;

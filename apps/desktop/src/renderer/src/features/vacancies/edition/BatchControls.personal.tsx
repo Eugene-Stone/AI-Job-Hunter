@@ -159,7 +159,7 @@ export function ApplicationBatchControls({
   ) : totalAll > 0 ? (
     <button
       type="button"
-      className="button button--small"
+      className="button button--small button--attention"
       onClick={openDialog}
       disabled={
         busy ||
