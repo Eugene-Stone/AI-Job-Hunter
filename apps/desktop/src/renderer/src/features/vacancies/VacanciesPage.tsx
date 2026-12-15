@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ReactElement } from 'react';
-import { JOB_STATUSES, type AdapterKey, type JobStatus } from '@ai-vacancy-hunter/domain';
+import { JOB_STATUSES, type AdapterKey } from '@ai-vacancy-hunter/domain';
 import type {
   AvailabilityStatus,
   CoverLetterBatchStatus,
@@ -33,16 +33,6 @@ const ADAPTER_FILTER_OPTIONS: Array<{ value: AdapterKey; labelKey: MessageKey }>
   { value: 'robota', labelKey: 'sources.adapter.robota' },
   { value: 'workua', labelKey: 'sources.adapter.workua' },
 ];
-
-function getStatusOptions(): Array<{ value: string; label: string }> {
-  return [
-    { value: '', label: t('vacancies.allStatuses') },
-    ...JOB_STATUSES.map((status) => ({
-      value: status,
-      label: t(`status.${status}` as MessageKey),
-    })),
-  ];
-}
 
 function getLetterLanguageOptions(): Array<{ value: CoverLetterLanguage; label: string }> {
   return [
@@ -220,7 +210,6 @@ export function VacanciesPage(): ReactElement {
   const [available, setAvailable] = useState(0);
   const [unchecked, setUnchecked] = useState(0);
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
   const [adapterKey, setAdapterKey] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -292,7 +281,6 @@ export function VacanciesPage(): ReactElement {
     // охватывали весь список.
     const filters: VacancyListInput = { limit: 5000, offset: 0 };
     if (search.trim()) filters.search = search.trim();
-    if (status) filters.status = status as JobStatus;
     if (adapterKey) filters.adapterKey = adapterKey as AdapterKey;
 
     try {
@@ -323,7 +311,7 @@ export function VacanciesPage(): ReactElement {
     } finally {
       setLoading(false);
     }
-  }, [search, status, adapterKey]);
+  }, [search, adapterKey]);
 
   useEffect(() => {
     const timer = setTimeout(() => void reload(), 250);
@@ -824,7 +812,7 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
-  const hasFilters = Boolean(search.trim() || status || adapterKey);
+  const hasFilters = Boolean(search.trim() || adapterKey);
   const hasEnabledSources = sources.some((source) => source.enabled);
   const letterBatchScopeCount =
     letterBatchScope === 'simple'
@@ -857,18 +845,12 @@ export function VacanciesPage(): ReactElement {
       {scanStatus?.running ? <ScanProgressPanel status={scanStatus} /> : null}
 
       <section className="panel">
-        <div className="form-grid form-grid--3">
+        <div className="form-grid">
           <TextField
             label={t('vacancies.search')}
             value={search}
             onChange={setSearch}
             placeholder={t('vacancies.search')}
-          />
-          <SelectField
-            label={t('vacancies.statusFilter')}
-            value={status}
-            onChange={setStatus}
-            options={getStatusOptions()}
           />
           <SelectField
             label={t('vacancies.sourceFilter')}
