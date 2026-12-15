@@ -61,19 +61,49 @@ function adapterLabelForKey(key: string | null | undefined): string | null {
   return key ? t(`sources.adapter.${key}` as MessageKey) : null;
 }
 
-function rowStatus(item: { status: string; applicationAvailable: boolean | null }): {
+interface RowBadge {
   label: string;
   tone: 'neutral' | 'success' | 'warning' | 'danger';
-} {
-  // После проверки доступности «Найдена» уже неполная информация:
-  // показываем, что вакансия реально доступна для отклика.
-  if (item.status === 'DISCOVERED' && item.applicationAvailable === true) {
-    return { label: t('status.READY_TO_APPLY'), tone: 'success' };
+}
+
+function rowBadges(item: {
+  status: string;
+  applicationAvailable: boolean | null;
+  rejectionKind?: string | null;
+}): RowBadge[] {
+  const badges: RowBadge[] = [];
+  const active = ['DISCOVERED', 'MATCH', 'REVIEW', 'EXTRACTED', 'EVALUATION_PENDING'].includes(
+    item.status,
+  );
+
+  // Доступность отклика не зависит от вердикта AI и не должна им перезаписываться.
+  if (active) {
+    if (item.applicationAvailable === true) {
+      badges.push({ label: t('status.READY_TO_APPLY'), tone: 'success' });
+    } else if (item.applicationAvailable === null) {
+      badges.push({ label: t('status.UNCHECKED'), tone: 'neutral' });
+    } else {
+      badges.push({ label: t('availability.unavailable'), tone: 'danger' });
+    }
   }
-  if (item.status === 'DISCOVERED' && item.applicationAvailable === null) {
-    return { label: t('status.UNCHECKED'), tone: 'neutral' };
+
+  if (item.status === 'MATCH') {
+    badges.push({ label: t('status.aiMatch'), tone: 'success' });
+  } else if (item.status === 'REVIEW') {
+    badges.push({ label: t('status.aiReview'), tone: 'warning' });
+  } else if (item.status === 'REJECTED') {
+    if (item.rejectionKind === 'AI') {
+      badges.push({ label: t('status.aiRejected'), tone: 'danger' });
+    } else {
+      badges.push({ label: statusLabel('REJECTED'), tone: 'danger' });
+    }
+  } else if (item.status === 'EVALUATION_PENDING' || item.status === 'EXTRACTED') {
+    badges.push({ label: t('status.aiEvaluating'), tone: 'neutral' });
+  } else if (!active) {
+    badges.push({ label: statusLabel(item.status), tone: statusTone(item.status) });
   }
-  return { label: statusLabel(item.status), tone: statusTone(item.status) };
+
+  return badges;
 }
 
 function VacancyRow({
@@ -87,7 +117,7 @@ function VacancyRow({
   onOpen: (id: string) => void;
   onExclude: (id: string) => void;
 }): ReactElement {
-  const badge = rowStatus(item);
+  const badges = rowBadges(item);
   const canExclude = ['DISCOVERED', 'MATCH', 'REVIEW'].includes(item.status);
 
   return (
@@ -125,7 +155,11 @@ function VacancyRow({
       <span className="vacancy-row__side">
         <span className="vacancy-row__salary">{formatSalary(item)}</span>
         <Badge tone={formBadge(item).tone}>{formBadge(item).label}</Badge>
-        <Badge tone={badge.tone}>{badge.label}</Badge>
+        {badges.map((badge) => (
+          <Badge key={badge.label} tone={badge.tone}>
+            {badge.label}
+          </Badge>
+        ))}
         <span className="muted-small">{formatDate(item.discoveredAt)}</span>
         {canExclude ? (
           <button
@@ -1482,7 +1516,11 @@ export function VacanciesPage(): ReactElement {
               </div>
 
               <div className="inline-actions">
-                <Badge tone={rowStatus(selected).tone}>{rowStatus(selected).label}</Badge>
+                {rowBadges(selected).map((badge) => (
+                  <Badge key={badge.label} tone={badge.tone}>
+                    {badge.label}
+                  </Badge>
+                ))}
                 <span className="adapter-tag">{formatSalary(selected)}</span>
                 {selected.location ? (
                   <span className="adapter-tag">{selected.location}</span>

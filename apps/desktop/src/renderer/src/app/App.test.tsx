@@ -422,7 +422,7 @@ describe('application shell', () => {
       salaryMax: null,
       salaryCurrency: null,
       salaryPeriod: null,
-      status: 'DISCOVERED',
+      status: 'REVIEW',
       applicationAvailable: true,
       canonicalUrl: 'https://example.test/job-1',
       externalId: null,
@@ -460,6 +460,8 @@ describe('application shell', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('link', { name: 'Вакансії' }));
     expect(await screen.findByText('React Developer')).toBeInTheDocument();
+    expect(screen.getByText('Можна відгукнутися')).toBeInTheDocument();
+    expect(screen.getByText('AI: На розгляд')).toBeInTheDocument();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Перевірити решту' }));
     await waitFor(() => {
