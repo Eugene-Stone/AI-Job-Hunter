@@ -4,7 +4,6 @@ import {
   listJobsForApplicationBatch,
   listLatestEvaluations,
 } from '@ai-vacancy-hunter/database';
-import { isRoleRelevant } from '@ai-vacancy-hunter/domain';
 import type { ApplicationBatchStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
@@ -68,11 +67,12 @@ async function buildCandidates(): Promise<ApplicationBatchCandidate[]> {
     applications.filter((item) => item.status === 'SUBMITTED').map((item) => item.jobId),
   );
 
+  // В пакетную отправку попадают все активные доступные вакансии с простой
+  // формой (в UI это «Форма: проста» + «Можна відгукнутися»), без фильтра
+  // по названию роли.
   const eligible = jobs.filter(
     (job) =>
-      !submitted.has(job.id) &&
-      isRoleRelevant(job.title, job.description ?? '') &&
-      parseForm(job.formAnalysisJson ?? '')?.classification === 'SIMPLE',
+      !submitted.has(job.id) && parseForm(job.formAnalysisJson ?? '')?.classification === 'SIMPLE',
   );
   if (eligible.length === 0) return [];
   const evaluations = await listLatestEvaluations(

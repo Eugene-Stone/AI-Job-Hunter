@@ -4,7 +4,6 @@ import {
   listJobsForApplicationBatch,
   listLatestEvaluations,
 } from '@ai-vacancy-hunter/database';
-import { isRoleRelevant } from '@ai-vacancy-hunter/domain';
 import { isOpenRouterFreeModel, type CoverLetterLanguage } from '@ai-vacancy-hunter/ai';
 import { like } from 'drizzle-orm';
 import type { CoverLetterBatchScope, CoverLetterBatchStatus } from '@shared/contracts';
@@ -82,11 +81,7 @@ async function buildCandidates(): Promise<LetterBatchCandidate[]> {
 
   const base: Array<Omit<LetterBatchCandidate, 'aiApproved'>> = [];
   for (const job of jobs) {
-    if (
-      submitted.has(job.id) ||
-      withLetter.has(job.id) ||
-      !isRoleRelevant(job.title, job.description ?? '')
-    ) {
+    if (submitted.has(job.id) || withLetter.has(job.id)) {
       continue;
     }
     const classification = parseForm(job.formAnalysisJson ?? '')?.classification;
