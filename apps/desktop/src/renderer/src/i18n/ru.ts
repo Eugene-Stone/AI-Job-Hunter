@@ -46,6 +46,8 @@ export const ru = {
   'common.never': 'никогда',
   'common.notSet': 'не задано',
   'error.aiKeyMissing': 'AI-ключ не задан. Укажите его в Настройках.',
+  'error.coverLetterRejected':
+    'ИИ не смог сформировать корректное письмо: ответ получился незавершённым, слишком длинным или не на языке вакансии. Попробуйте ещё раз или измените максимальную длину письма в настройках.',
   'error.noEnabledSources':
     'Нет включённых источников. Включите хотя бы один на странице «Источники».',
   'error.noSupportedSources':
@@ -369,6 +371,7 @@ export const ru = {
   'application.generateLetterHint':
     'ИИ проанализирует вакансию, резюме и письмо из профиля. Результат будет использован при отклике.',
   'application.generatedLetter': 'Сопроводительное письмо (ИИ)',
+  'application.charactersUnit': 'символов',
   'application.copyLetter': 'Копировать',
   'application.editLetter': 'Редактировать',
   'application.saveLetter': 'Сохранить',
@@ -747,7 +750,11 @@ export const ru = {
   'settings.letters.hint':
     'Язык по умолчанию для кнопки «Сформировать отклик» и пакетного формирования писем. В диалоге его можно изменить перед запуском.',
   'settings.letters.defaultLanguage': 'Язык писем по умолчанию',
-  'settings.letters.saved': 'Язык писем сохранён',
+  'settings.letters.maxCharacters': 'Максимальная длина письма',
+  'settings.letters.maxCharactersHint':
+    'В символах, вместе с пробелами и ссылками (от 400 до 2000). Рекомендуем 800–1000 символов: это примерно 120–170 слов. Слишком большой лимит повышает риск, что ИИ не успеет завершить письмо.',
+  'settings.letters.save': 'Сохранить настройки писем',
+  'settings.letters.saved': 'Настройки писем сохранены',
   'settings.evaluation.title': 'Пороги AI-оценки',
   'settings.evaluation.scopeBadge': 'работа AI',
   'settings.evaluation.hint':

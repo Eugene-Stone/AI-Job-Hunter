@@ -44,6 +44,8 @@ export const uk = {
   'common.never': 'ніколи',
   'common.notSet': 'не задано',
   'error.aiKeyMissing': 'AI-ключ не задано. Вкажіть його в налаштуваннях.',
+  'error.coverLetterRejected':
+    'ШІ не зміг сформувати коректний лист: відповідь вийшла незавершеною, задовгою або не мовою вакансії. Спробуйте ще раз або змініть максимальну довжину листа в налаштуваннях.',
   'error.noEnabledSources': 'Немає увімкнених джерел. Увімкніть хоча б одне на сторінці «Джерела».',
   'error.noSupportedSources':
     'Серед увімкнених джерел немає підтримуваних. Зараз працюють Djinni, DOU, Robota.ua і Work.ua.',
@@ -365,6 +367,7 @@ export const uk = {
   'application.generateLetterHint':
     'ШІ проаналізує вакансію, резюме та лист із профілю. Результат буде використано для відгуку.',
   'application.generatedLetter': 'Супровідний лист (ШІ)',
+  'application.charactersUnit': 'символів',
   'application.copyLetter': 'Копіювати',
   'application.editLetter': 'Редагувати',
   'application.saveLetter': 'Зберегти',
@@ -744,7 +747,11 @@ export const uk = {
   'settings.letters.hint':
     'Мова за замовчуванням для кнопки «Сформувати відгук» і пакетного формування листів. У діалозі її можна змінити перед запуском.',
   'settings.letters.defaultLanguage': 'Мова листів за замовчуванням',
-  'settings.letters.saved': 'Мову листів збережено',
+  'settings.letters.maxCharacters': 'Максимальна довжина листа',
+  'settings.letters.maxCharactersHint':
+    'У символах, разом із пробілами й посиланнями (від 400 до 2000). Рекомендуємо 800–1000 символів: це приблизно 120–170 слів. Занадто великий ліміт підвищує ризик, що ШІ не встигне завершити лист.',
+  'settings.letters.save': 'Зберегти налаштування листів',
+  'settings.letters.saved': 'Налаштування листів збережено',
   'settings.evaluation.title': 'Пороги оцінювання AI',
   'settings.evaluation.scopeBadge': 'робота AI',
   'settings.evaluation.hint':

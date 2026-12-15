@@ -104,12 +104,22 @@ export const COVER_LETTER_LANGUAGES = ['auto', 'uk', 'en', 'ru'] as const;
 
 export type CoverLetterDefaultLanguage = (typeof COVER_LETTER_LANGUAGES)[number];
 
+export const COVER_LETTER_CHARACTERS_MIN = 400;
+export const COVER_LETTER_CHARACTERS_MAX = 2000;
+export const COVER_LETTER_CHARACTERS_DEFAULT = 1000;
+
 export const coverLetterSettingsSchema = z.object({
   defaultLanguage: z.enum(COVER_LETTER_LANGUAGES).default('auto'),
+  maxCharacters: z
+    .number()
+    .int()
+    .min(COVER_LETTER_CHARACTERS_MIN)
+    .max(COVER_LETTER_CHARACTERS_MAX)
+    .default(COVER_LETTER_CHARACTERS_DEFAULT),
 });
 
 export type CoverLetterSettings = z.infer<typeof coverLetterSettingsSchema>;
 
 export function defaultCoverLetterSettings(): CoverLetterSettings {
-  return { defaultLanguage: 'auto' };
+  return coverLetterSettingsSchema.parse({});
 }

@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ReactElement } from 'react';
-import { JOB_STATUSES, type AdapterKey } from '@ai-vacancy-hunter/domain';
+import {
+  COVER_LETTER_CHARACTERS_DEFAULT,
+  JOB_STATUSES,
+  type AdapterKey,
+} from '@ai-vacancy-hunter/domain';
 import type {
   AvailabilityStatus,
   CoverLetterBatchScope,
@@ -273,6 +277,7 @@ export function VacanciesPage(): ReactElement {
   const [letterBusy, setLetterBusy] = useState(false);
   const [letterCopied, setLetterCopied] = useState(false);
   const [defaultLetterLanguage, setDefaultLetterLanguage] = useState<CoverLetterLanguage>('auto');
+  const [maxLetterCharacters, setMaxLetterCharacters] = useState(COVER_LETTER_CHARACTERS_DEFAULT);
   const [letterLanguage, setLetterLanguage] = useState<CoverLetterLanguage>('auto');
   const [letterEditing, setLetterEditing] = useState(false);
   const [letterDraft, setLetterDraft] = useState('');
@@ -413,6 +418,7 @@ export function VacanciesPage(): ReactElement {
         const result = await window.api.coverLetters.getSettings();
         if (!active || !result.ok) return;
         setDefaultLetterLanguage(result.data.defaultLanguage);
+        setMaxLetterCharacters(result.data.maxCharacters);
         setLetterLanguage(result.data.defaultLanguage);
         setLetterBatchLanguage(result.data.defaultLanguage);
       } catch {
@@ -1655,7 +1661,7 @@ export function VacanciesPage(): ReactElement {
                   onClick={() => void markApplied()}
                   title={t('vacancies.markAppliedHint')}
                 >
-                  <span aria-hidden="true">✓</span> {t('vacancies.markApplied')}
+                  <span aria-hidden="true">✓ </span> {t('vacancies.markApplied')}
                 </button>
               ) : null}
             </>
@@ -1815,7 +1821,7 @@ export function VacanciesPage(): ReactElement {
                           {letterEditing
                             ? letterDraft.length
                             : selected.generatedCoverLetter.text.length}{' '}
-                          / 1000
+                          / {maxLetterCharacters} {t('application.charactersUnit')}
                         </span>
                         {selectedCanGenerateLetter && !letterEditing ? (
                           <button
@@ -1844,7 +1850,7 @@ export function VacanciesPage(): ReactElement {
                           <textarea
                             className="input generated-letter__editor"
                             value={letterDraft}
-                            maxLength={1000}
+                            maxLength={maxLetterCharacters}
                             rows={10}
                             onChange={(event) => setLetterDraft(event.target.value)}
                             aria-label={t('application.generatedLetter')}

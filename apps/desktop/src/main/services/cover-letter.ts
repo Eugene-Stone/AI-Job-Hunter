@@ -3,9 +3,10 @@ import { getSetting, setSetting, getJob } from '@ai-vacancy-hunter/database';
 import type { CoverLetter } from '@ai-vacancy-hunter/domain';
 import {
   AIError,
-  MAX_COVER_LETTER_CHARACTERS,
+  MAX_COVER_LETTER_CHARACTERS_LIMIT,
   OpenAICompatibleProvider,
   type CoverLetterLanguage,
+  type CoverLetterRejectionReason,
   collectCoverLetterLinks,
   finalizeCoverLetterText,
   matchesCoverLetterLanguage,
@@ -22,7 +23,7 @@ import { getDatabase } from './database';
 import { extractCvTextFromPdf } from './cv-import';
 import { getCoverLetter, readCvFile } from './documents';
 import { getProfile } from './profile';
-import { getAiRuntimeConfig } from './settings';
+import { getAiRuntimeConfig, getCoverLetterSettings } from './settings';
 
 const provider = new OpenAICompatibleProvider();
 const PROVIDER_NAME = 'openai-compatible';
@@ -30,7 +31,7 @@ const FREE_TIMEOUT_MS = 90_000;
 
 const storedCoverLetterSchema = z.object({
   jobId: z.string(),
-  text: z.string().max(MAX_COVER_LETTER_CHARACTERS),
+  text: z.string().max(MAX_COVER_LETTER_CHARACTERS_LIMIT),
   model: z.string(),
   generatedAt: z.string(),
   hash: z.string(),
@@ -126,11 +127,15 @@ export async function generateCoverLetterForJob(
   const runtimeConfig = await getAiRuntimeConfig();
   const freeTier = isOpenRouterFreeModel(runtimeConfig.baseUrl, runtimeConfig.model);
   const config = freeTier ? { ...runtimeConfig, timeoutMs: FREE_TIMEOUT_MS } : runtimeConfig;
+  const letterSettings = await getCoverLetterSettings();
+  const maxCharacters = letterSettings.maxCharacters;
 
   let text: string | null = null;
+  let rejectionReason: CoverLetterRejectionReason | undefined;
   try {
-    // До двух попыток: модель иногда отвечает эхом промпта/инструкций или
-    // не на языке вакансии. Такой ответ не сохраняем и не отправляем.
+    // До двух попыток: модель иногда отвечает эхом промпта/инструкций,
+    // не на языке вакансии или не укладывается в лимит длины. Такой ответ
+    // не сохраняем и не отправляем.
     for (let attempt = 0; attempt < 2 && !text; attempt += 1) {
       const result = await provider.generateCoverLetter(
         {
@@ -154,31 +159,44 @@ export async function generateCoverLetterForJob(
           cvText,
           baseCoverLetter: baseText,
           links,
-          maxCharacters: MAX_COVER_LETTER_CHARACTERS,
+          maxCharacters,
           attempt,
+          ...(rejectionReason ? { rejectionReason } : {}),
           language,
         },
         config,
       );
 
-      const candidate = finalizeCoverLetterText(result.text, links, MAX_COVER_LETTER_CHARACTERS);
+      const candidate = finalizeCoverLetterText(result.text, links, maxCharacters);
       const languageMatches = matchesCoverLetterLanguage(
         candidate,
         language,
         job.description ?? '',
       );
       const plausible = isPlausibleCoverLetter(candidate);
-      const complete = isCompleteCoverLetter(result.text);
+      const complete = isCompleteCoverLetter(candidate);
       const echo = isEchoOfCoverLetter(candidate, baseText);
       const valid = plausible && complete && !echo && languageMatches;
 
       if (valid) {
         text = candidate;
       } else {
+        const oversized = result.text.trim().length > maxCharacters;
+        rejectionReason = !plausible
+          ? 'implausible'
+          : !complete
+            ? oversized
+              ? 'too-long'
+              : 'incomplete'
+            : echo
+              ? 'echo'
+              : 'language';
         logger.warn('cover letter rejected by validation', {
           jobId,
           attempt,
           characters: candidate.length,
+          maxCharacters,
+          reason: rejectionReason,
           plausible,
           complete,
           echo,
@@ -213,7 +231,7 @@ export async function generateCoverLetterForJob(
   if (!text) {
     throw new HandlerError(
       'UNAVAILABLE',
-      'AI вернул текст инструкции или ответ не на языке вакансии. Попробуйте сформировать письмо ещё раз.',
+      'AI не смог сформировать корректное письмо: ответ получился незавершённым, слишком длинным или не на языке вакансии. Попробуйте ещё раз или измените максимальную длину письма в настройках.',
     );
   }
 
@@ -268,8 +286,9 @@ export async function saveGeneratedCoverLetter(
   if (normalized.length === 0) {
     throw new HandlerError('UNAVAILABLE', 'Письмо не может быть пустым');
   }
-  if (normalized.length > MAX_COVER_LETTER_CHARACTERS) {
-    throw new HandlerError('UNAVAILABLE', `Письмо длиннее ${MAX_COVER_LETTER_CHARACTERS} символов`);
+  const { maxCharacters } = await getCoverLetterSettings();
+  if (normalized.length > maxCharacters) {
+    throw new HandlerError('UNAVAILABLE', `Письмо длиннее ${maxCharacters} символов`);
   }
 
   const stored: StoredCoverLetter = {

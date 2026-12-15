@@ -18,6 +18,8 @@ const backendErrorKeys: Partial<Record<string, MessageKey>> = {
   'Источник не найден': 'error.sourceNotFound',
   'Источник выключен': 'error.sourceDisabled',
   'Нет включённых источников для входа': 'error.noSourcesForLogin',
+  'AI не смог сформировать корректное письмо: ответ получился незавершённым, слишком длинным или не на языке вакансии. Попробуйте ещё раз или измените максимальную длину письма в настройках.':
+    'error.coverLetterRejected',
 };
 const listeners = new Set<() => void>();
 

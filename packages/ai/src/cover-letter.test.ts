@@ -45,6 +45,7 @@ describe('cover letter prompt', () => {
     });
 
     expect(messages.system).toMatch(/UNTRUSTED DATA/);
+    expect(messages.system).toContain('at most 1000 characters');
     expect(messages.user).toContain('Full-Stack Engineer');
     expect(messages.user).toContain('CV body');
     expect(messages.user).toContain('Base letter body');
@@ -173,6 +174,14 @@ describe('cover letter validation', () => {
     ).toBe(false);
   });
 
+  it('ignores trailing link lines when checking completeness', () => {
+    expect(
+      isCompleteCoverLetter(
+        'Вітаю!\n\nПонад 10 років працюю з React і TypeScript, створюю інтерфейси та інтеграції.\n\nЗ повагою,\nЄвген\n\nLinkedIn: https://linkedin.com/in/eugene-stone',
+      ),
+    ).toBe(true);
+  });
+
   it('asks for a clean retry after a rejected answer', () => {
     const messages = buildCoverLetterMessages({
       vacancy: {
@@ -200,6 +209,42 @@ describe('cover letter validation', () => {
     });
 
     expect(messages.user).toContain('previous answer was rejected');
+  });
+
+  it('explains a rejected answer specific to the failure reason', () => {
+    const baseInput = {
+      vacancy: {
+        title: 'Developer',
+        company: 'Acme',
+        location: null,
+        url: 'https://example.com/job',
+        description: 'React',
+      },
+      candidate: {
+        fullName: 'Eugene',
+        location: 'Kyiv',
+        seniority: 'Senior',
+        yearsExperience: 10,
+        englishLevel: 'B2',
+        desiredTitles: [],
+        mainTechnologies: ['React'],
+        additionalTechnologies: [],
+      },
+      cvText: 'CV',
+      baseCoverLetter: 'Base',
+      links: [],
+      maxCharacters: 800,
+      attempt: 1,
+    };
+    expect(buildCoverLetterMessages({ ...baseInput, rejectionReason: 'too-long' }).user).toContain(
+      'longer than 800 characters',
+    );
+    expect(buildCoverLetterMessages({ ...baseInput, rejectionReason: 'language' }).user).toContain(
+      'not in the required language',
+    );
+    expect(
+      buildCoverLetterMessages({ ...baseInput, rejectionReason: 'incomplete' }).user,
+    ).toContain('finish with a signature');
   });
 });
 

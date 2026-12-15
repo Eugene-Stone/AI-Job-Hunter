@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import type { AsyncState } from '@/app/useIpcData';
-import type {
-  BrowserSettings,
-  LimitSettings,
-  StackFilterSettings,
+import {
+  COVER_LETTER_CHARACTERS_MAX,
+  COVER_LETTER_CHARACTERS_MIN,
+  type BrowserSettings,
+  type LimitSettings,
+  type StackFilterSettings,
 } from '@ai-vacancy-hunter/domain';
 import type {
   AiSettingsView,
@@ -111,6 +113,7 @@ export function SettingsPage(): ReactElement {
   const [deleteBrowserProfile, setDeleteBrowserProfile] = useState(false);
   const [limits, setLimits] = useState<LimitForm | null>(null);
   const [letterSettings, setLetterSettings] = useState<CoverLetterSettingsView | null>(null);
+  const [letterMaxCharacters, setLetterMaxCharacters] = useState('');
   const [letterSettingsBusy, setLetterSettingsBusy] = useState(false);
   const [evalSettings, setEvalSettings] = useState<{
     minMatchScore: string;
@@ -164,6 +167,7 @@ export function SettingsPage(): ReactElement {
       setBrowserStatus(loadedBrowserStatus);
       setLimits(toLimitForm(loadedLimits));
       setLetterSettings(loadedLetterSettings);
+      setLetterMaxCharacters(String(loadedLetterSettings.maxCharacters));
       setEvalSettings({
         minMatchScore: String(loadedEvaluation.minMatchScore),
         minConfidence: String(loadedEvaluation.minConfidence),
@@ -310,13 +314,25 @@ export function SettingsPage(): ReactElement {
     }
   };
 
-  const saveLetterSettings = async (defaultLanguage: CoverLetterLanguage): Promise<void> => {
+  const parsedLetterMaxCharacters = Number(letterMaxCharacters);
+  const letterMaxCharactersValid =
+    Number.isInteger(parsedLetterMaxCharacters) &&
+    parsedLetterMaxCharacters >= COVER_LETTER_CHARACTERS_MIN &&
+    parsedLetterMaxCharacters <= COVER_LETTER_CHARACTERS_MAX;
+
+  const saveLetterSettings = async (
+    defaultLanguage: CoverLetterLanguage,
+    maxCharacters: number,
+  ): Promise<void> => {
     if (!letterSettings) return;
     setLetterSettingsBusy(true);
     setGlobalError('');
     try {
-      const saved = await unwrap(window.api.coverLetters.saveSettings({ defaultLanguage }));
+      const saved = await unwrap(
+        window.api.coverLetters.saveSettings({ defaultLanguage, maxCharacters }),
+      );
       setLetterSettings(saved);
+      setLetterMaxCharacters(String(saved.maxCharacters));
       window.dispatchEvent(new Event('avh:letter-settings-changed'));
       showToast(t('settings.letters.saved'));
     } catch (caught) {
@@ -664,11 +680,16 @@ export function SettingsPage(): ReactElement {
       <section className="panel">
         <h2 className="panel__title">{t('settings.letters.title')}</h2>
         <p className="muted-small">{t('settings.letters.hint')}</p>
-        <div style={{ marginTop: 12 }}>
+        <div className="section-stack" style={{ marginTop: 12 }}>
           <SelectField
             label={t('settings.letters.defaultLanguage')}
             value={letterSettings.defaultLanguage}
-            onChange={(value) => void saveLetterSettings(value as CoverLetterLanguage)}
+            onChange={(value) =>
+              void saveLetterSettings(
+                value as CoverLetterLanguage,
+                letterMaxCharactersValid ? parsedLetterMaxCharacters : letterSettings.maxCharacters,
+              )
+            }
             options={[
               { value: 'auto', label: t('application.letterLanguageAuto') },
               { value: 'uk', label: t('application.letterLanguageUk') },
@@ -676,6 +697,32 @@ export function SettingsPage(): ReactElement {
               { value: 'ru', label: t('application.letterLanguageRu') },
             ]}
           />
+          <TextField
+            label={t('settings.letters.maxCharacters')}
+            type="number"
+            min={COVER_LETTER_CHARACTERS_MIN}
+            max={COVER_LETTER_CHARACTERS_MAX}
+            step={50}
+            value={letterMaxCharacters}
+            onChange={setLetterMaxCharacters}
+            hint={t('settings.letters.maxCharactersHint')}
+          />
+          <div className="inline-actions">
+            <button
+              type="button"
+              className="button button--primary button--small"
+              onClick={() =>
+                void saveLetterSettings(letterSettings.defaultLanguage, parsedLetterMaxCharacters)
+              }
+              disabled={
+                letterSettingsBusy ||
+                !letterMaxCharactersValid ||
+                parsedLetterMaxCharacters === letterSettings.maxCharacters
+              }
+            >
+              {letterSettingsBusy ? t('common.saving') : t('settings.letters.save')}
+            </button>
+          </div>
           {letterSettingsBusy ? <p className="muted-small">{t('common.saving')}</p> : null}
         </div>
       </section>
