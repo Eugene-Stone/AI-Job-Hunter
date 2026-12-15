@@ -79,6 +79,7 @@ WRITING RULES:
 - 1 greeting, 2-3 short paragraphs and a signature.
 - Hard limit: at most ${maxCharacters} characters INCLUDING spaces, line breaks and links.
 - Aim for about ${target} characters so the complete letter fits comfortably. Always finish the letter with a signature; never stop mid-sentence.
+- Never include planning, reasoning, notes, character counts or labels like "Draft:" / "Here is the letter". Start directly with the greeting.
 - Return ONLY the letter text. No quotes, no explanations, no preamble.`;
 }
 
@@ -270,7 +271,18 @@ const PROMPT_MARKERS = [
   'include all links exactly',
   'plain text only',
   'return only the letter',
+  'need ukrainian letter',
+  'need english letter',
+  'need russian letter',
+  'chars including links',
+  'links total:',
+  "let's draft",
+  'plus labels',
+  'draft:',
 ];
+
+const META_REASONING_PATTERN =
+  /\b(?:need|write|draft|let'?s\s+draft)\b[^\n]{0,80}\b(?:chars?|characters?|symbols?|words?)\b[^\n]{0,40}\b(?:including|under|limit|max|links?)\b/i;
 
 const CYRILLIC_PATTERN = /[А-Яа-яІіЇїЄєҐґ]/g;
 
@@ -286,6 +298,7 @@ export function isPlausibleCoverLetter(text: string): boolean {
   const lower = text.toLowerCase();
   if (text.trim().length < 40) return false;
   if (lower.includes('```')) return false;
+  if (META_REASONING_PATTERN.test(text)) return false;
   return !PROMPT_MARKERS.some((marker) => lower.includes(marker));
 }
 
@@ -357,10 +370,45 @@ export function matchesCoverLetterLanguage(
   return russian > 0 || ukrainian === 0;
 }
 
+const DRAFT_MARKER_PATTERN =
+  /(?:^|\n)[ \t]*(?:draft|final letter|cover letter|чернетка|черновик)\s*:\s*/gi;
+const GREETING_PATTERN =
+  /(^|\n)[ \t]*(вітаю|добрий день|доброго дня|добрий вечір|шановн[а-яіїєґ]*|привіт|здравствуйте|добрый день|добрый вечер|уважаем[а-я]*|привет|hello|hi|dear|good (?:morning|afternoon|day))(?![a-zа-яіїєґ])/iu;
+const META_PREFIX_PATTERN =
+  /(?:need|draft|char|link|letter|vacancy|cv|resume|write|limit|under\s+\d+|слова|символ|літер|лист|вакансі|резюме|напиши|нужно)/i;
+
+/**
+ * Локальные модели иногда выводят перед письмом цепочку рассуждений
+ * («Need Ukrainian letter... Draft: ...»). Отрезаем её до самого письма.
+ */
+function stripReasoningPreamble(text: string): string {
+  let result = text.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+
+  let lastDraftEnd = -1;
+  for (const match of result.matchAll(DRAFT_MARKER_PATTERN)) {
+    lastDraftEnd = (match.index ?? 0) + match[0].length;
+  }
+  if (lastDraftEnd >= 0) {
+    result = result.slice(lastDraftEnd).trim();
+  }
+
+  const greeting = GREETING_PATTERN.exec(result);
+  if (greeting && greeting.index > 0) {
+    const start = greeting.index + greeting[1]!.length;
+    const prefix = result.slice(0, greeting.index);
+    if (prefix.length <= 800 && META_PREFIX_PATTERN.test(prefix)) {
+      result = result.slice(start).trim();
+    }
+  }
+
+  return result;
+}
+
 function normalizeGeneratedText(raw: string): string {
   let text = raw.trim();
   const fenced = /^```(?:[a-z]+)?\s*([\s\S]*?)```$/i.exec(text);
   if (fenced?.[1]) text = fenced[1].trim();
+  text = stripReasoningPreamble(text);
   text = text.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n');
   // Модель иногда отвечает markdown-ссылками — приводим их к простому тексту.
   text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1: $2');

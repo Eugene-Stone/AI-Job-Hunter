@@ -9,8 +9,10 @@ import { createSource } from './sources';
 import {
   getJob,
   listJobs,
+  markJobAppliedExternally,
   overrideJobStatus,
   saveCollectedJobs,
+  setJobAppliedAt,
   setJobAvailability,
   setJobStatus,
 } from './jobs';
@@ -86,6 +88,38 @@ describe('jobs repository', () => {
     const rows = await listJobs(database.db, { limit: 10, offset: 0 });
     expect(rows.total).toBe(1);
     expect(rows.items[0]?.title).toContain('updated');
+  });
+
+  it('sorts applied jobs by application time, newest first', async () => {
+    const sourceId = await makeSource();
+    await saveCollectedJobs(database.db, sourceId, [
+      job({
+        externalId: 'a',
+        canonicalUrl: 'https://djinni.co/jobs/900001-older-applied/',
+      }),
+      job({
+        externalId: 'b',
+        canonicalUrl: 'https://djinni.co/jobs/900002-newer-applied/',
+      }),
+    ]);
+
+    const list = await listJobs(database.db, { limit: 10, offset: 0 });
+    const first = list.items[0]!;
+    const second = list.items[1]!;
+
+    await markJobAppliedExternally(database.db, first.id);
+    await markJobAppliedExternally(database.db, second.id);
+    await setJobAppliedAt(database.db, first.id, new Date('2026-12-15T10:00:00.000Z'));
+    await setJobAppliedAt(database.db, second.id, new Date('2026-12-15T12:00:00.000Z'));
+
+    const applied = await listJobs(database.db, {
+      limit: 10,
+      offset: 0,
+      statuses: ['APPLIED', 'APPLIED_MANUALLY'],
+      sort: 'applied',
+    });
+
+    expect(applied.items.map((item) => item.id)).toEqual([second.id, first.id]);
   });
 
   it('honours a status resolver for deterministically excluded jobs', async () => {

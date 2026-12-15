@@ -112,6 +112,23 @@ describe('cover letter finalizer', () => {
     ).toBe('LinkedIn: https://linkedin.com/in/eugene-stone');
   });
 
+  it('strips model reasoning and draft labels', () => {
+    const raw =
+      "Need Ukrainian letter, under 800 chars including links. Links total: 37 + 37 + 39ish = ~115 plus labels. Let's draft ~600-700.\n\nDraft:\n\nВітаю!\n\nМене зацікавила вакансія. Маю понад 10 років досвіду.\n\nЗ повагою,\nЄвген";
+    const result = finalizeCoverLetterText(raw, [], 800);
+    expect(result).toBe(
+      'Вітаю!\n\nМене зацікавила вакансія. Маю понад 10 років досвіду.\n\nЗ повагою,\nЄвген',
+    );
+  });
+
+  it('strips reasoning before a greeting without a draft label', () => {
+    const raw =
+      'Need Ukrainian letter, under 800 chars. Let me write it.\nВітаю!\n\nМаю досвід у розробці.\n\nЗ повагою,\nЄвген';
+    const result = finalizeCoverLetterText(raw, [], 800);
+    expect(result.startsWith('Вітаю!')).toBe(true);
+    expect(result).not.toContain('Need Ukrainian');
+  });
+
   it('appends missing links and stays within the limit', () => {
     const text = 'A'.repeat(300);
     const result = finalizeCoverLetterText(text, links, MAX_COVER_LETTER_CHARACTERS);
@@ -151,6 +168,11 @@ describe('cover letter validation', () => {
       ),
     ).toBe(false);
     expect(isPlausibleCoverLetter('```text\nhello\n```')).toBe(false);
+    expect(
+      isPlausibleCoverLetter(
+        "Need Ukrainian letter, under 800 chars including links. Links total: ~115. Let's draft ~600-700.",
+      ),
+    ).toBe(false);
   });
 
   it('detects copying of the reference letter', () => {

@@ -144,6 +144,7 @@ export async function listVacancies(input: VacancyListInput): Promise<VacancyLis
         : {}),
     ...(input.hiddenGroup === 'unavailable' ? { rejectionKind: 'UNAVAILABLE' as const } : {}),
     ...(input.hiddenGroup === 'rejected' ? { excludeRejectionKind: 'UNAVAILABLE' as const } : {}),
+    ...(input.hiddenGroup === 'applied' ? { sort: 'applied' as const } : {}),
     ...(input.hiddenGroup === 'complex'
       ? { formClassification: 'COMPLEX' as const }
       : !input.hiddenGroup

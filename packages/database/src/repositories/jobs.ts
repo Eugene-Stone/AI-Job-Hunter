@@ -148,6 +148,8 @@ export interface JobListFilters {
   excludeRejectionKind?: RejectionKind;
   formClassification?: 'SIMPLE' | 'COMPLEX' | 'UNSUPPORTED';
   excludeFormClassification?: 'SIMPLE' | 'COMPLEX' | 'UNSUPPORTED';
+  /** applied — сначала недавно отправленные отклики, иначе — недавно найденные. */
+  sort?: 'discovered' | 'applied';
   limit: number;
   offset: number;
 }
@@ -293,12 +295,17 @@ export async function listJobs(
     isNull(jobs.applicationAvailable),
   ];
 
+  const orderBy =
+    filters.sort === 'applied'
+      ? [desc(jobs.appliedAt), desc(jobs.discoveredAt)]
+      : [desc(jobs.discoveredAt), desc(jobs.updatedAt)];
+
   const items = await db
     .select(LIST_COLUMNS)
     .from(jobs)
     .leftJoin(sources, eq(jobs.sourceId, sources.id))
     .where(where)
-    .orderBy(desc(jobs.discoveredAt), desc(jobs.updatedAt))
+    .orderBy(...orderBy)
     .limit(filters.limit)
     .offset(filters.offset);
 
