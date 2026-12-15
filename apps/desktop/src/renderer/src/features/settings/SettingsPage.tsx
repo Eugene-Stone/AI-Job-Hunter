@@ -559,7 +559,11 @@ export function SettingsPage(): ReactElement {
             <TextField
               label={t('settings.ai.baseUrl')}
               value={ai.baseUrl}
-              onChange={(value) => setAi({ ...ai, baseUrl: value })}
+              onChange={(value) => {
+                setAi({ ...ai, baseUrl: value, model: '' });
+                setModels([]);
+                setModelsMessage('');
+              }}
               placeholder="https://api.deepseek.com/v1"
             />
             <ModelCombobox
