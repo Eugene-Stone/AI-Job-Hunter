@@ -256,7 +256,6 @@ export function VacanciesPage(): ReactElement {
   const [complexItems, setComplexItems] = useState<JobListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [totalAll, setTotalAll] = useState(0);
-  const [available, setAvailable] = useState(0);
   const [unchecked, setUnchecked] = useState(0);
   const [search, setSearch] = useState('');
   const [adapterKey, setAdapterKey] = useState('');
@@ -341,7 +340,6 @@ export function VacanciesPage(): ReactElement {
       setItems(result.items);
       setTotal(result.total);
       setTotalAll(result.totalAll);
-      setAvailable(result.available);
       setUnchecked(result.unchecked);
       setError('');
 
@@ -891,7 +889,6 @@ export function VacanciesPage(): ReactElement {
       setAppliedItems([]);
       setTotal(0);
       setTotalAll(0);
-      setAvailable(0);
       setUnchecked(0);
       setSelected(null);
       setAnalysisMessage('');
@@ -911,6 +908,9 @@ export function VacanciesPage(): ReactElement {
 
   const hasFilters = Boolean(search.trim() || adapterKey);
   const hasEnabledSources = sources.some((source) => source.enabled);
+  const unevaluatedCount = items.filter((item) =>
+    ['DISCOVERED', 'EXTRACTED', 'EVALUATION_PENDING'].includes(item.status),
+  ).length;
   const letterBatchScopeCount =
     letterBatchScope === 'simple'
       ? (letterBatch?.availableSimple ?? 0)
@@ -946,34 +946,57 @@ export function VacanciesPage(): ReactElement {
       {scanStatus?.running ? <ScanProgressPanel status={scanStatus} /> : null}
 
       <section className="panel">
-        <div className="form-grid">
-          <TextField
-            label={t('vacancies.search')}
-            value={search}
-            onChange={setSearch}
-            placeholder={t('vacancies.search')}
-          />
-          <SelectField
-            label={t('vacancies.sourceFilter')}
-            value={adapterKey}
-            onChange={setAdapterKey}
-            options={[
-              { value: '', label: t('vacancies.allSources') },
-              ...ADAPTER_FILTER_OPTIONS.map((option) => ({
-                value: option.value,
-                label: t(option.labelKey),
-              })),
-            ]}
-          />
+        <div className="vacancy-filters">
+          <div className="form-grid">
+            <TextField label={t('vacancies.search')} value={search} onChange={setSearch} />
+            <SelectField
+              label={t('vacancies.sourceFilter')}
+              value={adapterKey}
+              onChange={setAdapterKey}
+              options={[
+                { value: '', label: t('vacancies.allSources') },
+                ...ADAPTER_FILTER_OPTIONS.map((option) => ({
+                  value: option.value,
+                  label: t(option.labelKey),
+                })),
+              ]}
+            />
+          </div>
+          {hasFilters ? (
+            <button
+              type="button"
+              className="button button--small vacancy-filters__reset"
+              onClick={() => {
+                setSearch('');
+                setAdapterKey('');
+              }}
+            >
+              {t('vacancies.resetFilters')}
+            </button>
+          ) : null}
         </div>
 
         <div className="toolbar" style={{ marginTop: 12 }}>
           <span className="muted-small">
-            {t('vacancies.availableCount')}: {available}
+            {t('vacancies.listCount')}: {total}
             {unchecked > 0 ? ` · ${t('vacancies.uncheckedCount')}: ${unchecked}` : ''}
-            {' · '}
-            {t('vacancies.shownCount')}: {total} / {totalAll}
-            {totalAll > total ? ` (${t('vacancies.hiddenCount')}: ${totalAll - total})` : ''}
+            {unevaluatedCount > 0 ? (
+              <>
+                {' · '}
+                <button
+                  type="button"
+                  className="stat-link"
+                  onClick={() => {
+                    setEvalScope('all');
+                    setEvalScopeDialogOpen(true);
+                  }}
+                  disabled={evalBusy || evalRun?.running === true}
+                  title={t('evaluation.hint')}
+                >
+                  {t('vacancies.unevaluatedShort')}: {unevaluatedCount}
+                </button>
+              </>
+            ) : null}
           </span>
           <div className="inline-actions">
             {evalRun?.running ? (
@@ -1049,6 +1072,7 @@ export function VacanciesPage(): ReactElement {
                 {t('availability.stop')}
               </button>
             ) : null}
+            <span className="toolbar-divider" aria-hidden="true" />
             <button
               type="button"
               className="button button--small"
@@ -1062,25 +1086,27 @@ export function VacanciesPage(): ReactElement {
                   ? t('vacancies.scanRunning')
                   : t('vacancies.scanNow')}
             </button>
-            <button
-              type="button"
-              className="button button--small button--danger"
-              onClick={() => void clearHistory()}
-              title={t('vacancies.clearHint')}
-            >
-              {t('vacancies.clearHistory')}
-            </button>
+            <details className="toolbar-menu">
+              <summary
+                className="button button--small button--ghost"
+                title={t('common.more')}
+                aria-label={t('common.more')}
+              >
+                ⋯
+              </summary>
+              <div className="toolbar-menu__content">
+                <button
+                  type="button"
+                  className="button button--small button--danger"
+                  onClick={() => void clearHistory()}
+                  title={t('vacancies.clearHint')}
+                >
+                  {t('vacancies.clearHistory')}
+                </button>
+              </div>
+            </details>
           </div>
         </div>
-
-        <p className="muted-small" style={{ marginTop: 8 }}>
-          {t('vacancies.actionsHint')}
-        </p>
-        {!evalRun?.running && items.some((item) => item.status === 'DISCOVERED') ? (
-          <p className="muted-small" style={{ marginTop: 6 }}>
-            {t('vacancies.unevaluatedHint')}
-          </p>
-        ) : null}
       </section>
 
       {evalRun && (evalRun.running || evalRun.total > 0) && !hideEvalPanel ? (

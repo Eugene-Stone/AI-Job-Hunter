@@ -29,6 +29,7 @@ export const uk = {
 
   'common.loading': 'Завантаження…',
   'common.hidePanel': 'Приховати',
+  'common.more': 'Ще',
   'common.error': 'Помилка',
   'common.save': 'Зберегти',
   'common.saving': 'Збереження…',
@@ -195,7 +196,10 @@ export const uk = {
   'sources.scanOpenVacancies': 'Відкрити вакансії',
 
   'vacancies.title': 'Вакансії',
-  'vacancies.subtitle': 'Знайдені вакансії, оцінювання та дублікати',
+  'vacancies.subtitle': 'Знайдені вакансії та дії з ними',
+  'vacancies.listCount': 'У списку',
+  'vacancies.unevaluatedShort': 'Без оцінки AI',
+  'vacancies.resetFilters': 'Скинути фільтри',
   'vacancies.search': 'Пошук за назвою або компанією',
   'vacancies.statusFilter': 'Статус',
   'vacancies.sourceFilter': 'Адаптер',
@@ -225,8 +229,7 @@ export const uk = {
   'vacancies.shownCount': 'показано',
   'vacancies.uncheckedCount': 'не перевірено',
   'vacancies.hiddenCount': 'приховано',
-  'vacancies.unevaluatedHint':
-    'Є вакансії без оцінки. Запустіть «Оцінювання AI», щоб отримати статуси «На розгляд» / «Відхилено».',
+
   'salary.monthly': 'на місяць',
   'salary.hourly': 'за годину',
   'salary.annual': 'на рік',
@@ -289,8 +292,7 @@ export const uk = {
   'vacancies.rejectedHint':
     'Приховані з основного списку. Натисніть вакансію, щоб переглянути причину й подробиці.',
   'vacancies.rejectedEmpty': 'Відхилених вакансій немає.',
-  'vacancies.actionsHint':
-    '«Оцінювання AI» показує, наскільки вакансія відповідає вашому профілю. «Сформувати відгуки» створює листи для вибраного обсягу вакансій без готового листа. Повторно готові листи не створюються.',
+
   'vacancies.clearConfirm':
     'Видалити всі знайдені вакансії, оцінки та історію розгляду? Джерела, профіль і налаштування залишаться.',
   'vacancies.cleared': 'Історію вакансій очищено',

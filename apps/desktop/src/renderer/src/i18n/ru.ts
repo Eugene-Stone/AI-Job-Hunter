@@ -31,6 +31,7 @@ export const ru = {
 
   'common.loading': 'Загрузка…',
   'common.hidePanel': 'Скрыть',
+  'common.more': 'Ещё',
   'common.error': 'Ошибка',
   'common.save': 'Сохранить',
   'common.saving': 'Сохранение…',
@@ -199,7 +200,10 @@ export const ru = {
   'sources.scanOpenVacancies': 'Открыть вакансии',
 
   'vacancies.title': 'Вакансии',
-  'vacancies.subtitle': 'Найденные вакансии, оценка и дубликаты',
+  'vacancies.subtitle': 'Найденные вакансии и действия с ними',
+  'vacancies.listCount': 'В списке',
+  'vacancies.unevaluatedShort': 'Без оценки AI',
+  'vacancies.resetFilters': 'Сбросить фильтры',
   'vacancies.search': 'Поиск по названию или компании',
   'vacancies.statusFilter': 'Статус',
   'vacancies.sourceFilter': 'Адаптер',
@@ -229,8 +233,6 @@ export const ru = {
   'vacancies.shownCount': 'показано',
   'vacancies.uncheckedCount': 'не проверено',
   'vacancies.hiddenCount': 'скрыто',
-  'vacancies.unevaluatedHint':
-    'Есть неоценённые вакансии. Запустите «Оценка от AI», чтобы получить статусы «На разбор» / «Отклонена».',
   'salary.monthly': 'в месяц',
   'salary.hourly': 'в час',
   'salary.annual': 'в год',
@@ -293,8 +295,7 @@ export const ru = {
   'vacancies.rejectedHint':
     'Скрыты из основного списка. Нажмите на вакансию, чтобы посмотреть причину и детали.',
   'vacancies.rejectedEmpty': 'Отклонённых вакансий нет.',
-  'vacancies.actionsHint':
-    '«Оценка от AI» — насколько вакансия подходит вам по профилю. «Сформировать отклики» — формирует письма для выбранного объёма вакансий без готового письма. Повторно готовые не генерируются.',
+
   'vacancies.clearConfirm':
     'Удалить все найденные вакансии, оценки и историю разбора? Источники, профиль и настройки останутся.',
   'vacancies.cleared': 'История вакансий очищена',

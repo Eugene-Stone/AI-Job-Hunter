@@ -914,6 +914,75 @@ select.input {
   flex-wrap: wrap;
 }
 
+.vacancy-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.vacancy-filters .form-grid {
+  flex: 1;
+  min-width: 0;
+}
+
+.vacancy-filters__reset {
+  flex-shrink: 0;
+}
+
+.stat-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.stat-link:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 2px;
+  background: var(--border-strong);
+}
+
+.toolbar-menu {
+  position: relative;
+}
+
+.toolbar-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.toolbar-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.toolbar-menu__content {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+@media (max-width: 700px) {
+  .vacancy-filters {
+    flex-wrap: wrap;
+  }
+}
+
 #vacancy-application-actions-slot {
   display: inline-flex;
   align-items: center;
