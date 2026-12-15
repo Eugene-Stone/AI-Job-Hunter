@@ -11,10 +11,12 @@ import type {
   EvaluationRunStatus,
   JobDetail,
   JobListItem,
+  ScanStatus,
   SourceDto,
   VacancyListInput,
 } from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
+import { ScanProgressPanel } from '@/components/ScanProgress';
 import { EmptyState } from '@/components/EmptyState';
 import { Badge } from '@/components/Badge';
 import { Modal } from '@/components/Modal';
@@ -238,7 +240,7 @@ export function VacanciesPage(): ReactElement {
   const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
   const previousEvalRunning = useRef(false);
   const [scanBusy, setScanBusy] = useState(false);
-  const [scanRunning, setScanRunning] = useState(false);
+  const [scanStatus, setScanStatus] = useState<ScanStatus | null>(null);
   const previousScanRunning = useRef(false);
   const [availability, setAvailability] = useState<AvailabilityStatus | null>(null);
   const [availabilityBusy, setAvailabilityBusy] = useState(false);
@@ -472,7 +474,7 @@ export function VacanciesPage(): ReactElement {
       try {
         const result = await window.api.scan.getStatus();
         if (!active || !result.ok) return;
-        setScanRunning(result.data.running);
+        setScanStatus(result.data);
         if (previousScanRunning.current && !result.data.running) {
           await reload();
         }
@@ -766,8 +768,9 @@ export function VacanciesPage(): ReactElement {
     setError('');
     setMessage('');
     try {
-      await unwrap(window.api.scan.startAll());
-      setScanRunning(true);
+      const status = await unwrap(window.api.scan.startAll());
+      setScanStatus(status);
+      previousScanRunning.current = status.running;
       setMessage(t('vacancies.scanStarted'));
     } catch (caught) {
       setError(errorMessage(caught));
@@ -825,6 +828,8 @@ export function VacanciesPage(): ReactElement {
       ) : null}
       {error ? <div className="status-line status-line--error">{error}</div> : null}
       {detailError ? <div className="status-line status-line--error">{detailError}</div> : null}
+
+      {scanStatus?.running ? <ScanProgressPanel status={scanStatus} /> : null}
 
       <section className="panel">
         <div className="form-grid form-grid--3">
@@ -933,12 +938,12 @@ export function VacanciesPage(): ReactElement {
               type="button"
               className="button button--small"
               onClick={() => void startScan()}
-              disabled={scanBusy || scanRunning || !hasEnabledSources}
+              disabled={scanBusy || scanStatus?.running === true || !hasEnabledSources}
               title={hasEnabledSources ? t('vacancies.scanHint') : t('dashboard.scan.noSources')}
             >
               {scanBusy
                 ? t('vacancies.scanStarting')
-                : scanRunning
+                : scanStatus?.running
                   ? t('vacancies.scanRunning')
                   : t('vacancies.scanNow')}
             </button>

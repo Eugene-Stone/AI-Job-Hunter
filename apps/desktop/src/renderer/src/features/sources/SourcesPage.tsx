@@ -9,6 +9,7 @@ import { Modal } from '@/components/Modal';
 import { Badge } from '@/components/Badge';
 import { TextField, TextAreaField, SelectField } from '@/components/Form';
 import { Switch } from '@/components/Switch';
+import { ScanProgressPanel } from '@/components/ScanProgress';
 import { getIntlLocale, getLocale, t, type MessageKey } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
 
@@ -348,24 +349,6 @@ export function SourcesPage(): ReactElement {
     }
   };
 
-  // Плавный прогресс: страницы/вакансии дают движение внутри источника,
-  // processedSources — между источниками. Не ждём только конца источника.
-  const scanPercent = scanStatus
-    ? scanStatus.running
-      ? Math.min(
-          95,
-          Math.round(
-            ((scanStatus.processedSources +
-              Math.min(0.9, scanStatus.pagesScanned * 0.08 + scanStatus.jobsFound * 0.012)) /
-              Math.max(1, scanStatus.totalSources)) *
-              100,
-          ),
-        )
-      : scanStatus.finishedAt
-        ? 100
-        : 0
-    : 0;
-
   return (
     <div className="page-stack">
       <div className="toolbar">
@@ -397,34 +380,7 @@ export function SourcesPage(): ReactElement {
       {error ? <div className="status-line status-line--error">{error}</div> : null}
 
       {scanStatus?.running ? (
-        <div className="scan-progress panel" role="status" aria-live="polite">
-          <div className="scan-progress__top">
-            <span className="spinner" aria-hidden="true" />
-            <strong>
-              {t('sources.scanning')}: {scanStatus.currentSourceName ?? t('sources.scanPreparing')}
-            </strong>
-            <span className="muted-small">
-              {scanStatus.processedSources} / {scanStatus.totalSources}
-            </span>
-          </div>
-          <div
-            className={
-              scanStatus.running
-                ? 'scan-progress__bar scan-progress__bar--running'
-                : 'scan-progress__bar'
-            }
-          >
-            <span style={{ width: `${scanPercent}%` }} />
-          </div>
-          <p className="muted-small">
-            {t('sources.scanPages')}: {scanStatus.pagesScanned} · {t('sources.scanFound')}:{' '}
-            {scanStatus.jobsFound} · {t('sources.scanCreated')}: {scanStatus.jobsCreated} ·{' '}
-            {t('sources.scanUpdated')}: {scanStatus.jobsUpdated}
-          </p>
-          {scanStatus.lastError ? (
-            <div className="status-line status-line--error">{scanStatus.lastError}</div>
-          ) : null}
-        </div>
+        <ScanProgressPanel status={scanStatus} />
       ) : scanStatus?.finishedAt ? (
         <div className="status-line status-line--success">
           {t('sources.scanFinished')}: {t('sources.scanFound').toLowerCase()} {scanStatus.jobsFound}

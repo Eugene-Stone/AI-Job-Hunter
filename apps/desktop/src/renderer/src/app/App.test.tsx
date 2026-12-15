@@ -315,6 +315,39 @@ describe('application shell', () => {
     expect(await screen.findByText('Вакансій поки немає')).toBeInTheDocument();
   });
 
+  it('shows the scan loader globally and on the dashboard and vacancies pages', async () => {
+    vi.mocked(window.api.scan.getStatus).mockResolvedValue({
+      ok: true,
+      data: {
+        ...idleScan,
+        running: true,
+        totalSources: 14,
+        processedSources: 2,
+        currentSourceName: 'Robota.ua — Рекомендації',
+        pagesScanned: 16,
+        jobsFound: 240,
+        jobsCreated: 3,
+        jobsUpdated: 151,
+        startedAt: '2026-12-15T10:00:00.000Z',
+      },
+    });
+
+    render(<App />);
+
+    expect(await screen.findAllByText(/Robota\.ua — Рекомендації/)).not.toHaveLength(0);
+    await waitFor(() => {
+      expect(document.querySelector('.scan-global')).not.toBeNull();
+      expect(document.querySelector('.scan-progress.panel')).not.toBeNull();
+    });
+
+    fireEvent.click(screen.getByRole('link', { name: 'Вакансії' }));
+    expect(await screen.findByRole('heading', { name: 'Вакансії' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(document.querySelector('.scan-global')).not.toBeNull();
+      expect(document.querySelector('.scan-progress.panel')).not.toBeNull();
+    });
+  });
+
   it('switches the full interface to Russian and saves the language choice', async () => {
     render(<App />);
 

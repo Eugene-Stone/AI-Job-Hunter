@@ -280,6 +280,35 @@ button {
   background: color-mix(in srgb, var(--surface) 70%, transparent);
 }
 
+.scan-global {
+  margin-right: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 0 1 420px;
+  min-width: 220px;
+}
+
+.scan-global__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12.5px;
+}
+
+.scan-global__label {
+  overflow: hidden;
+  flex: 1;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scan-global__bar {
+  height: 4px;
+}
+
 .status-pill {
   display: inline-flex;
   align-items: center;

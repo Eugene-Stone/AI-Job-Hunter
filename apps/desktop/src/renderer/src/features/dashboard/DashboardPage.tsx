@@ -9,6 +9,7 @@ import { Badge } from '@/components/Badge';
 import { PageHeader } from '@/components/PageHeader';
 import { SystemInfoPanels } from '@/components/SystemInfoPanels';
 import { StatCard } from '@/components/StatCard';
+import { ScanProgressPanel } from '@/components/ScanProgress';
 import { useIpcData } from '@/app/useIpcData';
 import { isPlaceholderSourceUrl } from '@/features/sources/source-url';
 import { errorMessage, unwrap } from '@/lib/ipc';
@@ -235,6 +236,8 @@ export function DashboardPage(): ReactElement {
   return (
     <div className="page-stack">
       <PageHeader title={t('dashboard.title')} subtitle={t('dashboard.subtitle')} />
+
+      {scan?.running ? <ScanProgressPanel status={scan} /> : null}
 
       {onboardingLoaded && !onboardingComplete ? (
         <section

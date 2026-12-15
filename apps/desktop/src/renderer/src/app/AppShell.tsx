@@ -6,6 +6,8 @@ import { t } from '@/i18n';
 import { isPersonalEdition } from '@shared/edition';
 import logoUrl from '@/assets/logo.png';
 import { ToastHost } from '@/components/ToastHost';
+import { GlobalScanIndicator } from '@/components/ScanProgress';
+import type { ScanStatus } from '@shared/contracts';
 import { hasDonationDetails } from '@/config/donation';
 
 interface NavItem {
@@ -23,6 +25,7 @@ export function AppShell(): ReactElement {
   const [debugBrowser, setDebugBrowser] = useState(false);
   const showDebugBrowser = isPersonalEdition && debugBrowser;
   const [browserReady, setBrowserReady] = useState<boolean | null>(null);
+  const [scanStatus, setScanStatus] = useState<ScanStatus | null>(null);
   const navItems: NavItem[] = [
     { to: '/', label: t('nav.dashboard'), icon: 'dashboard', end: true },
     { to: '/sources', label: t('nav.sources'), icon: 'sources' },
@@ -88,6 +91,26 @@ export function AppShell(): ReactElement {
     };
   }, [location.pathname]);
 
+  useEffect(() => {
+    let active = true;
+
+    const loadScanStatus = async (): Promise<void> => {
+      try {
+        const result = await window.api.scan.getStatus();
+        if (active && result.ok) setScanStatus(result.data);
+      } catch {
+        // Глобальный индикатор не должен ломать интерфейс при недоступном IPC.
+      }
+    };
+
+    void loadScanStatus();
+    const timer = setInterval(() => void loadScanStatus(), 1200);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
+
   const cycleTheme = (): void => {
     const index = THEME_CYCLE.indexOf(mode);
     setMode(THEME_CYCLE[(index + 1) % THEME_CYCLE.length] ?? 'system');
@@ -141,6 +164,7 @@ export function AppShell(): ReactElement {
 
       <main className="workspace">
         <header className="topbar">
+          <GlobalScanIndicator status={scanStatus} />
           {showDebugBrowser ? (
             <span className="status-pill status-pill--debug" title={t('shell.debugBrowserHint')}>
               <span className="status-pill__dot" aria-hidden="true" />
