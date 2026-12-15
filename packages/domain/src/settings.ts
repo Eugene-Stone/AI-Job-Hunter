@@ -99,3 +99,17 @@ export type EvaluationSettings = z.infer<typeof evaluationSettingsSchema>;
 export function defaultEvaluationSettings(): EvaluationSettings {
   return evaluationSettingsSchema.parse({});
 }
+
+export const COVER_LETTER_LANGUAGES = ['auto', 'uk', 'en', 'ru'] as const;
+
+export type CoverLetterDefaultLanguage = (typeof COVER_LETTER_LANGUAGES)[number];
+
+export const coverLetterSettingsSchema = z.object({
+  defaultLanguage: z.enum(COVER_LETTER_LANGUAGES).default('auto'),
+});
+
+export type CoverLetterSettings = z.infer<typeof coverLetterSettingsSchema>;
+
+export function defaultCoverLetterSettings(): CoverLetterSettings {
+  return { defaultLanguage: 'auto' };
+}

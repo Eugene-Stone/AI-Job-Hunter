@@ -279,6 +279,8 @@ function installApi(): void {
         batchStart: vi.fn(() => ok(idleLetterBatch)),
         batchStop: vi.fn(),
         batchStatus: vi.fn(() => ok(idleLetterBatch)),
+        getSettings: vi.fn(() => ok({ defaultLanguage: 'auto' })),
+        saveSettings: vi.fn((input) => ok(input)),
       },
       evaluation: {
         run: vi.fn(),

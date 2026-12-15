@@ -68,6 +68,9 @@ export const commonApi: CommonDesktopApi = {
       }),
     batchStop: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterBatchStop),
     batchStatus: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterBatchStatus),
+    getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterGetSettings),
+    saveSettings: (input) =>
+      ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterSaveSettings, input),
   },
   availability: {
     start: (limit, onlyUnchecked) =>

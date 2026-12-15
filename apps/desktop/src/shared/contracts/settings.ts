@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   aiSettingsSchema,
   browserSettingsSchema,
+  coverLetterSettingsSchema,
   evaluationSettingsSchema,
   limitSettingsSchema,
 } from '@ai-vacancy-hunter/domain';
@@ -51,6 +52,9 @@ export type LimitSettingsView = z.infer<typeof limitSettingsViewSchema>;
 
 export const evaluationSettingsViewSchema = evaluationSettingsSchema;
 export type EvaluationSettingsView = z.infer<typeof evaluationSettingsViewSchema>;
+
+export const coverLetterSettingsViewSchema = coverLetterSettingsSchema;
+export type CoverLetterSettingsView = z.infer<typeof coverLetterSettingsViewSchema>;
 
 export const aiModelsResultSchema = z.object({
   ok: z.boolean(),

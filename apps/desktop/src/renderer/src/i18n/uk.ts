@@ -740,6 +740,11 @@ export const uk = {
     'ZIP-резервна копія: база без API-ключа, резюме та знімків екрана. Профіль браузера й cookies не включаються.',
   'settings.data.hint':
     'Резюме, профіль, налаштування, cookies браузера й база даних зберігаються тут і не потрапляють до Git.',
+  'settings.letters.title': 'Листи',
+  'settings.letters.hint':
+    'Мова за замовчуванням для кнопки «Сформувати відгук» і пакетного формування листів. У діалозі її можна змінити перед запуском.',
+  'settings.letters.defaultLanguage': 'Мова листів за замовчуванням',
+  'settings.letters.saved': 'Мову листів збережено',
   'settings.evaluation.title': 'Пороги оцінювання AI',
   'settings.evaluation.scopeBadge': 'робота AI',
   'settings.evaluation.hint':

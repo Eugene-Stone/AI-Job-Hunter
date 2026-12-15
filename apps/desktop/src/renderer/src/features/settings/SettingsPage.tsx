@@ -7,7 +7,14 @@ import type {
   LimitSettings,
   StackFilterSettings,
 } from '@ai-vacancy-hunter/domain';
-import type { AiSettingsView, AppInfo, BrowserStatus, DbHealth } from '@shared/contracts';
+import type {
+  AiSettingsView,
+  AppInfo,
+  BrowserStatus,
+  CoverLetterLanguage,
+  CoverLetterSettingsView,
+  DbHealth,
+} from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
 import { SystemInfoPanels } from '@/components/SystemInfoPanels';
 import { Badge } from '@/components/Badge';
@@ -103,6 +110,8 @@ export function SettingsPage(): ReactElement {
   >(null);
   const [deleteBrowserProfile, setDeleteBrowserProfile] = useState(false);
   const [limits, setLimits] = useState<LimitForm | null>(null);
+  const [letterSettings, setLetterSettings] = useState<CoverLetterSettingsView | null>(null);
+  const [letterSettingsBusy, setLetterSettingsBusy] = useState(false);
   const [evalSettings, setEvalSettings] = useState<{
     minMatchScore: string;
     minConfidence: string;
@@ -137,6 +146,7 @@ export function SettingsPage(): ReactElement {
         loadedBrowserStatus,
         loadedLimits,
         loadedEvaluation,
+        loadedLetterSettings,
         loadedAppInfo,
         dbHealthResult,
       ] = await Promise.all([
@@ -145,6 +155,7 @@ export function SettingsPage(): ReactElement {
         unwrap(window.api.browser.getStatus()),
         unwrap(window.api.limits.getSettings()),
         unwrap(window.api.evaluation.getSettings()),
+        unwrap(window.api.coverLetters.getSettings()),
         unwrap(window.api.app.getInfo()),
         window.api.db.getHealth(),
       ]);
@@ -152,6 +163,7 @@ export function SettingsPage(): ReactElement {
       setBrowser(loadedBrowser);
       setBrowserStatus(loadedBrowserStatus);
       setLimits(toLimitForm(loadedLimits));
+      setLetterSettings(loadedLetterSettings);
       setEvalSettings({
         minMatchScore: String(loadedEvaluation.minMatchScore),
         minConfidence: String(loadedEvaluation.minConfidence),
@@ -295,6 +307,22 @@ export function SettingsPage(): ReactElement {
       setGlobalError(errorMessage(caught));
     } finally {
       setBrowserBusy(false);
+    }
+  };
+
+  const saveLetterSettings = async (defaultLanguage: CoverLetterLanguage): Promise<void> => {
+    if (!letterSettings) return;
+    setLetterSettingsBusy(true);
+    setGlobalError('');
+    try {
+      const saved = await unwrap(window.api.coverLetters.saveSettings({ defaultLanguage }));
+      setLetterSettings(saved);
+      window.dispatchEvent(new Event('avh:letter-settings-changed'));
+      showToast(t('settings.letters.saved'));
+    } catch (caught) {
+      setGlobalError(errorMessage(caught));
+    } finally {
+      setLetterSettingsBusy(false);
     }
   };
 
@@ -491,7 +519,7 @@ export function SettingsPage(): ReactElement {
       ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [loading, searchParams]);
 
-  if (loading || !ai || !browser || !browserStatus || !limits || !evalSettings) {
+  if (loading || !ai || !browser || !browserStatus || !limits || !letterSettings || !evalSettings) {
     return (
       <div className="page-stack">
         <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
@@ -630,6 +658,25 @@ export function SettingsPage(): ReactElement {
 
           {aiMessage ? <div className="status-line status-line--success">{aiMessage}</div> : null}
           {aiError ? <div className="status-line status-line--error">{aiError}</div> : null}
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2 className="panel__title">{t('settings.letters.title')}</h2>
+        <p className="muted-small">{t('settings.letters.hint')}</p>
+        <div style={{ marginTop: 12 }}>
+          <SelectField
+            label={t('settings.letters.defaultLanguage')}
+            value={letterSettings.defaultLanguage}
+            onChange={(value) => void saveLetterSettings(value as CoverLetterLanguage)}
+            options={[
+              { value: 'auto', label: t('application.letterLanguageAuto') },
+              { value: 'uk', label: t('application.letterLanguageUk') },
+              { value: 'en', label: t('application.letterLanguageEn') },
+              { value: 'ru', label: t('application.letterLanguageRu') },
+            ]}
+          />
+          {letterSettingsBusy ? <p className="muted-small">{t('common.saving')}</p> : null}
         </div>
       </section>
 

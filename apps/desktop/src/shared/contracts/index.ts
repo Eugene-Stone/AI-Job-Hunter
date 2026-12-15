@@ -22,6 +22,7 @@ import type {
   AiSettingsView,
   AiTestConnectionInput,
   BrowserSettingsView,
+  CoverLetterSettingsView,
   EvaluationSettingsView,
   LimitSettingsView,
 } from './settings';
@@ -141,6 +142,8 @@ export interface CommonDesktopApi {
     ): Promise<IpcResult<CoverLetterBatchStatus>>;
     batchStop(): Promise<IpcResult<CoverLetterBatchStatus>>;
     batchStatus(): Promise<IpcResult<CoverLetterBatchStatus>>;
+    getSettings(): Promise<IpcResult<CoverLetterSettingsView>>;
+    saveSettings(input: CoverLetterSettingsView): Promise<IpcResult<CoverLetterSettingsView>>;
   };
   availability: {
     start(limit?: number, onlyUnchecked?: boolean): Promise<IpcResult<AvailabilityStatus>>;

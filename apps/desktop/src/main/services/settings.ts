@@ -10,14 +10,17 @@ import { isPersonalEdition } from '@shared/edition';
 import {
   aiSettingsSchema,
   browserSettingsSchema,
+  coverLetterSettingsSchema,
   defaultAiSettings,
   defaultBrowserSettings,
+  defaultCoverLetterSettings,
   defaultEvaluationSettings,
   defaultLimitSettings,
   evaluationSettingsSchema,
   limitSettingsSchema,
   type AiSettings,
   type BrowserSettings,
+  type CoverLetterSettings,
   type EvaluationSettings,
   type LimitSettings,
 } from '@ai-vacancy-hunter/domain';
@@ -36,6 +39,7 @@ const AI_KEY = 'settings.ai';
 const BROWSER_KEY = 'settings.browser';
 const LIMITS_KEY = 'settings.limits';
 const EVALUATION_KEY = 'settings.evaluation';
+const COVER_LETTER_KEY = 'settings.coverLetters';
 const AI_SECRET_KEY = 'ai.apiKey';
 
 function encryptionAvailable(): boolean {
@@ -264,6 +268,22 @@ export async function saveEvaluationSettings(
     ...parsed,
     stackFilter,
   });
+}
+
+export async function getCoverLetterSettings(): Promise<CoverLetterSettings> {
+  return getSetting(
+    getDatabase().db,
+    COVER_LETTER_KEY,
+    coverLetterSettingsSchema,
+    defaultCoverLetterSettings(),
+  );
+}
+
+export async function saveCoverLetterSettings(
+  input: CoverLetterSettings,
+): Promise<CoverLetterSettings> {
+  const parsed = coverLetterSettingsSchema.parse(input);
+  return setSetting(getDatabase().db, COVER_LETTER_KEY, coverLetterSettingsSchema, parsed);
 }
 
 export interface AiRuntimeConfig {

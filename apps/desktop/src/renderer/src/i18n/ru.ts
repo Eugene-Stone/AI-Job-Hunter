@@ -743,6 +743,11 @@ export const ru = {
     'ZIP с резервной копией: база без API-ключа, CV и скриншоты. Профиль браузера и cookies не включаются.',
   'settings.data.hint':
     'CV, профиль, настройки, cookies браузера и БД хранятся только здесь и не попадают в Git.',
+  'settings.letters.title': 'Письма',
+  'settings.letters.hint':
+    'Язык по умолчанию для кнопки «Сформировать отклик» и пакетного формирования писем. В диалоге его можно изменить перед запуском.',
+  'settings.letters.defaultLanguage': 'Язык писем по умолчанию',
+  'settings.letters.saved': 'Язык писем сохранён',
   'settings.evaluation.title': 'Пороги AI-оценки',
   'settings.evaluation.scopeBadge': 'работа AI',
   'settings.evaluation.hint':

@@ -25,6 +25,7 @@ import { Modal } from '@/components/Modal';
 import { SelectField, TextField } from '@/components/Form';
 import { getIntlLocale, t, type MessageKey } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
+import { isPersonalEdition } from '@shared/edition';
 import { ApplicationBatchControls } from '@edition/batch-controls';
 import { VacancyApplicationTools } from '@edition/vacancy-tools';
 
@@ -271,6 +272,7 @@ export function VacanciesPage(): ReactElement {
   const [analysisMessage, setAnalysisMessage] = useState('');
   const [letterBusy, setLetterBusy] = useState(false);
   const [letterCopied, setLetterCopied] = useState(false);
+  const [defaultLetterLanguage, setDefaultLetterLanguage] = useState<CoverLetterLanguage>('auto');
   const [letterLanguage, setLetterLanguage] = useState<CoverLetterLanguage>('auto');
   const [letterEditing, setLetterEditing] = useState(false);
   const [letterDraft, setLetterDraft] = useState('');
@@ -403,11 +405,35 @@ export function VacanciesPage(): ReactElement {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+
+    const loadLetterSettings = async (): Promise<void> => {
+      try {
+        const result = await window.api.coverLetters.getSettings();
+        if (!active || !result.ok) return;
+        setDefaultLetterLanguage(result.data.defaultLanguage);
+        setLetterLanguage(result.data.defaultLanguage);
+        setLetterBatchLanguage(result.data.defaultLanguage);
+      } catch {
+        // Настройка языка не должна ломать страницу.
+      }
+    };
+
+    void loadLetterSettings();
+    const onChange = (): void => void loadLetterSettings();
+    window.addEventListener('avh:letter-settings-changed', onChange);
+    return () => {
+      active = false;
+      window.removeEventListener('avh:letter-settings-changed', onChange);
+    };
+  }, []);
+
   const openDetail = async (id: string): Promise<void> => {
     setDetailError('');
     setAnalysisMessage('');
     setLetterCopied(false);
-    setLetterLanguage('auto');
+    setLetterLanguage(defaultLetterLanguage);
     setLetterEditing(false);
     setLetterDraft('');
     try {
@@ -1064,7 +1090,7 @@ export function VacanciesPage(): ReactElement {
                 type="button"
                 className="button button--small"
                 onClick={() => {
-                  setLetterBatchLanguage('auto');
+                  setLetterBatchLanguage(defaultLetterLanguage);
                   setLetterBatchScope('simple');
                   setLetterBatchDialogOpen(true);
                 }}
@@ -1614,6 +1640,9 @@ export function VacanciesPage(): ReactElement {
                     {evaluating ? t('vacancies.evaluating') : t('evaluation.retry')}
                   </button>
                 )
+              ) : null}
+              {isPersonalEdition && !selectedIsArchived ? (
+                <span id="vacancy-application-submit-slot" />
               ) : null}
               {!selectedIsArchived ? (
                 <button

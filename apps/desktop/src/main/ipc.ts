@@ -20,6 +20,7 @@ import {
   coverLetterSaveInputSchema,
   coverLetterBatchStatusSchema,
   coverLetterBatchStartInputSchema,
+  coverLetterSettingsViewSchema,
   generateCoverLetterInputSchema,
   generatedCoverLetterSchema,
   saveCoverLetterInputSchema,
@@ -111,6 +112,7 @@ import { getProfile, saveProfile } from './services/profile';
 import {
   getAiSettings,
   getBrowserSettings,
+  getCoverLetterSettings,
   listAiModels,
   getEvaluationSettings,
   openExternalUrl,
@@ -118,6 +120,7 @@ import {
   openDataDirectory,
   saveAiSettings,
   saveBrowserSettings,
+  saveCoverLetterSettings,
   saveEvaluationSettings,
   saveLimitSettings,
   testAiConnection,
@@ -318,6 +321,18 @@ export async function registerIpcHandlers(): Promise<void> {
     noInput,
     coverLetterBatchStatusSchema,
     getCoverLetterBatchStatus,
+  );
+  expose(
+    IPC_CHANNELS.applicationsCoverLetterGetSettings,
+    noInput,
+    coverLetterSettingsViewSchema,
+    getCoverLetterSettings,
+  );
+  expose(
+    IPC_CHANNELS.applicationsCoverLetterSaveSettings,
+    coverLetterSettingsViewSchema,
+    coverLetterSettingsViewSchema,
+    saveCoverLetterSettings,
   );
 
   expose(
