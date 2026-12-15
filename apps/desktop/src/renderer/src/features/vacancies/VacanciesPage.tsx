@@ -27,6 +27,12 @@ import { errorMessage, unwrap } from '@/lib/ipc';
 import { ApplicationBatchControls } from '@edition/batch-controls';
 import { VacancyApplicationTools } from '@edition/vacancy-tools';
 
+// Закрытые пользователем панели прогресса помнятся между переходами по вкладкам:
+// при возврате на «Вакансии» та же завершённая проверка не открывается заново.
+let dismissedEvaluationFinishedAt: string | null = null;
+let dismissedLetterBatchFinishedAt: string | null = null;
+let dismissedAvailabilityFinishedAt: string | null = null;
+
 const ADAPTER_FILTER_OPTIONS: Array<{ value: AdapterKey; labelKey: MessageKey }> = [
   { value: 'djinni', labelKey: 'sources.adapter.djinni' },
   { value: 'dou', labelKey: 'sources.adapter.dou' },
@@ -274,7 +280,9 @@ export function VacanciesPage(): ReactElement {
   const [letterBatchDialogOpen, setLetterBatchDialogOpen] = useState(false);
   const [letterBatchBusy, setLetterBatchBusy] = useState(false);
   const [letterBatchStopping, setLetterBatchStopping] = useState(false);
-  const [hideLetterBatchPanel, setHideLetterBatchPanel] = useState(false);
+  const [hideLetterBatchPanel, setHideLetterBatchPanel] = useState(
+    () => dismissedLetterBatchFinishedAt !== null,
+  );
   const [realSubmissionEnabled, setRealSubmissionEnabled] = useState(false);
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
@@ -286,8 +294,10 @@ export function VacanciesPage(): ReactElement {
   const previousScanRunning = useRef(false);
   const [availability, setAvailability] = useState<AvailabilityStatus | null>(null);
   const [availabilityBusy, setAvailabilityBusy] = useState(false);
-  const [hideEvalPanel, setHideEvalPanel] = useState(false);
-  const [hideAvailabilityPanel, setHideAvailabilityPanel] = useState(false);
+  const [hideEvalPanel, setHideEvalPanel] = useState(() => dismissedEvaluationFinishedAt !== null);
+  const [hideAvailabilityPanel, setHideAvailabilityPanel] = useState(
+    () => dismissedAvailabilityFinishedAt !== null,
+  );
   const previousAvailabilityRunning = useRef(false);
   const availabilitySignature = useRef('');
   const selectedRef = useRef<JobDetail | null>(null);
@@ -482,7 +492,17 @@ export function VacanciesPage(): ReactElement {
         const result = await window.api.evaluation.getStatus();
         if (!active || !result.ok) return;
         setEvalRun(result.data);
-        if (result.data.running) setHideEvalPanel(false);
+        if (result.data.running) {
+          dismissedEvaluationFinishedAt = null;
+          setHideEvalPanel(false);
+        } else if (result.data.finishedAt) {
+          if (dismissedEvaluationFinishedAt === result.data.finishedAt) {
+            setHideEvalPanel(true);
+          } else if (dismissedEvaluationFinishedAt !== null) {
+            dismissedEvaluationFinishedAt = null;
+            setHideEvalPanel(false);
+          }
+        }
 
         if (previousEvalRunning.current && !result.data.running) {
           await reload();
@@ -545,7 +565,17 @@ export function VacanciesPage(): ReactElement {
         const result = await window.api.availability.getStatus();
         if (!active || !result.ok) return;
         setAvailability(result.data);
-        if (result.data.running) setHideAvailabilityPanel(false);
+        if (result.data.running) {
+          dismissedAvailabilityFinishedAt = null;
+          setHideAvailabilityPanel(false);
+        } else if (result.data.finishedAt) {
+          if (dismissedAvailabilityFinishedAt === result.data.finishedAt) {
+            setHideAvailabilityPanel(true);
+          } else if (dismissedAvailabilityFinishedAt !== null) {
+            dismissedAvailabilityFinishedAt = null;
+            setHideAvailabilityPanel(false);
+          }
+        }
 
         // Обновляем список по мере проверки, а не только в конце: иначе
         // пользователь видит «Форма: не проверена / Не проверено» у всех
@@ -593,8 +623,20 @@ export function VacanciesPage(): ReactElement {
         const result = await window.api.coverLetters.batchStatus();
         if (!active || !result.ok) return;
         setLetterBatch(result.data);
-        if (result.data.running) setHideLetterBatchPanel(false);
-        else setLetterBatchStopping(false);
+        if (result.data.running) {
+          dismissedLetterBatchFinishedAt = null;
+          setHideLetterBatchPanel(false);
+        } else {
+          setLetterBatchStopping(false);
+          if (result.data.finishedAt) {
+            if (dismissedLetterBatchFinishedAt === result.data.finishedAt) {
+              setHideLetterBatchPanel(true);
+            } else if (dismissedLetterBatchFinishedAt !== null) {
+              dismissedLetterBatchFinishedAt = null;
+              setHideLetterBatchPanel(false);
+            }
+          }
+        }
       } catch {
         // Фоновый опрос не должен ломать страницу.
       }
@@ -616,6 +658,7 @@ export function VacanciesPage(): ReactElement {
       scope === 'simple' ? (letterBatch?.availableSimple ?? 0) : (letterBatch?.available ?? 0);
     if (count <= 0) return;
     setLetterBatchDialogOpen(false);
+    dismissedLetterBatchFinishedAt = null;
     setHideLetterBatchPanel(false);
     setLetterBatchStopping(false);
     setLetterBatchBusy(true);
@@ -643,6 +686,7 @@ export function VacanciesPage(): ReactElement {
   };
 
   const startAvailability = async (onlyUnchecked = false): Promise<void> => {
+    dismissedAvailabilityFinishedAt = null;
     setHideAvailabilityPanel(false);
     setAvailabilityBusy(true);
     setError('');
@@ -670,6 +714,7 @@ export function VacanciesPage(): ReactElement {
 
   const startEvaluation = async (scope: VacancyFormScope = 'all'): Promise<void> => {
     setEvalScopeDialogOpen(false);
+    dismissedEvaluationFinishedAt = null;
     setHideEvalPanel(false);
     setEvalBusy(true);
     setError('');
@@ -846,6 +891,9 @@ export function VacanciesPage(): ReactElement {
       setDetailError('');
       setEvalRun(null);
       setAvailability(null);
+      dismissedEvaluationFinishedAt = null;
+      dismissedAvailabilityFinishedAt = null;
+      dismissedLetterBatchFinishedAt = null;
       setHideEvalPanel(false);
       setHideAvailabilityPanel(false);
       setMessage(`${t('vacancies.cleared')} (${result.jobsDeleted})`);
@@ -1042,7 +1090,10 @@ export function VacanciesPage(): ReactElement {
               <button
                 type="button"
                 className="icon-button panel__close"
-                onClick={() => setHideEvalPanel(true)}
+                onClick={() => {
+                  dismissedEvaluationFinishedAt = evalRun?.finishedAt ?? null;
+                  setHideEvalPanel(true);
+                }}
                 title={t('common.hidePanel')}
                 aria-label={t('common.hidePanel')}
               >
@@ -1122,7 +1173,10 @@ export function VacanciesPage(): ReactElement {
               <button
                 type="button"
                 className="icon-button panel__close"
-                onClick={() => setHideLetterBatchPanel(true)}
+                onClick={() => {
+                  dismissedLetterBatchFinishedAt = letterBatch?.finishedAt ?? null;
+                  setHideLetterBatchPanel(true);
+                }}
                 title={t('common.hidePanel')}
                 aria-label={t('common.hidePanel')}
               >
@@ -1212,7 +1266,10 @@ export function VacanciesPage(): ReactElement {
                 <button
                   type="button"
                   className="icon-button panel__close"
-                  onClick={() => setHideAvailabilityPanel(true)}
+                  onClick={() => {
+                    dismissedAvailabilityFinishedAt = availability?.finishedAt ?? null;
+                    setHideAvailabilityPanel(true);
+                  }}
                   title={t('common.hidePanel')}
                   aria-label={t('common.hidePanel')}
                 >

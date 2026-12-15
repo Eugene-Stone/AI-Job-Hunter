@@ -530,6 +530,44 @@ describe('application shell', () => {
     });
   });
 
+  it('keeps a dismissed availability panel hidden after switching tabs', async () => {
+    vi.mocked(window.api.availability.getStatus).mockResolvedValue({
+      ok: true,
+      data: {
+        running: false,
+        total: 1,
+        processed: 1,
+        available: 1,
+        unavailable: 0,
+        alreadyApplied: 0,
+        failed: 0,
+        currentJobTitle: null,
+        currentJobSourceName: null,
+        currentJobAdapterKey: null,
+        startedAt: '2026-12-15T11:00:00.000Z',
+        finishedAt: '2026-12-15T11:01:00.000Z',
+        lastError: null,
+      },
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('link', { name: 'Вакансії' }));
+    expect(await screen.findByText('Перевірка доступності відгуків')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Приховати' }));
+    await waitFor(() => {
+      expect(screen.queryByText('Перевірка доступності відгуків')).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('link', { name: 'Огляд' }));
+    expect(await screen.findByRole('heading', { name: 'Огляд' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Вакансії' }));
+    expect(await screen.findByRole('heading', { name: 'Вакансії' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText('Перевірка доступності відгуків')).not.toBeInTheDocument();
+    });
+  });
+
   it('switches the full interface to Russian and saves the language choice', async () => {
     render(<App />);
 
