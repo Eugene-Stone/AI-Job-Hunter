@@ -86,8 +86,9 @@ function rowBadges(item: {
 
   if (active) {
     // Доступность отклика не зависит от вердикта AI и не должна им перезаписываться.
+    // «Можно откликнуться» показываем обычным серым текстом, без зелёного акцента.
     if (item.applicationAvailable === true) {
-      badges.push({ label: t('status.READY_TO_APPLY'), tone: 'success' });
+      badges.push({ label: t('status.READY_TO_APPLY'), tone: 'neutral' });
     } else if (item.applicationAvailable === null) {
       badges.push({ label: t('status.UNCHECKED'), tone: 'neutral' });
     } else {
