@@ -21,6 +21,7 @@ export const ru = {
     'Установите Camoufox в настройках и войдите на сайты с вакансиями (Djinni, DOU, Robota.ua, Work.ua). Без этого сбор вакансий не работает.',
   'shell.browserMissingAction': 'Открыть настройки браузера',
   'shell.debugBrowserHint': 'Фоновые проверки открывают видимое окно браузера',
+  'shell.scanStop': 'Остановить сканирование',
   'shell.autoApplyOff': 'Автоотклики выключены',
   'shell.autoApplyOffHint': 'Отклики отправляются только после явного включения',
   'theme.label': 'Тема',

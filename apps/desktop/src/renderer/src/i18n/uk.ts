@@ -19,6 +19,7 @@ export const uk = {
     'Встановіть Camoufox у налаштуваннях і увійдіть на сайти з вакансіями (Djinni, DOU, Robota.ua, Work.ua). Без цього збір вакансій не працюватиме.',
   'shell.browserMissingAction': 'Відкрити налаштування браузера',
   'shell.debugBrowserHint': 'Фонові перевірки відкривають видиме вікно браузера',
+  'shell.scanStop': 'Зупинити сканування',
   'shell.autoApplyOff': 'Автоматичні відгуки вимкнено',
   'shell.autoApplyOffHint': 'Відгуки надсилаються лише після явного ввімкнення',
   'theme.label': 'Тема',

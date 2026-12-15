@@ -370,12 +370,24 @@ describe('application shell', () => {
       expect(document.querySelector('.scan-global')).not.toBeNull();
       expect(document.querySelector('.scan-progress.panel')).not.toBeNull();
     });
-
     fireEvent.click(screen.getByRole('link', { name: 'Вакансії' }));
     expect(await screen.findByRole('heading', { name: 'Вакансії' })).toBeInTheDocument();
     await waitFor(() => {
       expect(document.querySelector('.scan-global')).not.toBeNull();
       expect(document.querySelector('.scan-progress.panel')).not.toBeNull();
+    });
+
+    vi.mocked(window.api.scan.stop).mockResolvedValue({
+      ok: true,
+      data: {
+        ...idleScan,
+        running: false,
+        finishedAt: '2026-12-15T10:05:00.000Z',
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Зупинити сканування' }));
+    await waitFor(() => {
+      expect(window.api.scan.stop).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -5,10 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sourceCreateSchema } from '@ai-vacancy-hunter/domain';
 import { createDatabase, type AppDatabase } from '../client';
 import { removeTestDir } from '../test-support/remove-test-dir';
-import {
-  countJobsForEvaluation,
-  listJobsForEvaluation,
-} from './evaluations';
+import { countJobsForEvaluation, listJobsForEvaluation } from './evaluations';
 import { saveCollectedJobs, setJobFormAnalysis } from './jobs';
 import { createSource } from './sources';
 
@@ -56,11 +53,7 @@ describe('evaluation pending jobs', () => {
         adapterKey: 'djinni',
       }),
     );
-    const inserted = await saveCollectedJobs(database.db, source.id, [
-      job(1),
-      job(2),
-      job(3),
-    ]);
+    const inserted = await saveCollectedJobs(database.db, source.id, [job(1), job(2), job(3)]);
     expect(inserted.created).toBe(3);
 
     const rows = await listJobsForEvaluation(

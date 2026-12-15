@@ -26,6 +26,7 @@ export function AppShell(): ReactElement {
   const showDebugBrowser = isPersonalEdition && debugBrowser;
   const [browserReady, setBrowserReady] = useState<boolean | null>(null);
   const [scanStatus, setScanStatus] = useState<ScanStatus | null>(null);
+  const [scanStopping, setScanStopping] = useState(false);
   const navItems: NavItem[] = [
     { to: '/', label: t('nav.dashboard'), icon: 'dashboard', end: true },
     { to: '/sources', label: t('nav.sources'), icon: 'sources' },
@@ -111,6 +112,19 @@ export function AppShell(): ReactElement {
     };
   }, []);
 
+  const stopScan = async (): Promise<void> => {
+    setScanStopping(true);
+    try {
+      const result = await window.api.scan.stop();
+      if (result.ok) setScanStatus(result.data);
+    } catch {
+      // Остановка не должна ломать интерфейс при недоступном IPC;
+      // следующий опрос статуса подхватит актуальное состояние.
+    } finally {
+      setScanStopping(false);
+    }
+  };
+
   const cycleTheme = (): void => {
     const index = THEME_CYCLE.indexOf(mode);
     setMode(THEME_CYCLE[(index + 1) % THEME_CYCLE.length] ?? 'system');
@@ -164,7 +178,11 @@ export function AppShell(): ReactElement {
 
       <main className="workspace">
         <header className="topbar">
-          <GlobalScanIndicator status={scanStatus} />
+          <GlobalScanIndicator
+            status={scanStatus}
+            onStop={() => void stopScan()}
+            stopping={scanStopping}
+          />
           {showDebugBrowser ? (
             <span className="status-pill status-pill--debug" title={t('shell.debugBrowserHint')}>
               <span className="status-pill__dot" aria-hidden="true" />

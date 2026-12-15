@@ -57,8 +57,12 @@ export function ScanProgressPanel({ status }: { status: ScanStatus }): ReactElem
  */
 export function GlobalScanIndicator({
   status,
+  onStop,
+  stopping = false,
 }: {
   status: ScanStatus | null;
+  onStop?: () => void;
+  stopping?: boolean;
 }): ReactElement | null {
   if (!status?.running) return null;
   const percent = scanProgressPercent(status);
@@ -80,6 +84,18 @@ export function GlobalScanIndicator({
         <span className="muted-small">
           {status.processedSources} / {status.totalSources}
         </span>
+        {onStop ? (
+          <button
+            type="button"
+            className="button button--small button--danger scan-global__stop"
+            onClick={onStop}
+            disabled={stopping}
+            title={t('shell.scanStop')}
+            aria-label={t('shell.scanStop')}
+          >
+            {t('dashboard.scan.stop')}
+          </button>
+        ) : null}
       </div>
       <div
         className="scan-progress__bar scan-progress__bar--running scan-global__bar"
