@@ -59,7 +59,7 @@ export const generateCoverLetterInputSchema = z.object({
 
 export type GenerateCoverLetterInput = z.infer<typeof generateCoverLetterInputSchema>;
 
-export const vacancyFormScopeSchema = z.enum(['all', 'simple']);
+export const vacancyFormScopeSchema = z.enum(['all', 'simple', 'complex']);
 
 export type VacancyFormScope = z.infer<typeof vacancyFormScopeSchema>;
 
@@ -187,8 +187,10 @@ export const evaluationRunStatusSchema = z.object({
   lastError: z.string().nullable(),
   pendingAll: z.number().int().nonnegative(),
   pendingSimple: z.number().int().nonnegative(),
+  pendingComplex: z.number().int().nonnegative(),
   evaluatedAll: z.number().int().nonnegative(),
   evaluatedSimple: z.number().int().nonnegative(),
+  evaluatedComplex: z.number().int().nonnegative(),
 });
 
 export type EvaluationRunStatus = z.infer<typeof evaluationRunStatusSchema>;

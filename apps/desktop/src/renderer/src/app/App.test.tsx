@@ -59,8 +59,10 @@ const idleEvaluation = {
   lastError: null,
   pendingAll: 0,
   pendingSimple: 0,
+  pendingComplex: 0,
   evaluatedAll: 0,
   evaluatedSimple: 0,
+  evaluatedComplex: 0,
 };
 
 const idleLetterBatch = {
@@ -494,11 +496,11 @@ describe('application shell', () => {
     );
     vi.mocked(window.api.evaluation.getStatus).mockResolvedValue({
       ok: true,
-      data: { ...idleEvaluation, pendingAll: 5, pendingSimple: 2 },
+      data: { ...idleEvaluation, pendingAll: 5, pendingSimple: 2, pendingComplex: 3 },
     });
     vi.mocked(window.api.evaluation.start).mockResolvedValue({
       ok: true,
-      data: { ...idleEvaluation, pendingAll: 5, pendingSimple: 2 },
+      data: { ...idleEvaluation, pendingAll: 5, pendingSimple: 2, pendingComplex: 3 },
     });
     vi.mocked(window.api.coverLetters.batchStatus).mockResolvedValue({
       ok: true,
@@ -532,6 +534,7 @@ describe('application shell', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Усі доступні.*5/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Лише з простою.*2/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Лише зі складною.*3/ })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Вакансії для оцінювання'), {
       target: { value: 'simple' },
     });
@@ -594,13 +597,15 @@ describe('application shell', () => {
         ...idleEvaluation,
         pendingAll: 0,
         pendingSimple: 0,
+        pendingComplex: 0,
         evaluatedAll: 5,
         evaluatedSimple: 2,
+        evaluatedComplex: 3,
       },
     });
     vi.mocked(window.api.evaluation.start).mockResolvedValue({
       ok: true,
-      data: { ...idleEvaluation, evaluatedAll: 5, evaluatedSimple: 2 },
+      data: { ...idleEvaluation, evaluatedAll: 5, evaluatedSimple: 2, evaluatedComplex: 3 },
     });
 
     render(<App />);
@@ -619,6 +624,7 @@ describe('application shell', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Усі доступні.*5/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Лише з простою.*2/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Лише зі складною.*3/ })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Вакансії для оцінювання'), {
       target: { value: 'simple' },

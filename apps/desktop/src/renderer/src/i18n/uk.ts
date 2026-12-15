@@ -353,12 +353,13 @@ export const uk = {
   'evaluation.scopeTitle': 'Які вакансії оцінити?',
   'evaluation.scopeTitleRepeat': 'Які вакансії оцінити повторно?',
   'evaluation.scopeHint':
-    'Можна оцінити всі доступні вакансії разом зі складними формами або лише вакансії з простою формою.',
+    'Можна оцінити всі доступні вакансії разом зі складними формами, лише вакансії з простою формою або лише зі складною.',
   'evaluation.scopeHintRepeat':
     'Оберіть, які оцінені вакансії оцінити заново. Попередні результати буде замінено.',
   'evaluation.scopeLabel': 'Вакансії для оцінювання',
   'evaluation.scopeAll': 'Усі доступні (включно зі складними формами) — {count}',
   'evaluation.scopeSimple': 'Лише з простою формою — {count}',
+  'evaluation.scopeComplex': 'Лише зі складною формою — {count}',
   'evaluation.scopeConfirm': 'Оцінити',
   'evaluation.scopeEmpty': 'Немає вакансій для оцінювання в обраному обсязі.',
   'application.readiness': 'Готовність до відгуку',

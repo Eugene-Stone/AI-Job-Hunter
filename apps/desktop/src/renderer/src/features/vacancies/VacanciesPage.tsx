@@ -1015,7 +1015,15 @@ export function VacanciesPage(): ReactElement {
   const evalScopeSimpleCount = evalScopeRepeat
     ? (evalRun?.evaluatedSimple ?? 0)
     : (evalRun?.pendingSimple ?? 0);
-  const evalScopeCount = evalScope === 'simple' ? evalScopeSimpleCount : evalScopeAllCount;
+  const evalScopeComplexCount = evalScopeRepeat
+    ? (evalRun?.evaluatedComplex ?? 0)
+    : (evalRun?.pendingComplex ?? 0);
+  const evalScopeCount =
+    evalScope === 'simple'
+      ? evalScopeSimpleCount
+      : evalScope === 'complex'
+        ? evalScopeComplexCount
+        : evalScopeAllCount;
 
   return (
     <div className="page-stack">
@@ -2003,6 +2011,13 @@ export function VacanciesPage(): ReactElement {
                   label: t('evaluation.scopeSimple').replace(
                     '{count}',
                     String(evalScopeSimpleCount),
+                  ),
+                },
+                {
+                  value: 'complex',
+                  label: t('evaluation.scopeComplex').replace(
+                    '{count}',
+                    String(evalScopeComplexCount),
                   ),
                 },
               ]}

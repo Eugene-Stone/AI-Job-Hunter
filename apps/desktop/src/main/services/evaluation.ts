@@ -446,8 +446,10 @@ function idleRunStatus(): EvaluationRunStatus {
     lastError: null,
     pendingAll: 0,
     pendingSimple: 0,
+    pendingComplex: 0,
     evaluatedAll: 0,
     evaluatedSimple: 0,
+    evaluatedComplex: 0,
   };
 }
 
@@ -457,15 +459,38 @@ let evaluationController: AbortController | null = null;
 const EVALUATION_PENDING_STATUSES = ['DISCOVERED', 'EXTRACTED', 'EVALUATION_PENDING'];
 const EVALUATION_REPEATABLE_STATUSES = ['MATCH', 'REVIEW'];
 
+function formClassificationForScope(scope: VacancyFormScope): 'SIMPLE' | 'COMPLEX' | undefined {
+  if (scope === 'simple') return 'SIMPLE';
+  if (scope === 'complex') return 'COMPLEX';
+  return undefined;
+}
+
 export async function getEvaluationRunStatus(): Promise<EvaluationRunStatus> {
   const db = getDatabase().db;
-  const [pendingAll, pendingSimple, evaluatedAll, evaluatedSimple] = await Promise.all([
+  const [
+    pendingAll,
+    pendingSimple,
+    pendingComplex,
+    evaluatedAll,
+    evaluatedSimple,
+    evaluatedComplex,
+  ] = await Promise.all([
     countJobsForEvaluation(db, EVALUATION_PENDING_STATUSES),
     countJobsForEvaluation(db, EVALUATION_PENDING_STATUSES, 'SIMPLE'),
+    countJobsForEvaluation(db, EVALUATION_PENDING_STATUSES, 'COMPLEX'),
     countJobsForEvaluation(db, EVALUATION_REPEATABLE_STATUSES),
     countJobsForEvaluation(db, EVALUATION_REPEATABLE_STATUSES, 'SIMPLE'),
+    countJobsForEvaluation(db, EVALUATION_REPEATABLE_STATUSES, 'COMPLEX'),
   ]);
-  return { ...evaluationStatus, pendingAll, pendingSimple, evaluatedAll, evaluatedSimple };
+  return {
+    ...evaluationStatus,
+    pendingAll,
+    pendingSimple,
+    pendingComplex,
+    evaluatedAll,
+    evaluatedSimple,
+    evaluatedComplex,
+  };
 }
 
 /** Сбрасывает панель оценки. force=true останавливает активную оценку. */
@@ -497,7 +522,7 @@ export async function startEvaluationRun(
       db,
       EVALUATION_REPEATABLE_STATUSES,
       Math.min(limit ?? 500, 500),
-      scope === 'simple' ? 'SIMPLE' : undefined,
+      formClassificationForScope(scope),
     );
     if (pending.length === 0) {
       throw new HandlerError('NOT_FOUND', 'Нет вакансий для повторной оценки');
@@ -516,7 +541,7 @@ export async function startEvaluationRun(
       db,
       EVALUATION_PENDING_STATUSES,
       Math.min(limit ?? 500, 500),
-      scope === 'simple' ? 'SIMPLE' : undefined,
+      formClassificationForScope(scope),
     );
 
     if (pending.length === 0) {

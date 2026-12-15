@@ -357,12 +357,13 @@ export const ru = {
   'evaluation.scopeTitle': 'Какие вакансии оценить?',
   'evaluation.scopeTitleRepeat': 'Какие вакансии оценить повторно?',
   'evaluation.scopeHint':
-    'Можно оценить все доступные вакансии вместе со сложными формами или только вакансии с простой формой.',
+    'Можно оценить все доступные вакансии вместе со сложными формами, только вакансии с простой формой или только со сложной.',
   'evaluation.scopeHintRepeat':
     'Выберите, какие оценённые вакансии оценить заново. Прежние результаты будут заменены.',
   'evaluation.scopeLabel': 'Вакансии для оценки',
   'evaluation.scopeAll': 'Все доступные (включая сложные формы) — {count}',
   'evaluation.scopeSimple': 'Только с простой формой — {count}',
+  'evaluation.scopeComplex': 'Только со сложной формой — {count}',
   'evaluation.scopeConfirm': 'Оценить',
   'evaluation.scopeEmpty': 'Нет вакансий для оценки в выбранном объёме.',
   'application.readiness': 'Готовность отклика',
