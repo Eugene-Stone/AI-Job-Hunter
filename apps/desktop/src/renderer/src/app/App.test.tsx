@@ -313,6 +313,9 @@ describe('application shell', () => {
 
     expect(await screen.findByRole('heading', { name: 'Вакансії' })).toBeInTheDocument();
     expect(await screen.findByText('Вакансій поки немає')).toBeInTheDocument();
+    expect(window.api.vacancies.list).toHaveBeenCalledWith(
+      expect.objectContaining({ limit: 5000, offset: 0 }),
+    );
   });
 
   it('shows the scan loader globally and on the dashboard and vacancies pages', async () => {

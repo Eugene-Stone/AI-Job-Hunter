@@ -276,7 +276,10 @@ export function VacanciesPage(): ReactElement {
   }, []);
 
   const reload = useCallback(async (): Promise<void> => {
-    const filters: VacancyListInput = { limit: 50, offset: 0 };
+    // Основной список не обрезаем до первой страницы: как и скрытые аккордеоны,
+    // загружаем все вакансии, чтобы счётчики, прокрутка и навигация в карточке
+    // охватывали весь список.
+    const filters: VacancyListInput = { limit: 5000, offset: 0 };
     if (search.trim()) filters.search = search.trim();
     if (status) filters.status = status as JobStatus;
     if (sourceId) filters.sourceId = sourceId;
