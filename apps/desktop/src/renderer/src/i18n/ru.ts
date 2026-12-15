@@ -350,9 +350,16 @@ export const ru = {
   'evaluation.tokensIn': 'вход',
   'evaluation.tokensOut': 'выход',
   'evaluation.retry': 'Повторить оценку',
+  'evaluation.repeatTitle': 'Повторить оценку?',
+  'evaluation.repeatMessage':
+    'Все доступные вакансии уже оценены. Хотите оценить их повторно? Прежние результаты будут заменены.',
+  'evaluation.repeatConfirm': 'Повторить оценку',
   'evaluation.scopeTitle': 'Какие вакансии оценить?',
+  'evaluation.scopeTitleRepeat': 'Какие вакансии оценить повторно?',
   'evaluation.scopeHint':
     'Можно оценить все доступные вакансии вместе со сложными формами или только вакансии с простой формой.',
+  'evaluation.scopeHintRepeat':
+    'Выберите, какие оценённые вакансии оценить заново. Прежние результаты будут заменены.',
   'evaluation.scopeLabel': 'Вакансии для оценки',
   'evaluation.scopeAll': 'Все доступные (включая сложные формы) — {count}',
   'evaluation.scopeSimple': 'Только с простой формой — {count}',

@@ -366,7 +366,23 @@ export async function setJobStatus(db: AppDb, id: string, status: JobStatus): Pr
  * Это явное действие пользователя, а не автоматический переход.
  */
 export async function resetJobForEvaluation(db: AppDb, id: string): Promise<void> {
-  await db.update(jobs).set({ status: 'EXTRACTED', updatedAt: new Date() }).where(eq(jobs.id, id));
+  await db
+    .update(jobs)
+    .set({ status: 'EXTRACTED', rejectionReason: null, rejectionKind: null, updatedAt: new Date() })
+    .where(eq(jobs.id, id));
+}
+
+export async function resetJobsForEvaluation(db: AppDb, ids: readonly string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await db
+    .update(jobs)
+    .set({
+      status: 'EXTRACTED',
+      rejectionReason: null,
+      rejectionKind: null,
+      updatedAt: new Date(),
+    })
+    .where(inArray(jobs.id, [...ids]));
 }
 
 export async function setJobAvailability(

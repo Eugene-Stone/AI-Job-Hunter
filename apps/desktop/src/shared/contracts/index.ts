@@ -153,7 +153,11 @@ export interface CommonDesktopApi {
   evaluation: {
     run(id: string): Promise<IpcResult<Evaluation>>;
     retry(id: string): Promise<IpcResult<Evaluation>>;
-    start(limit?: number, scope?: VacancyFormScope): Promise<IpcResult<EvaluationRunStatus>>;
+    start(
+      limit?: number,
+      scope?: VacancyFormScope,
+      repeat?: boolean,
+    ): Promise<IpcResult<EvaluationRunStatus>>;
     stop(): Promise<IpcResult<EvaluationRunStatus>>;
     getStatus(): Promise<IpcResult<EvaluationRunStatus>>;
     getSettings(): Promise<IpcResult<EvaluationSettingsView>>;

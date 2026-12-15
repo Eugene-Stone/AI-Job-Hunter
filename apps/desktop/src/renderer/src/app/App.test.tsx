@@ -59,6 +59,8 @@ const idleEvaluation = {
   lastError: null,
   pendingAll: 0,
   pendingSimple: 0,
+  evaluatedAll: 0,
+  evaluatedSimple: 0,
 };
 
 const idleLetterBatch = {
@@ -550,6 +552,80 @@ describe('application shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Сформувати' }));
     await waitFor(() => {
       expect(window.api.coverLetters.batchStart).toHaveBeenCalledWith('auto', 'aiApproved');
+    });
+  });
+
+  it('asks before repeating evaluation when every vacancy is already evaluated', async () => {
+    const sampleJob = {
+      id: 'job-1',
+      sourceId: 'source-1',
+      sourceName: 'Djinni',
+      title: 'React Developer',
+      company: 'Demo',
+      location: 'Remote',
+      workFormat: 'remote',
+      employmentType: null,
+      salaryMin: null,
+      salaryMax: null,
+      salaryCurrency: null,
+      salaryPeriod: null,
+      status: 'REVIEW',
+      applicationAvailable: true,
+      canonicalUrl: 'https://example.test/job-1',
+      externalId: null,
+      discoveredAt: '2026-12-15T10:00:00.000Z',
+      rejectionReason: null,
+      rejectionKind: null,
+      evaluationCategory: 'REVIEW' as const,
+      appliedAt: null,
+      formClassification: 'SIMPLE' as const,
+    };
+    vi.mocked(window.api.vacancies.list).mockImplementation((filters) =>
+      Promise.resolve({
+        ok: true as const,
+        data: filters.hiddenGroup
+          ? { items: [], total: 0, totalAll: 0, available: 0, unchecked: 0 }
+          : { items: [sampleJob], total: 1, totalAll: 1, available: 1, unchecked: 0 },
+      }),
+    );
+    vi.mocked(window.api.evaluation.getStatus).mockResolvedValue({
+      ok: true,
+      data: {
+        ...idleEvaluation,
+        pendingAll: 0,
+        pendingSimple: 0,
+        evaluatedAll: 5,
+        evaluatedSimple: 2,
+      },
+    });
+    vi.mocked(window.api.evaluation.start).mockResolvedValue({
+      ok: true,
+      data: { ...idleEvaluation, evaluatedAll: 5, evaluatedSimple: 2 },
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('link', { name: 'Вакансії' }));
+    expect(await screen.findByText('React Developer')).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Оцінювання AI' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Повторити оцінювання?' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Які вакансії оцінити?' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Повторити оцінювання' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Які вакансії оцінити повторно?' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Усі доступні.*5/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Лише з простою.*2/ })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Вакансії для оцінювання'), {
+      target: { value: 'simple' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Оцінити' }));
+    await waitFor(() => {
+      expect(window.api.evaluation.start).toHaveBeenCalledWith(undefined, 'simple', true);
     });
   });
 

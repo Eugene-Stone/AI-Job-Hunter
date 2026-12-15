@@ -24,6 +24,7 @@ import {
   getLatestEvaluation,
   resetAiFailureReviews,
   resetJobForEvaluation,
+  resetJobsForEvaluation,
   listJobsByStatus,
   listJobsForEvaluation,
   countJobsForEvaluation,
@@ -445,6 +446,8 @@ function idleRunStatus(): EvaluationRunStatus {
     lastError: null,
     pendingAll: 0,
     pendingSimple: 0,
+    evaluatedAll: 0,
+    evaluatedSimple: 0,
   };
 }
 
@@ -452,14 +455,17 @@ let evaluationStatus: EvaluationRunStatus = idleRunStatus();
 let evaluationController: AbortController | null = null;
 
 const EVALUATION_PENDING_STATUSES = ['DISCOVERED', 'EXTRACTED', 'EVALUATION_PENDING'];
+const EVALUATION_REPEATABLE_STATUSES = ['MATCH', 'REVIEW'];
 
 export async function getEvaluationRunStatus(): Promise<EvaluationRunStatus> {
   const db = getDatabase().db;
-  const [pendingAll, pendingSimple] = await Promise.all([
+  const [pendingAll, pendingSimple, evaluatedAll, evaluatedSimple] = await Promise.all([
     countJobsForEvaluation(db, EVALUATION_PENDING_STATUSES),
     countJobsForEvaluation(db, EVALUATION_PENDING_STATUSES, 'SIMPLE'),
+    countJobsForEvaluation(db, EVALUATION_REPEATABLE_STATUSES),
+    countJobsForEvaluation(db, EVALUATION_REPEATABLE_STATUSES, 'SIMPLE'),
   ]);
-  return { ...evaluationStatus, pendingAll, pendingSimple };
+  return { ...evaluationStatus, pendingAll, pendingSimple, evaluatedAll, evaluatedSimple };
 }
 
 /** Сбрасывает панель оценки. force=true останавливает активную оценку. */
@@ -473,6 +479,7 @@ export function resetEvaluationStatus(force = false): void {
 export async function startEvaluationRun(
   limit?: number,
   scope: VacancyFormScope = 'all',
+  repeat = false,
 ): Promise<EvaluationRunStatus> {
   if (evaluationStatus.running) {
     throw new HandlerError('UNAVAILABLE', 'Оценка уже выполняется');
@@ -480,20 +487,41 @@ export async function startEvaluationRun(
 
   resetAvailabilityStatus();
 
-  const retried = await resetAiFailureReviews(getDatabase().db);
-  if (retried > 0) {
-    logger.info('ai failure reviews returned to queue', { count: retried });
-  }
+  const db = getDatabase().db;
+  let pending: Awaited<ReturnType<typeof listJobsForEvaluation>>;
 
-  const pending = await listJobsForEvaluation(
-    getDatabase().db,
-    EVALUATION_PENDING_STATUSES,
-    Math.min(limit ?? 500, 500),
-    scope === 'simple' ? 'SIMPLE' : undefined,
-  );
+  if (repeat) {
+    // Повторная оценка: берём уже оценённые активные вакансии, возвращаем
+    // их в очередь и прогоняем AI заново.
+    pending = await listJobsForEvaluation(
+      db,
+      EVALUATION_REPEATABLE_STATUSES,
+      Math.min(limit ?? 500, 500),
+      scope === 'simple' ? 'SIMPLE' : undefined,
+    );
+    if (pending.length === 0) {
+      throw new HandlerError('NOT_FOUND', 'Нет вакансий для повторной оценки');
+    }
+    await resetJobsForEvaluation(
+      db,
+      pending.map((job) => job.id),
+    );
+  } else {
+    const retried = await resetAiFailureReviews(db);
+    if (retried > 0) {
+      logger.info('ai failure reviews returned to queue', { count: retried });
+    }
 
-  if (pending.length === 0) {
-    throw new HandlerError('NOT_FOUND', 'Нет вакансий для оценки');
+    pending = await listJobsForEvaluation(
+      db,
+      EVALUATION_PENDING_STATUSES,
+      Math.min(limit ?? 500, 500),
+      scope === 'simple' ? 'SIMPLE' : undefined,
+    );
+
+    if (pending.length === 0) {
+      throw new HandlerError('NOT_FOUND', 'Нет вакансий для оценки');
+    }
   }
 
   const runtimeConfig = await getAiRuntimeConfig();

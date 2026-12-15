@@ -163,6 +163,8 @@ export const evaluationRetryInputSchema = evaluationRunInputSchema;
 export const evaluationStartInputSchema = z.object({
   limit: z.number().int().min(1).max(500).optional(),
   scope: vacancyFormScopeSchema.default('all'),
+  /** Повторная пакетная оценка уже оценённых вакансий. */
+  repeat: z.boolean().default(false),
 });
 
 export const evaluationRunStatusSchema = z.object({
@@ -185,6 +187,8 @@ export const evaluationRunStatusSchema = z.object({
   lastError: z.string().nullable(),
   pendingAll: z.number().int().nonnegative(),
   pendingSimple: z.number().int().nonnegative(),
+  evaluatedAll: z.number().int().nonnegative(),
+  evaluatedSimple: z.number().int().nonnegative(),
 });
 
 export type EvaluationRunStatus = z.infer<typeof evaluationRunStatusSchema>;

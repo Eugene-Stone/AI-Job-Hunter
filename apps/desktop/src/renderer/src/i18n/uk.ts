@@ -346,9 +346,16 @@ export const uk = {
   'evaluation.tokensIn': 'вхідні',
   'evaluation.tokensOut': 'вихідні',
   'evaluation.retry': 'Оцінити повторно',
+  'evaluation.repeatTitle': 'Повторити оцінювання?',
+  'evaluation.repeatMessage':
+    'Усі доступні вакансії вже оцінено. Хочете оцінити їх повторно? Попередні результати буде замінено.',
+  'evaluation.repeatConfirm': 'Повторити оцінювання',
   'evaluation.scopeTitle': 'Які вакансії оцінити?',
+  'evaluation.scopeTitleRepeat': 'Які вакансії оцінити повторно?',
   'evaluation.scopeHint':
     'Можна оцінити всі доступні вакансії разом зі складними формами або лише вакансії з простою формою.',
+  'evaluation.scopeHintRepeat':
+    'Оберіть, які оцінені вакансії оцінити заново. Попередні результати буде замінено.',
   'evaluation.scopeLabel': 'Вакансії для оцінювання',
   'evaluation.scopeAll': 'Усі доступні (включно зі складними формами) — {count}',
   'evaluation.scopeSimple': 'Лише з простою формою — {count}',

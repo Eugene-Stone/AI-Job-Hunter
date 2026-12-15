@@ -359,7 +359,7 @@ export async function registerIpcHandlers(): Promise<void> {
     IPC_CHANNELS.evaluationStart,
     evaluationStartInputSchema,
     evaluationRunStatusSchema,
-    (input) => startEvaluationRun(input.limit, input.scope),
+    (input) => startEvaluationRun(input.limit, input.scope, input.repeat),
   );
   expose(IPC_CHANNELS.evaluationStop, noInput, evaluationRunStatusSchema, stopEvaluationRun);
   expose(

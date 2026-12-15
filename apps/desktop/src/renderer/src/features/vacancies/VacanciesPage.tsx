@@ -296,6 +296,8 @@ export function VacanciesPage(): ReactElement {
   const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
   const [evalScope, setEvalScope] = useState<VacancyFormScope>('all');
   const [evalScopeDialogOpen, setEvalScopeDialogOpen] = useState(false);
+  const [evalScopeRepeat, setEvalScopeRepeat] = useState(false);
+  const [evalRepeatConfirmOpen, setEvalRepeatConfirmOpen] = useState(false);
   const previousEvalRunning = useRef(false);
   const [scanBusy, setScanBusy] = useState(false);
   const [scanStatus, setScanStatus] = useState<ScanStatus | null>(null);
@@ -770,14 +772,20 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
-  const startEvaluation = async (scope: VacancyFormScope = 'all'): Promise<void> => {
+  const startEvaluation = async (
+    scope: VacancyFormScope = 'all',
+    repeat = false,
+  ): Promise<void> => {
     setEvalScopeDialogOpen(false);
+    setEvalScopeRepeat(false);
     dismissedEvaluationFinishedAt = null;
     setHideEvalPanel(false);
     setEvalBusy(true);
     setError('');
     try {
-      const status = await unwrap(window.api.evaluation.start(undefined, scope));
+      const status = repeat
+        ? await unwrap(window.api.evaluation.start(undefined, scope, true))
+        : await unwrap(window.api.evaluation.start(undefined, scope));
       setEvalRun(status);
       previousEvalRunning.current = true;
     } catch (caught) {
@@ -785,6 +793,35 @@ export function VacanciesPage(): ReactElement {
     } finally {
       setEvalBusy(false);
     }
+  };
+
+  const openEvaluationStart = async (): Promise<void> => {
+    let status = evalRun;
+    try {
+      const result = await window.api.evaluation.getStatus();
+      if (result.ok) {
+        status = result.data;
+        setEvalRun(result.data);
+      }
+    } catch {
+      // Если статус не получен, откроем диалог по последним известным данным.
+    }
+
+    if ((status?.pendingAll ?? 0) === 0 && (status?.evaluatedAll ?? 0) > 0) {
+      setEvalRepeatConfirmOpen(true);
+      return;
+    }
+
+    setEvalScope('all');
+    setEvalScopeRepeat(false);
+    setEvalScopeDialogOpen(true);
+  };
+
+  const openRepeatEvaluationScope = (): void => {
+    setEvalRepeatConfirmOpen(false);
+    setEvalScope('all');
+    setEvalScopeRepeat(true);
+    setEvalScopeDialogOpen(true);
   };
 
   const stopEvaluation = async (): Promise<void> => {
@@ -972,8 +1009,13 @@ export function VacanciesPage(): ReactElement {
         : letterBatchScope === 'aiApproved'
           ? (letterBatch?.availableAiApproved ?? 0)
           : (letterBatch?.available ?? 0);
-  const evalScopeCount =
-    evalScope === 'simple' ? (evalRun?.pendingSimple ?? 0) : (evalRun?.pendingAll ?? 0);
+  const evalScopeAllCount = evalScopeRepeat
+    ? (evalRun?.evaluatedAll ?? 0)
+    : (evalRun?.pendingAll ?? 0);
+  const evalScopeSimpleCount = evalScopeRepeat
+    ? (evalRun?.evaluatedSimple ?? 0)
+    : (evalRun?.pendingSimple ?? 0);
+  const evalScopeCount = evalScope === 'simple' ? evalScopeSimpleCount : evalScopeAllCount;
 
   return (
     <div className="page-stack">
@@ -1046,6 +1088,7 @@ export function VacanciesPage(): ReactElement {
                   className="stat-link"
                   onClick={() => {
                     setEvalScope('all');
+                    setEvalScopeRepeat(false);
                     setEvalScopeDialogOpen(true);
                   }}
                   disabled={evalBusy || evalRun?.running === true}
@@ -1070,10 +1113,7 @@ export function VacanciesPage(): ReactElement {
               <button
                 type="button"
                 className="button button--small button--primary"
-                onClick={() => {
-                  setEvalScope('all');
-                  setEvalScopeDialogOpen(true);
-                }}
+                onClick={() => void openEvaluationStart()}
                 disabled={evalBusy}
                 title={t('evaluation.hint')}
               >
@@ -1661,7 +1701,7 @@ export function VacanciesPage(): ReactElement {
                   onClick={() => void markApplied()}
                   title={t('vacancies.markAppliedHint')}
                 >
-                  <span aria-hidden="true">✓ </span> {t('vacancies.markApplied')}
+                  <span aria-hidden="true">✓&nbsp;</span> {t('vacancies.markApplied')}
                 </button>
               ) : null}
             </>
@@ -1888,23 +1928,56 @@ export function VacanciesPage(): ReactElement {
         </Modal>
       ) : null}
 
-      {evalScopeDialogOpen ? (
+      {evalRepeatConfirmOpen ? (
         <Modal
-          title={t('evaluation.scopeTitle')}
-          onClose={() => setEvalScopeDialogOpen(false)}
+          title={t('evaluation.repeatTitle')}
+          onClose={() => setEvalRepeatConfirmOpen(false)}
           footer={
             <>
               <button
                 type="button"
                 className="button"
-                onClick={() => setEvalScopeDialogOpen(false)}
+                onClick={() => setEvalRepeatConfirmOpen(false)}
               >
                 {t('common.cancel')}
               </button>
               <button
                 type="button"
                 className="button button--primary"
-                onClick={() => void startEvaluation(evalScope)}
+                onClick={openRepeatEvaluationScope}
+              >
+                {t('evaluation.repeatConfirm')}
+              </button>
+            </>
+          }
+        >
+          <p className="muted-small">{t('evaluation.repeatMessage')}</p>
+        </Modal>
+      ) : null}
+
+      {evalScopeDialogOpen ? (
+        <Modal
+          title={t(evalScopeRepeat ? 'evaluation.scopeTitleRepeat' : 'evaluation.scopeTitle')}
+          onClose={() => {
+            setEvalScopeDialogOpen(false);
+            setEvalScopeRepeat(false);
+          }}
+          footer={
+            <>
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  setEvalScopeDialogOpen(false);
+                  setEvalScopeRepeat(false);
+                }}
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => void startEvaluation(evalScope, evalScopeRepeat)}
                 disabled={evalBusy || evalScopeCount <= 0}
               >
                 {evalBusy ? t('evaluation.starting') : t('evaluation.scopeConfirm')}
@@ -1913,7 +1986,9 @@ export function VacanciesPage(): ReactElement {
           }
         >
           <div className="section-stack">
-            <p className="muted-small">{t('evaluation.scopeHint')}</p>
+            <p className="muted-small">
+              {t(evalScopeRepeat ? 'evaluation.scopeHintRepeat' : 'evaluation.scopeHint')}
+            </p>
             <SelectField
               label={t('evaluation.scopeLabel')}
               value={evalScope}
@@ -1921,16 +1996,13 @@ export function VacanciesPage(): ReactElement {
               options={[
                 {
                   value: 'all',
-                  label: t('evaluation.scopeAll').replace(
-                    '{count}',
-                    String(evalRun?.pendingAll ?? 0),
-                  ),
+                  label: t('evaluation.scopeAll').replace('{count}', String(evalScopeAllCount)),
                 },
                 {
                   value: 'simple',
                   label: t('evaluation.scopeSimple').replace(
                     '{count}',
-                    String(evalRun?.pendingSimple ?? 0),
+                    String(evalScopeSimpleCount),
                   ),
                 },
               ]}

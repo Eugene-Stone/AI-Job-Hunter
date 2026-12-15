@@ -84,10 +84,11 @@ export const commonApi: CommonDesktopApi = {
   evaluation: {
     run: (id) => ipcRenderer.invoke(IPC_CHANNELS.evaluationRun, { id }),
     retry: (id) => ipcRenderer.invoke(IPC_CHANNELS.evaluationRetry, { id }),
-    start: (limit, scope) =>
+    start: (limit, scope, repeat) =>
       ipcRenderer.invoke(IPC_CHANNELS.evaluationStart, {
         ...(limit ? { limit } : {}),
         ...(scope ? { scope } : {}),
+        ...(repeat ? { repeat: true } : {}),
       }),
     stop: () => ipcRenderer.invoke(IPC_CHANNELS.evaluationStop),
     getStatus: () => ipcRenderer.invoke(IPC_CHANNELS.evaluationGetStatus),
