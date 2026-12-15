@@ -474,6 +474,8 @@ export const uk = {
   'applications.letterBatchScopeLabel': 'Вакансії для листів',
   'applications.letterBatchScopeAll': 'Усі доступні (включно зі складними формами) — {count}',
   'applications.letterBatchScopeSimple': 'Лише з простою формою — {count}',
+  'applications.letterBatchScopeComplex': 'Лише зі складною формою — {count}',
+  'applications.letterBatchScopeAiApproved': 'Схвалені AI (вердикт «Підходить») — {count}',
   'applications.letterBatchScopeEmpty': 'Немає вакансій для формування листів в обраному обсязі.',
   'applications.letterBatchConfirm':
     'Сформувати листи для {count} вакансій? Оберіть мову — текст резюме буде надіслано провайдеру AI.',
@@ -485,7 +487,7 @@ export const uk = {
   'applications.letterBatchStop': 'Зупинити формування',
   'applications.letterBatchStopping': 'Зупиняємо…',
   'applications.letterBatchHint':
-    'Формує листи для вакансій, для яких ще немає готового листа. Можна обрати всі доступні вакансії разом зі складними формами або лише з простою формою. Готові листи повторно не створюються.',
+    'Формує листи для вакансій, для яких ще немає готового листа. Можна обрати лише прості форми, лише складні форми або вакансії, схвалені AI. Готові листи повторно не створюються.',
   'applications.batchStart': 'Надіслати відгуки',
   'applications.batchTitle': 'Скільки відгуків надіслати?',
   'applications.batchAvailableText': 'Доступно для надсилання: {count}.',

@@ -35,6 +35,7 @@ import type {
   Evaluation,
   VacancyClearResult,
   EvaluationRunStatus,
+  CoverLetterBatchScope,
   CoverLetterBatchStatus,
   CoverLetterLanguage,
   GeneratedCoverLetter,
@@ -132,7 +133,7 @@ export interface CommonDesktopApi {
     save(jobId: string, text: string): Promise<IpcResult<GeneratedCoverLetter>>;
     batchStart(
       language?: CoverLetterLanguage,
-      scope?: VacancyFormScope,
+      scope?: CoverLetterBatchScope,
     ): Promise<IpcResult<CoverLetterBatchStatus>>;
     batchStop(): Promise<IpcResult<CoverLetterBatchStatus>>;
     batchStatus(): Promise<IpcResult<CoverLetterBatchStatus>>;

@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { JOB_STATUSES, type AdapterKey } from '@ai-vacancy-hunter/domain';
 import type {
   AvailabilityStatus,
+  CoverLetterBatchScope,
   CoverLetterBatchStatus,
   CoverLetterLanguage,
   DetectedAnalysis,
@@ -276,7 +277,7 @@ export function VacanciesPage(): ReactElement {
   const [letterSaving, setLetterSaving] = useState(false);
   const [letterBatch, setLetterBatch] = useState<CoverLetterBatchStatus | null>(null);
   const [letterBatchLanguage, setLetterBatchLanguage] = useState<CoverLetterLanguage>('auto');
-  const [letterBatchScope, setLetterBatchScope] = useState<VacancyFormScope>('all');
+  const [letterBatchScope, setLetterBatchScope] = useState<CoverLetterBatchScope>('simple');
   const [letterBatchDialogOpen, setLetterBatchDialogOpen] = useState(false);
   const [letterBatchBusy, setLetterBatchBusy] = useState(false);
   const [letterBatchStopping, setLetterBatchStopping] = useState(false);
@@ -652,10 +653,16 @@ export function VacanciesPage(): ReactElement {
 
   const startLetterBatch = async (
     language: CoverLetterLanguage = 'auto',
-    scope: VacancyFormScope = 'all',
+    scope: CoverLetterBatchScope = 'simple',
   ): Promise<void> => {
     const count =
-      scope === 'simple' ? (letterBatch?.availableSimple ?? 0) : (letterBatch?.available ?? 0);
+      scope === 'simple'
+        ? (letterBatch?.availableSimple ?? 0)
+        : scope === 'complex'
+          ? (letterBatch?.availableComplex ?? 0)
+          : scope === 'aiApproved'
+            ? (letterBatch?.availableAiApproved ?? 0)
+            : (letterBatch?.available ?? 0);
     if (count <= 0) return;
     setLetterBatchDialogOpen(false);
     dismissedLetterBatchFinishedAt = null;
@@ -907,7 +914,11 @@ export function VacanciesPage(): ReactElement {
   const letterBatchScopeCount =
     letterBatchScope === 'simple'
       ? (letterBatch?.availableSimple ?? 0)
-      : (letterBatch?.available ?? 0);
+      : letterBatchScope === 'complex'
+        ? (letterBatch?.availableComplex ?? 0)
+        : letterBatchScope === 'aiApproved'
+          ? (letterBatch?.availableAiApproved ?? 0)
+          : (letterBatch?.available ?? 0);
   const evalScopeCount =
     evalScope === 'simple' ? (evalRun?.pendingSimple ?? 0) : (evalRun?.pendingAll ?? 0);
 
@@ -1027,7 +1038,7 @@ export function VacanciesPage(): ReactElement {
                 className="button button--small"
                 onClick={() => {
                   setLetterBatchLanguage('auto');
-                  setLetterBatchScope('all');
+                  setLetterBatchScope('simple');
                   setLetterBatchDialogOpen(true);
                 }}
                 disabled={
@@ -1879,20 +1890,27 @@ export function VacanciesPage(): ReactElement {
             <SelectField
               label={t('applications.letterBatchScopeLabel')}
               value={letterBatchScope}
-              onChange={(value) => setLetterBatchScope(value as VacancyFormScope)}
+              onChange={(value) => setLetterBatchScope(value as CoverLetterBatchScope)}
               options={[
-                {
-                  value: 'all',
-                  label: t('applications.letterBatchScopeAll').replace(
-                    '{count}',
-                    String(letterBatch?.available ?? 0),
-                  ),
-                },
                 {
                   value: 'simple',
                   label: t('applications.letterBatchScopeSimple').replace(
                     '{count}',
                     String(letterBatch?.availableSimple ?? 0),
+                  ),
+                },
+                {
+                  value: 'complex',
+                  label: t('applications.letterBatchScopeComplex').replace(
+                    '{count}',
+                    String(letterBatch?.availableComplex ?? 0),
+                  ),
+                },
+                {
+                  value: 'aiApproved',
+                  label: t('applications.letterBatchScopeAiApproved').replace(
+                    '{count}',
+                    String(letterBatch?.availableAiApproved ?? 0),
                   ),
                 },
               ]}

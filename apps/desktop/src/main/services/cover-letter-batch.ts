@@ -2,11 +2,12 @@ import {
   appSettings,
   listApplications,
   listJobsForApplicationBatch,
+  listLatestEvaluations,
 } from '@ai-vacancy-hunter/database';
 import { isRoleRelevant } from '@ai-vacancy-hunter/domain';
 import { isOpenRouterFreeModel, type CoverLetterLanguage } from '@ai-vacancy-hunter/ai';
 import { like } from 'drizzle-orm';
-import type { CoverLetterBatchStatus, VacancyFormScope } from '@shared/contracts';
+import type { CoverLetterBatchScope, CoverLetterBatchStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getApplicationBatchStatus } from './application-batch';
@@ -20,7 +21,12 @@ const GENERATED_KEY_PREFIX = 'applications.generatedCoverLetter.';
 const DELAY_BETWEEN_LETTERS_MS = 1200;
 const FREE_DELAY_BETWEEN_LETTERS_MS = 3200;
 
-function idleStatus(available = 0, availableSimple = 0): CoverLetterBatchStatus {
+function idleStatus(
+  available = 0,
+  availableSimple = 0,
+  availableComplex = 0,
+  availableAiApproved = 0,
+): CoverLetterBatchStatus {
   return {
     running: false,
     total: 0,
@@ -29,6 +35,8 @@ function idleStatus(available = 0, availableSimple = 0): CoverLetterBatchStatus 
     failed: 0,
     available,
     availableSimple,
+    availableComplex,
+    availableAiApproved,
     currentJobId: null,
     currentJobTitle: null,
     currentJobSourceName: null,
@@ -57,6 +65,7 @@ type LetterBatchCandidate = {
   sourceName: string | null;
   adapterKey: string | null;
   classification: 'SIMPLE' | 'COMPLEX';
+  aiApproved: boolean;
 };
 
 async function buildCandidates(): Promise<LetterBatchCandidate[]> {
@@ -71,7 +80,7 @@ async function buildCandidates(): Promise<LetterBatchCandidate[]> {
     applications.filter((item) => item.status === 'SUBMITTED').map((item) => item.jobId),
   );
 
-  const candidates: LetterBatchCandidate[] = [];
+  const base: Array<Omit<LetterBatchCandidate, 'aiApproved'>> = [];
   for (const job of jobs) {
     if (
       submitted.has(job.id) ||
@@ -82,7 +91,7 @@ async function buildCandidates(): Promise<LetterBatchCandidate[]> {
     }
     const classification = parseForm(job.formAnalysisJson ?? '')?.classification;
     if (classification !== 'SIMPLE' && classification !== 'COMPLEX') continue;
-    candidates.push({
+    base.push({
       id: job.id,
       title: job.title,
       sourceName: job.sourceName,
@@ -90,20 +99,39 @@ async function buildCandidates(): Promise<LetterBatchCandidate[]> {
       classification,
     });
   }
-  return candidates;
+  if (base.length === 0) return [];
+  const evaluations = await listLatestEvaluations(
+    db,
+    base.map((candidate) => candidate.id),
+  );
+  return base.map((candidate) => ({
+    ...candidate,
+    aiApproved: evaluations.get(candidate.id)?.category === 'MATCH',
+  }));
 }
 
 function selectCandidates(
   candidates: LetterBatchCandidate[],
-  scope: VacancyFormScope,
+  scope: CoverLetterBatchScope,
 ): LetterBatchCandidate[] {
-  return scope === 'simple'
-    ? candidates.filter((candidate) => candidate.classification === 'SIMPLE')
-    : candidates;
+  if (scope === 'simple') return candidates.filter((item) => item.classification === 'SIMPLE');
+  if (scope === 'complex') return candidates.filter((item) => item.classification === 'COMPLEX');
+  if (scope === 'aiApproved') return candidates.filter((item) => item.aiApproved);
+  return candidates;
 }
 
-function countSimple(candidates: LetterBatchCandidate[]): number {
-  return candidates.filter((candidate) => candidate.classification === 'SIMPLE').length;
+function candidateCounts(candidates: LetterBatchCandidate[]): {
+  available: number;
+  availableSimple: number;
+  availableComplex: number;
+  availableAiApproved: number;
+} {
+  return {
+    available: candidates.length,
+    availableSimple: candidates.filter((item) => item.classification === 'SIMPLE').length,
+    availableComplex: candidates.filter((item) => item.classification === 'COMPLEX').length,
+    availableAiApproved: candidates.filter((item) => item.aiApproved).length,
+  };
 }
 
 /** Статус пакетного формирования писем + число доступных вакансий. */
@@ -112,16 +140,12 @@ export async function getCoverLetterBatchStatus(): Promise<CoverLetterBatchStatu
     return { ...status };
   }
   const candidates = await buildCandidates();
-  return {
-    ...status,
-    available: candidates.length,
-    availableSimple: countSimple(candidates),
-  };
+  return { ...status, ...candidateCounts(candidates) };
 }
 
 export async function startCoverLetterBatch(
   language: CoverLetterLanguage = 'auto',
-  scope: VacancyFormScope = 'all',
+  scope: CoverLetterBatchScope = 'simple',
 ): Promise<CoverLetterBatchStatus> {
   if (status.running) {
     throw new HandlerError('UNAVAILABLE', 'Формирование писем уже выполняется');
@@ -150,9 +174,15 @@ export async function startCoverLetterBatch(
     throw new HandlerError('NOT_FOUND', 'Нет доступных вакансий без сформированного письма');
   }
 
+  const allCounts = candidateCounts(allCandidates);
   controller = new AbortController();
   status = {
-    ...idleStatus(candidates.length, countSimple(allCandidates)),
+    ...idleStatus(
+      candidates.length,
+      allCounts.availableSimple,
+      allCounts.availableComplex,
+      allCounts.availableAiApproved,
+    ),
     running: true,
     total: candidates.length,
     startedAt: new Date().toISOString(),
@@ -211,9 +241,7 @@ async function runBatch(
   status.currentJobSourceName = null;
   status.currentJobAdapterKey = null;
   status.finishedAt = new Date().toISOString();
-  const remaining = await buildCandidates();
-  status.available = remaining.length;
-  status.availableSimple = countSimple(remaining);
+  Object.assign(status, candidateCounts(await buildCandidates()));
 }
 
 export async function stopCoverLetterBatch(): Promise<CoverLetterBatchStatus> {

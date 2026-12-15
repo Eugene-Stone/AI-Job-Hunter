@@ -69,6 +69,8 @@ const idleLetterBatch = {
   failed: 0,
   available: 0,
   availableSimple: 0,
+  availableComplex: 0,
+  availableAiApproved: 0,
   currentJobId: null,
   currentJobTitle: null,
   currentJobSourceName: null,
@@ -496,7 +498,13 @@ describe('application shell', () => {
     });
     vi.mocked(window.api.coverLetters.batchStatus).mockResolvedValue({
       ok: true,
-      data: { ...idleLetterBatch, available: 4, availableSimple: 2 },
+      data: {
+        ...idleLetterBatch,
+        available: 4,
+        availableSimple: 2,
+        availableComplex: 2,
+        availableAiApproved: 1,
+      },
     });
     vi.mocked(window.api.coverLetters.batchStart).mockResolvedValue({
       ok: true,
@@ -530,14 +538,16 @@ describe('application shell', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /Сформувати відгуки \(4\)/ }));
     expect(await screen.findByRole('heading', { name: 'Сформувати відгуки' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /Усі доступні.*4/ })).toBeInTheDocument();
+    expect(screen.getByLabelText('Вакансії для листів')).toHaveValue('simple');
     expect(screen.getByRole('option', { name: /Лише з простою.*2/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Лише зі складною.*2/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Схвалені AI.*1/ })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Вакансії для листів'), {
-      target: { value: 'simple' },
+      target: { value: 'aiApproved' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Сформувати' }));
     await waitFor(() => {
-      expect(window.api.coverLetters.batchStart).toHaveBeenCalledWith('auto', 'simple');
+      expect(window.api.coverLetters.batchStart).toHaveBeenCalledWith('auto', 'aiApproved');
     });
   });
 

@@ -63,9 +63,13 @@ export const vacancyFormScopeSchema = z.enum(['all', 'simple']);
 
 export type VacancyFormScope = z.infer<typeof vacancyFormScopeSchema>;
 
+export const coverLetterBatchScopeSchema = z.enum(['simple', 'complex', 'aiApproved', 'all']);
+
+export type CoverLetterBatchScope = z.infer<typeof coverLetterBatchScopeSchema>;
+
 export const coverLetterBatchStartInputSchema = z.object({
   language: coverLetterLanguageSchema.default('auto'),
-  scope: vacancyFormScopeSchema.default('all'),
+  scope: coverLetterBatchScopeSchema.default('simple'),
 });
 
 export type CoverLetterBatchStartInput = z.infer<typeof coverLetterBatchStartInputSchema>;
@@ -311,6 +315,8 @@ export const coverLetterBatchStatusSchema = z.object({
   failed: z.number().int().nonnegative(),
   available: z.number().int().nonnegative(),
   availableSimple: z.number().int().nonnegative(),
+  availableComplex: z.number().int().nonnegative(),
+  availableAiApproved: z.number().int().nonnegative(),
   currentJobId: z.string().nullable(),
   currentJobTitle: z.string().nullable(),
   currentJobSourceName: z.string().nullable(),

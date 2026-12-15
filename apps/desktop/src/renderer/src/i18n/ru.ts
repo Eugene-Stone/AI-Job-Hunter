@@ -479,6 +479,8 @@ export const ru = {
   'applications.letterBatchScopeLabel': 'Вакансии для писем',
   'applications.letterBatchScopeAll': 'Все доступные (включая сложные формы) — {count}',
   'applications.letterBatchScopeSimple': 'Только с простой формой — {count}',
+  'applications.letterBatchScopeComplex': 'Только со сложной формой — {count}',
+  'applications.letterBatchScopeAiApproved': 'Одобренные AI (вердикт «Подходит») — {count}',
   'applications.letterBatchScopeEmpty': 'Нет вакансий для формирования писем в выбранном объёме.',
   'applications.letterBatchConfirm':
     'Сформировать письма для {count} вакансий? Выберите язык — текст резюме будет отправлен AI-провайдеру.',
@@ -490,7 +492,7 @@ export const ru = {
   'applications.letterBatchStop': 'Остановить формирование',
   'applications.letterBatchStopping': 'Останавливаем…',
   'applications.letterBatchHint':
-    'Формирует письма для вакансий без готового письма. Можно выбрать все доступные вакансии вместе со сложными формами или только с простой формой. Повторно готовые не генерируются.',
+    'Формирует письма для вакансий без готового письма. Можно выбрать только простые формы, только сложные формы или вакансии, одобренные AI. Повторно готовые не генерируются.',
   'applications.batchStart': 'Отправить отклики',
   'applications.batchTitle': 'Сколько откликов отправить?',
   'applications.batchAvailableText': 'Доступно для отправки: {count}.',
