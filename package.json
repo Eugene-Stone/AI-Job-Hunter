@@ -1,6 +1,6 @@
 {
   "name": "ai-vacancy-hunter",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "AI Vacancy Hunter — local desktop app that collects vacancies, evaluates them against a candidate profile, and routes uncertain applications to manual review.",
   "license": "UNLICENSED",
