@@ -583,6 +583,7 @@ export function SettingsPage(): ReactElement {
           </div>
 
           <p className="muted-small">{t('settings.ai.modelsAutoHint')}</p>
+          <p className="muted-small">{t('settings.ai.localTimeoutHint')}</p>
 
           {modelsMessage ? (
             <div className="status-line status-line--error">{modelsMessage}</div>

@@ -652,6 +652,8 @@ export const ru = {
   'settings.ai.modelsLoading': 'Загрузка моделей…',
   'settings.ai.modelsAutoHint':
     'Модели загружаются автоматически после ввода Base URL и API-ключа; если поле модели пустое, будет выбрана первая доступная.',
+  'settings.ai.localTimeoutHint':
+    'Для локальных адресов (localhost, 192.168.*, 10.*, 172.16–31.*) время ожидания ответа модели увеличено до 5 минут.',
   'settings.ai.apiKey': 'API-ключ',
   'settings.ai.apiKeySaved': 'Ключ сохранён в системном хранилище',
   'settings.ai.apiKeyHint': 'Оставьте пустым, чтобы не менять сохранённый ключ',

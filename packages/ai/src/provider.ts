@@ -70,7 +70,46 @@ export interface AIProvider {
 }
 
 const DEFAULT_TIMEOUT_MS = 45_000;
+export const LOCAL_PROVIDER_TIMEOUT_MS = 300_000;
 const MAX_RAW_RESPONSE = 6000;
+
+/**
+ * Локальные/домашние серверы (Ollama, LM Studio, vLLM и т.п.) на слабом
+ * железе могут отвечать дольше облачных моделей, поэтому для них таймаут
+ * генерации увеличен до 5 минут.
+ */
+export function isLocalProviderBaseUrl(baseUrl: string): boolean {
+  try {
+    const host = new URL(baseUrl.trim()).hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (!host) return false;
+    if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '0.0.0.0') {
+      return true;
+    }
+    if (host.endsWith('.local')) return true;
+    const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+    if (ipv4) {
+      const first = Number(ipv4[1]);
+      const second = Number(ipv4[2]);
+      return (
+        first === 10 ||
+        first === 127 ||
+        (first === 192 && second === 168) ||
+        (first === 172 && second >= 16 && second <= 31) ||
+        (first === 169 && second === 254) ||
+        (first === 100 && second >= 64 && second <= 127)
+      );
+    }
+    // Имя сервиса без домена (например, ollama в Docker).
+    return !host.includes('.');
+  } catch {
+    return false;
+  }
+}
+
+function resolveTimeoutMs(baseUrl: string, explicitTimeoutMs?: number): number {
+  if (explicitTimeoutMs !== undefined) return explicitTimeoutMs;
+  return isLocalProviderBaseUrl(baseUrl) ? LOCAL_PROVIDER_TIMEOUT_MS : DEFAULT_TIMEOUT_MS;
+}
 
 /**
  * Бесплатные модели OpenRouter (`:free` и роутер `openrouter/free`) имеют
@@ -194,7 +233,7 @@ export class OpenAICompatibleProvider implements AIProvider {
     }
 
     const messages = buildEvaluationMessages(input);
-    const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const timeoutMs = resolveTimeoutMs(baseUrl, config.timeoutMs);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     const startedAt = Date.now();
@@ -287,7 +326,7 @@ export class OpenAICompatibleProvider implements AIProvider {
     }
 
     const messages = buildCoverLetterMessages(input);
-    const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const timeoutMs = resolveTimeoutMs(baseUrl, config.timeoutMs);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     const startedAt = Date.now();

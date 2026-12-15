@@ -1,6 +1,11 @@
 import { createEmptyCandidateProfile } from '@ai-vacancy-hunter/domain';
 import { describe, expect, it, vi } from 'vitest';
-import { AIError, OpenAICompatibleProvider, isOpenRouterFreeModel } from './provider';
+import {
+  AIError,
+  OpenAICompatibleProvider,
+  isLocalProviderBaseUrl,
+  isOpenRouterFreeModel,
+} from './provider';
 import { listOpenAICompatibleModels } from './openai-compatible';
 import {
   MAX_EVALUATION_RESUME_CHARS,
@@ -254,6 +259,24 @@ describe('listOpenAICompatibleModels', () => {
     expect(result.ok).toBe(false);
     expect(result.models).toEqual([]);
     expect(result.message).toContain('401');
+  });
+});
+
+describe('local provider detection', () => {
+  it('detects localhost, private networks and local service names', () => {
+    expect(isLocalProviderBaseUrl('http://localhost:11434/v1')).toBe(true);
+    expect(isLocalProviderBaseUrl('http://127.0.0.1:11434/v1')).toBe(true);
+    expect(isLocalProviderBaseUrl('http://192.168.1.200:11434/v1')).toBe(true);
+    expect(isLocalProviderBaseUrl('http://10.0.0.5:8000/v1')).toBe(true);
+    expect(isLocalProviderBaseUrl('http://172.20.1.2:8000/v1')).toBe(true);
+    expect(isLocalProviderBaseUrl('http://ollama:11434/v1')).toBe(true);
+    expect(isLocalProviderBaseUrl('http://[::1]:11434/v1')).toBe(true);
+  });
+
+  it('does not treat public providers as local', () => {
+    expect(isLocalProviderBaseUrl('https://api.deepseek.com/v1')).toBe(false);
+    expect(isLocalProviderBaseUrl('https://openrouter.ai/api/v1')).toBe(false);
+    expect(isLocalProviderBaseUrl('http://172.40.0.1:8000/v1')).toBe(false);
   });
 });
 

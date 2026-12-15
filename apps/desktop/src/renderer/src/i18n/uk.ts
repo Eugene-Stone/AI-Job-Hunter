@@ -649,6 +649,8 @@ export const uk = {
   'settings.ai.modelsLoading': 'Завантаження моделей…',
   'settings.ai.modelsAutoHint':
     'Моделі завантажуються автоматично після введення Base URL і API-ключа; якщо поле моделі порожнє, буде вибрано першу доступну.',
+  'settings.ai.localTimeoutHint':
+    'Для локальних адрес (localhost, 192.168.*, 10.*, 172.16–31.*) час очікування відповіді моделі збільшено до 5 хвилин.',
   'settings.ai.apiKey': 'API-ключ',
   'settings.ai.apiKeySaved': 'Ключ збережено в системному сховищі',
   'settings.ai.apiKeyHint': 'Залиште поле порожнім, щоб не змінювати збережений ключ',
