@@ -455,7 +455,7 @@ export function DashboardPage(): ReactElement {
       </section>
 
       {hasDonationDetails ? (
-        <section className="panel support-callout">
+        <Link className="panel support-callout support-callout--link" to="/support">
           <div className="support-callout__icon" aria-hidden="true">
             ♥
           </div>
@@ -463,10 +463,8 @@ export function DashboardPage(): ReactElement {
             <h2 className="panel__title">{t('dashboard.support.title')}</h2>
             <p className="muted-small">{t('dashboard.support.text')}</p>
           </div>
-          <Link className="button button--small" to="/support">
-            {t('dashboard.support.button')}
-          </Link>
-        </section>
+          <span className="button button--small">{t('dashboard.support.button')}</span>
+        </Link>
       ) : null}
 
       {isPersonalEdition ? (
