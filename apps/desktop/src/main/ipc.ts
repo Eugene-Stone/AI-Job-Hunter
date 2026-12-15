@@ -278,7 +278,7 @@ export async function registerIpcHandlers(): Promise<void> {
     IPC_CHANNELS.applicationsCoverLetterBatchStart,
     coverLetterBatchStartInputSchema,
     coverLetterBatchStatusSchema,
-    (input) => startCoverLetterBatch(input.language),
+    (input) => startCoverLetterBatch(input.language, input.scope),
   );
   expose(
     IPC_CHANNELS.applicationsCoverLetterBatchStop,
@@ -317,7 +317,7 @@ export async function registerIpcHandlers(): Promise<void> {
     IPC_CHANNELS.evaluationStart,
     evaluationStartInputSchema,
     evaluationRunStatusSchema,
-    (input) => startEvaluationRun(input.limit),
+    (input) => startEvaluationRun(input.limit, input.scope),
   );
   expose(IPC_CHANNELS.evaluationStop, noInput, evaluationRunStatusSchema, stopEvaluationRun);
   expose(

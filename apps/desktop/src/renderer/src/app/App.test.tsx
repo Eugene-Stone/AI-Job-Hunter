@@ -52,6 +52,27 @@ const idleEvaluation = {
   totalTokens: 0,
   currentJobId: null,
   currentJobTitle: null,
+  currentJobSourceName: null,
+  currentJobAdapterKey: null,
+  startedAt: null,
+  finishedAt: null,
+  lastError: null,
+  pendingAll: 0,
+  pendingSimple: 0,
+};
+
+const idleLetterBatch = {
+  running: false,
+  total: 0,
+  processed: 0,
+  generated: 0,
+  failed: 0,
+  available: 0,
+  availableSimple: 0,
+  currentJobId: null,
+  currentJobTitle: null,
+  currentJobSourceName: null,
+  currentJobAdapterKey: null,
   startedAt: null,
   finishedAt: null,
   lastError: null,
@@ -189,10 +210,17 @@ function installApi(): void {
         analyze: vi.fn(),
         update: vi.fn(),
       },
+      coverLetters: {
+        generate: vi.fn(),
+        save: vi.fn(),
+        batchStart: vi.fn(() => ok(idleLetterBatch)),
+        batchStop: vi.fn(),
+        batchStatus: vi.fn(() => ok(idleLetterBatch)),
+      },
       evaluation: {
         run: vi.fn(),
         retry: vi.fn(),
-        start: vi.fn(),
+        start: vi.fn(() => ok(idleEvaluation)),
         stop: vi.fn(),
         getStatus: vi.fn(() => ok(idleEvaluation)),
         getSettings: vi.fn(() =>
@@ -348,6 +376,86 @@ describe('application shell', () => {
     await waitFor(() => {
       expect(document.querySelector('.scan-global')).not.toBeNull();
       expect(document.querySelector('.scan-progress.panel')).not.toBeNull();
+    });
+  });
+
+  it('offers evaluation and letter scope choice including complex forms', async () => {
+    const sampleJob = {
+      id: 'job-1',
+      sourceId: 'source-1',
+      sourceName: 'Djinni',
+      title: 'React Developer',
+      company: 'Demo',
+      location: 'Remote',
+      workFormat: 'remote',
+      employmentType: null,
+      salaryMin: null,
+      salaryMax: null,
+      salaryCurrency: null,
+      salaryPeriod: null,
+      status: 'DISCOVERED',
+      applicationAvailable: true,
+      canonicalUrl: 'https://example.test/job-1',
+      externalId: null,
+      discoveredAt: '2026-12-15T10:00:00.000Z',
+      rejectionReason: null,
+      rejectionKind: null,
+      appliedAt: null,
+      formClassification: 'SIMPLE' as const,
+    };
+    vi.mocked(window.api.vacancies.list).mockImplementation((filters) =>
+      Promise.resolve({
+        ok: true as const,
+        data: filters.hiddenGroup
+          ? { items: [], total: 0, totalAll: 0, available: 0, unchecked: 0 }
+          : { items: [sampleJob], total: 1, totalAll: 1, available: 1, unchecked: 0 },
+      }),
+    );
+    vi.mocked(window.api.evaluation.getStatus).mockResolvedValue({
+      ok: true,
+      data: { ...idleEvaluation, pendingAll: 5, pendingSimple: 2 },
+    });
+    vi.mocked(window.api.evaluation.start).mockResolvedValue({
+      ok: true,
+      data: { ...idleEvaluation, pendingAll: 5, pendingSimple: 2 },
+    });
+    vi.mocked(window.api.coverLetters.batchStatus).mockResolvedValue({
+      ok: true,
+      data: { ...idleLetterBatch, available: 4, availableSimple: 2 },
+    });
+    vi.mocked(window.api.coverLetters.batchStart).mockResolvedValue({
+      ok: true,
+      data: { ...idleLetterBatch, running: true, total: 2 },
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('link', { name: 'Вакансії' }));
+    expect(await screen.findByText('React Developer')).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Оцінювання AI' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Які вакансії оцінити?' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Усі доступні.*5/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Лише з простою.*2/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Вакансії для оцінювання'), {
+      target: { value: 'simple' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Оцінити' }));
+    await waitFor(() => {
+      expect(window.api.evaluation.start).toHaveBeenCalledWith(undefined, 'simple');
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: /Сформувати відгуки \(4\)/ }));
+    expect(await screen.findByRole('heading', { name: 'Сформувати відгуки' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Усі доступні.*4/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Лише з простою.*2/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Вакансії для листів'), {
+      target: { value: 'simple' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Сформувати' }));
+    await waitFor(() => {
+      expect(window.api.coverLetters.batchStart).toHaveBeenCalledWith('auto', 'simple');
     });
   });
 

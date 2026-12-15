@@ -40,6 +40,7 @@ import type {
   GeneratedCoverLetter,
   JobDetail,
   ScanStatus,
+  VacancyFormScope,
   VacancyListInput,
   VacancyListResult,
 } from './vacancies';
@@ -129,7 +130,10 @@ export interface CommonDesktopApi {
       language?: CoverLetterLanguage,
     ): Promise<IpcResult<GeneratedCoverLetter>>;
     save(jobId: string, text: string): Promise<IpcResult<GeneratedCoverLetter>>;
-    batchStart(language?: CoverLetterLanguage): Promise<IpcResult<CoverLetterBatchStatus>>;
+    batchStart(
+      language?: CoverLetterLanguage,
+      scope?: VacancyFormScope,
+    ): Promise<IpcResult<CoverLetterBatchStatus>>;
     batchStop(): Promise<IpcResult<CoverLetterBatchStatus>>;
     batchStatus(): Promise<IpcResult<CoverLetterBatchStatus>>;
   };
@@ -141,7 +145,7 @@ export interface CommonDesktopApi {
   evaluation: {
     run(id: string): Promise<IpcResult<Evaluation>>;
     retry(id: string): Promise<IpcResult<Evaluation>>;
-    start(limit?: number): Promise<IpcResult<EvaluationRunStatus>>;
+    start(limit?: number, scope?: VacancyFormScope): Promise<IpcResult<EvaluationRunStatus>>;
     stop(): Promise<IpcResult<EvaluationRunStatus>>;
     getStatus(): Promise<IpcResult<EvaluationRunStatus>>;
     getSettings(): Promise<IpcResult<EvaluationSettingsView>>;

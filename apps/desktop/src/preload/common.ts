@@ -58,9 +58,10 @@ export const commonApi: CommonDesktopApi = {
       ipcRenderer.invoke(IPC_CHANNELS.applicationsGenerateCoverLetter, { jobId, language }),
     save: (jobId, text) =>
       ipcRenderer.invoke(IPC_CHANNELS.applicationsSaveCoverLetter, { jobId, text }),
-    batchStart: (language) =>
+    batchStart: (language, scope) =>
       ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterBatchStart, {
         language: language ?? 'auto',
+        scope: scope ?? 'all',
       }),
     batchStop: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterBatchStop),
     batchStatus: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterBatchStatus),
@@ -73,7 +74,11 @@ export const commonApi: CommonDesktopApi = {
   evaluation: {
     run: (id) => ipcRenderer.invoke(IPC_CHANNELS.evaluationRun, { id }),
     retry: (id) => ipcRenderer.invoke(IPC_CHANNELS.evaluationRetry, { id }),
-    start: (limit) => ipcRenderer.invoke(IPC_CHANNELS.evaluationStart, limit ? { limit } : {}),
+    start: (limit, scope) =>
+      ipcRenderer.invoke(IPC_CHANNELS.evaluationStart, {
+        ...(limit ? { limit } : {}),
+        ...(scope ? { scope } : {}),
+      }),
     stop: () => ipcRenderer.invoke(IPC_CHANNELS.evaluationStop),
     getStatus: () => ipcRenderer.invoke(IPC_CHANNELS.evaluationGetStatus),
     getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.settingsEvaluationGet),

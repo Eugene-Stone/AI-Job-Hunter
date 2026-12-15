@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
 import type { AppDb } from '../client';
 import { jobEvaluations, jobs, sources } from '../schema';
 
@@ -68,16 +69,33 @@ export async function getLatestEvaluation(
   return rows[0];
 }
 
+function evaluationPendingWhere(
+  statuses: string[],
+  formClassification?: 'SIMPLE' | 'COMPLEX' | 'UNSUPPORTED',
+): SQL {
+  const clauses: SQL[] = [inArray(jobs.status, statuses)];
+  if (formClassification) {
+    clauses.push(
+      sql`json_valid(${jobs.formAnalysisJson})
+        and json_extract(${jobs.formAnalysisJson}, '$.classification') = ${formClassification}`,
+    );
+  }
+  const where = and(...clauses);
+  if (!where) throw new Error('Failed to build evaluation filter');
+  return where;
+}
+
 export async function listJobsForEvaluation(
   db: AppDb,
   statuses: string[],
   limit: number,
+  formClassification?: 'SIMPLE' | 'COMPLEX' | 'UNSUPPORTED',
 ): Promise<PendingJobRecord[]> {
   const rows = await db
     .select({ job: jobs, sourceName: sources.name, adapterKey: sources.adapterKey })
     .from(jobs)
     .leftJoin(sources, eq(jobs.sourceId, sources.id))
-    .where(inArray(jobs.status, statuses))
+    .where(evaluationPendingWhere(statuses, formClassification))
     .orderBy(asc(jobs.discoveredAt))
     .limit(limit);
 
@@ -86,6 +104,18 @@ export async function listJobsForEvaluation(
     sourceName: row.sourceName,
     adapterKey: row.adapterKey,
   }));
+}
+
+export async function countJobsForEvaluation(
+  db: AppDb,
+  statuses: string[],
+  formClassification?: 'SIMPLE' | 'COMPLEX' | 'UNSUPPORTED',
+): Promise<number> {
+  const rows = await db
+    .select({ value: count() })
+    .from(jobs)
+    .where(evaluationPendingWhere(statuses, formClassification));
+  return rows[0]?.value ?? 0;
 }
 
 /**

@@ -58,8 +58,13 @@ export const generateCoverLetterInputSchema = z.object({
 
 export type GenerateCoverLetterInput = z.infer<typeof generateCoverLetterInputSchema>;
 
+export const vacancyFormScopeSchema = z.enum(['all', 'simple']);
+
+export type VacancyFormScope = z.infer<typeof vacancyFormScopeSchema>;
+
 export const coverLetterBatchStartInputSchema = z.object({
   language: coverLetterLanguageSchema.default('auto'),
+  scope: vacancyFormScopeSchema.default('all'),
 });
 
 export type CoverLetterBatchStartInput = z.infer<typeof coverLetterBatchStartInputSchema>;
@@ -151,6 +156,7 @@ export const evaluationRetryInputSchema = evaluationRunInputSchema;
 
 export const evaluationStartInputSchema = z.object({
   limit: z.number().int().min(1).max(500).optional(),
+  scope: vacancyFormScopeSchema.default('all'),
 });
 
 export const evaluationRunStatusSchema = z.object({
@@ -171,6 +177,8 @@ export const evaluationRunStatusSchema = z.object({
   startedAt: z.string().nullable(),
   finishedAt: z.string().nullable(),
   lastError: z.string().nullable(),
+  pendingAll: z.number().int().nonnegative(),
+  pendingSimple: z.number().int().nonnegative(),
 });
 
 export type EvaluationRunStatus = z.infer<typeof evaluationRunStatusSchema>;
@@ -291,6 +299,7 @@ export const coverLetterBatchStatusSchema = z.object({
   generated: z.number().int().nonnegative(),
   failed: z.number().int().nonnegative(),
   available: z.number().int().nonnegative(),
+  availableSimple: z.number().int().nonnegative(),
   currentJobId: z.string().nullable(),
   currentJobTitle: z.string().nullable(),
   currentJobSourceName: z.string().nullable(),

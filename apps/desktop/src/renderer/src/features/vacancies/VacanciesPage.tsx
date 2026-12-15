@@ -13,6 +13,7 @@ import type {
   JobListItem,
   ScanStatus,
   SourceDto,
+  VacancyFormScope,
   VacancyListInput,
 } from '@shared/contracts';
 import { PageHeader } from '@/components/PageHeader';
@@ -231,6 +232,7 @@ export function VacanciesPage(): ReactElement {
   const [letterSaving, setLetterSaving] = useState(false);
   const [letterBatch, setLetterBatch] = useState<CoverLetterBatchStatus | null>(null);
   const [letterBatchLanguage, setLetterBatchLanguage] = useState<CoverLetterLanguage>('auto');
+  const [letterBatchScope, setLetterBatchScope] = useState<VacancyFormScope>('all');
   const [letterBatchDialogOpen, setLetterBatchDialogOpen] = useState(false);
   const [letterBatchBusy, setLetterBatchBusy] = useState(false);
   const [letterBatchStopping, setLetterBatchStopping] = useState(false);
@@ -238,6 +240,8 @@ export function VacanciesPage(): ReactElement {
   const [realSubmissionEnabled, setRealSubmissionEnabled] = useState(false);
   const [evalBusy, setEvalBusy] = useState(false);
   const [evalRun, setEvalRun] = useState<EvaluationRunStatus | null>(null);
+  const [evalScope, setEvalScope] = useState<VacancyFormScope>('all');
+  const [evalScopeDialogOpen, setEvalScopeDialogOpen] = useState(false);
   const previousEvalRunning = useRef(false);
   const [scanBusy, setScanBusy] = useState(false);
   const [scanStatus, setScanStatus] = useState<ScanStatus | null>(null);
@@ -567,8 +571,12 @@ export function VacanciesPage(): ReactElement {
     };
   }, []);
 
-  const startLetterBatch = async (language: CoverLetterLanguage = 'auto'): Promise<void> => {
-    const count = letterBatch?.available ?? 0;
+  const startLetterBatch = async (
+    language: CoverLetterLanguage = 'auto',
+    scope: VacancyFormScope = 'all',
+  ): Promise<void> => {
+    const count =
+      scope === 'simple' ? (letterBatch?.availableSimple ?? 0) : (letterBatch?.available ?? 0);
     if (count <= 0) return;
     setLetterBatchDialogOpen(false);
     setHideLetterBatchPanel(false);
@@ -576,7 +584,7 @@ export function VacanciesPage(): ReactElement {
     setLetterBatchBusy(true);
     setError('');
     try {
-      setLetterBatch(await unwrap(window.api.coverLetters.batchStart(language)));
+      setLetterBatch(await unwrap(window.api.coverLetters.batchStart(language, scope)));
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -623,12 +631,13 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
-  const startEvaluation = async (): Promise<void> => {
+  const startEvaluation = async (scope: VacancyFormScope = 'all'): Promise<void> => {
+    setEvalScopeDialogOpen(false);
     setHideEvalPanel(false);
     setEvalBusy(true);
     setError('');
     try {
-      const status = await unwrap(window.api.evaluation.start());
+      const status = await unwrap(window.api.evaluation.start(undefined, scope));
       setEvalRun(status);
       previousEvalRunning.current = true;
     } catch (caught) {
@@ -810,6 +819,12 @@ export function VacanciesPage(): ReactElement {
 
   const hasFilters = Boolean(search.trim() || status || sourceId);
   const hasEnabledSources = sources.some((source) => source.enabled);
+  const letterBatchScopeCount =
+    letterBatchScope === 'simple'
+      ? (letterBatch?.availableSimple ?? 0)
+      : (letterBatch?.available ?? 0);
+  const evalScopeCount =
+    evalScope === 'simple' ? (evalRun?.pendingSimple ?? 0) : (evalRun?.pendingAll ?? 0);
 
   return (
     <div className="page-stack">
@@ -902,7 +917,10 @@ export function VacanciesPage(): ReactElement {
               <button
                 type="button"
                 className="button button--small button--primary"
-                onClick={() => void startEvaluation()}
+                onClick={() => {
+                  setEvalScope('all');
+                  setEvalScopeDialogOpen(true);
+                }}
                 disabled={evalBusy}
                 title={t('evaluation.hint')}
               >
@@ -927,6 +945,7 @@ export function VacanciesPage(): ReactElement {
                 className="button button--small"
                 onClick={() => {
                   setLetterBatchLanguage('auto');
+                  setLetterBatchScope('all');
                   setLetterBatchDialogOpen(true);
                 }}
                 disabled={
@@ -1672,9 +1691,63 @@ export function VacanciesPage(): ReactElement {
         </Modal>
       ) : null}
 
+      {evalScopeDialogOpen ? (
+        <Modal
+          title={t('evaluation.scopeTitle')}
+          onClose={() => setEvalScopeDialogOpen(false)}
+          footer={
+            <>
+              <button
+                type="button"
+                className="button"
+                onClick={() => setEvalScopeDialogOpen(false)}
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => void startEvaluation(evalScope)}
+                disabled={evalBusy || evalScopeCount <= 0}
+              >
+                {evalBusy ? t('evaluation.starting') : t('evaluation.scopeConfirm')}
+              </button>
+            </>
+          }
+        >
+          <div className="section-stack">
+            <p className="muted-small">{t('evaluation.scopeHint')}</p>
+            <SelectField
+              label={t('evaluation.scopeLabel')}
+              value={evalScope}
+              onChange={(value) => setEvalScope(value as VacancyFormScope)}
+              options={[
+                {
+                  value: 'all',
+                  label: t('evaluation.scopeAll').replace(
+                    '{count}',
+                    String(evalRun?.pendingAll ?? 0),
+                  ),
+                },
+                {
+                  value: 'simple',
+                  label: t('evaluation.scopeSimple').replace(
+                    '{count}',
+                    String(evalRun?.pendingSimple ?? 0),
+                  ),
+                },
+              ]}
+            />
+            {evalScopeCount <= 0 ? (
+              <div className="status-line status-line--error">{t('evaluation.scopeEmpty')}</div>
+            ) : null}
+          </div>
+        </Modal>
+      ) : null}
+
       {letterBatchDialogOpen ? (
         <Modal
-          title={t('applications.letterBatchLanguageTitle')}
+          title={t('applications.letterBatchStart')}
           onClose={() => setLetterBatchDialogOpen(false)}
           footer={
             <>
@@ -1688,8 +1761,8 @@ export function VacanciesPage(): ReactElement {
               <button
                 type="button"
                 className="button button--primary"
-                onClick={() => void startLetterBatch(letterBatchLanguage)}
-                disabled={letterBatchBusy}
+                onClick={() => void startLetterBatch(letterBatchLanguage, letterBatchScope)}
+                disabled={letterBatchBusy || letterBatchScopeCount <= 0}
               >
                 {letterBatchBusy
                   ? t('applications.letterBatchGenerating')
@@ -1702,15 +1775,41 @@ export function VacanciesPage(): ReactElement {
             <p className="muted-small">
               {t('applications.letterBatchConfirm').replace(
                 '{count}',
-                String(letterBatch?.available ?? 0),
+                String(letterBatchScopeCount),
               )}
             </p>
+            <SelectField
+              label={t('applications.letterBatchScopeLabel')}
+              value={letterBatchScope}
+              onChange={(value) => setLetterBatchScope(value as VacancyFormScope)}
+              options={[
+                {
+                  value: 'all',
+                  label: t('applications.letterBatchScopeAll').replace(
+                    '{count}',
+                    String(letterBatch?.available ?? 0),
+                  ),
+                },
+                {
+                  value: 'simple',
+                  label: t('applications.letterBatchScopeSimple').replace(
+                    '{count}',
+                    String(letterBatch?.availableSimple ?? 0),
+                  ),
+                },
+              ]}
+            />
             <SelectField
               label={t('application.letterLanguage')}
               value={letterBatchLanguage}
               onChange={(value) => setLetterBatchLanguage(value as CoverLetterLanguage)}
               options={getLetterLanguageOptions()}
             />
+            {letterBatchScopeCount <= 0 ? (
+              <div className="status-line status-line--error">
+                {t('applications.letterBatchScopeEmpty')}
+              </div>
+            ) : null}
           </div>
         </Modal>
       ) : null}

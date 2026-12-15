@@ -25,6 +25,7 @@ import {
   resetJobForEvaluation,
   listJobsByStatus,
   listJobsForEvaluation,
+  countJobsForEvaluation,
   overrideJobStatus,
   restoreJobForRecheck,
   saveJobEvaluation,
@@ -33,7 +34,7 @@ import {
   setJobStatus,
   type JobEvaluationRecord,
 } from '@ai-vacancy-hunter/database';
-import type { Evaluation, EvaluationRunStatus } from '@shared/contracts';
+import type { Evaluation, EvaluationRunStatus, VacancyFormScope } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
@@ -398,14 +399,23 @@ function idleRunStatus(): EvaluationRunStatus {
     startedAt: null,
     finishedAt: null,
     lastError: null,
+    pendingAll: 0,
+    pendingSimple: 0,
   };
 }
 
 let evaluationStatus: EvaluationRunStatus = idleRunStatus();
 let evaluationController: AbortController | null = null;
 
+const EVALUATION_PENDING_STATUSES = ['DISCOVERED', 'EXTRACTED', 'EVALUATION_PENDING'];
+
 export async function getEvaluationRunStatus(): Promise<EvaluationRunStatus> {
-  return { ...evaluationStatus };
+  const db = getDatabase().db;
+  const [pendingAll, pendingSimple] = await Promise.all([
+    countJobsForEvaluation(db, EVALUATION_PENDING_STATUSES),
+    countJobsForEvaluation(db, EVALUATION_PENDING_STATUSES, 'SIMPLE'),
+  ]);
+  return { ...evaluationStatus, pendingAll, pendingSimple };
 }
 
 /** Сбрасывает панель оценки. force=true останавливает активную оценку. */
@@ -416,7 +426,10 @@ export function resetEvaluationStatus(force = false): void {
   evaluationStatus = idleRunStatus();
 }
 
-export async function startEvaluationRun(limit?: number): Promise<EvaluationRunStatus> {
+export async function startEvaluationRun(
+  limit?: number,
+  scope: VacancyFormScope = 'all',
+): Promise<EvaluationRunStatus> {
   if (evaluationStatus.running) {
     throw new HandlerError('UNAVAILABLE', 'Оценка уже выполняется');
   }
@@ -430,8 +443,9 @@ export async function startEvaluationRun(limit?: number): Promise<EvaluationRunS
 
   const pending = await listJobsForEvaluation(
     getDatabase().db,
-    ['DISCOVERED', 'EXTRACTED', 'EVALUATION_PENDING'],
+    EVALUATION_PENDING_STATUSES,
     Math.min(limit ?? 500, 500),
+    scope === 'simple' ? 'SIMPLE' : undefined,
   );
 
   if (pending.length === 0) {
