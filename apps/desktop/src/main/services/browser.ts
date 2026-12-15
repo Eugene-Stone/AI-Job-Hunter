@@ -1,5 +1,7 @@
-import { join } from 'node:path';
-import { app } from 'electron';
+import { existsSync } from 'node:fs';
+import { lstat, mkdir, readdir, readlink, rm, symlink, unlink } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { app, shell } from 'electron';
 import {
   BrowserManager,
   CamoufoxProvider,
@@ -10,8 +12,105 @@ import {
 import type { BrowserEngine } from '@ai-vacancy-hunter/domain';
 import type { BrowserStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
+import { logger } from '../logger';
 import { getBrowserSettings } from './settings';
 import { getSources } from './sources';
+
+const BROWSER_SHORTCUT_NAME = 'AI Vacancy Hunter Browser';
+
+function macShortcutPath(): string {
+  return join(app.getPath('home'), 'Applications', `${BROWSER_SHORTCUT_NAME}.app`);
+}
+
+function windowsShortcutPath(): string {
+  return join(
+    app.getPath('appData'),
+    'Microsoft',
+    'Windows',
+    'Start Menu',
+    'Programs',
+    `${BROWSER_SHORTCUT_NAME}.lnk`,
+  );
+}
+
+async function ensureBrowserShortcut(target: string): Promise<void> {
+  if (process.platform === 'darwin') {
+    const directory = join(app.getPath('home'), 'Applications');
+    await mkdir(directory, { recursive: true });
+    const link = macShortcutPath();
+    try {
+      const info = await lstat(link);
+      if (!info.isSymbolicLink()) return;
+      if ((await readlink(link)) === target) return;
+      await unlink(link);
+    } catch {
+      // Ссылки ещё нет — создадим новую.
+    }
+    await symlink(target, link, 'dir');
+    return;
+  }
+  if (process.platform === 'win32') {
+    const link = windowsShortcutPath();
+    await mkdir(dirname(link), { recursive: true });
+    const created = shell.writeShortcutLink(link, 'replace', {
+      target,
+      description: BROWSER_SHORTCUT_NAME,
+    });
+    if (!created) throw new Error('Не удалось создать ярлык в меню «Пуск»');
+  }
+}
+
+async function removeBrowserShortcut(): Promise<void> {
+  try {
+    if (process.platform === 'darwin') {
+      const link = macShortcutPath();
+      const info = await lstat(link);
+      if (info.isSymbolicLink()) await unlink(link);
+    } else if (process.platform === 'win32') {
+      await rm(windowsShortcutPath(), { force: true });
+    }
+  } catch {
+    // Ярлыка нет — ничего удалять не нужно.
+  }
+}
+
+export async function syncBrowserShortcut(): Promise<void> {
+  try {
+    const status = await getBrowserStatus();
+    if (!status.installed) {
+      await removeBrowserShortcut();
+      return;
+    }
+    const target = await (await getBrowserManager()).getShortcutTarget();
+    if (target) await ensureBrowserShortcut(target);
+  } catch (error) {
+    logger.warn('browser shortcut sync failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
+async function directorySize(directory: string): Promise<number> {
+  try {
+    const entries = await readdir(directory, { withFileTypes: true });
+    let total = 0;
+    for (const entry of entries) {
+      const fullPath = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        total += await directorySize(fullPath);
+      } else if (entry.isFile()) {
+        try {
+          total += (await lstat(fullPath)).size;
+        } catch {
+          // Файл мог исчезнуть во время подсчёта.
+        }
+      }
+    }
+    return total;
+  } catch {
+    return 0;
+  }
+}
 
 let manager: BrowserManager | undefined;
 let managerEngine: BrowserEngine | undefined;
@@ -46,7 +145,42 @@ export async function getBrowserStatus(): Promise<BrowserStatus> {
 }
 
 export async function installBrowser(): Promise<BrowserStatus> {
-  return (await getBrowserManager()).install();
+  const status = await (await getBrowserManager()).install();
+  await syncBrowserShortcut();
+  return status;
+}
+
+export async function openBrowserFolder(): Promise<{ opened: boolean; message?: string }> {
+  const status = await getBrowserStatus();
+  if (!status.installDir || !existsSync(status.installDir)) {
+    return { opened: false, message: 'Каталог браузера не найден' };
+  }
+  const error = await shell.openPath(status.installDir);
+  return error ? { opened: false, message: error } : { opened: true };
+}
+
+export async function getBrowserStorageInfo(): Promise<{
+  installDir: string;
+  sizeBytes: number;
+}> {
+  const status = await getBrowserStatus();
+  if (!status.installed || !status.installDir || !existsSync(status.installDir)) {
+    return { installDir: status.installDir, sizeBytes: 0 };
+  }
+  return { installDir: status.installDir, sizeBytes: await directorySize(status.installDir) };
+}
+
+export async function removeBrowser(deleteProfile: boolean): Promise<BrowserStatus> {
+  const manager = await getBrowserManager();
+  await manager.remove();
+  await removeBrowserShortcut();
+  if (deleteProfile) {
+    await rm(join(app.getPath('userData'), 'browser-profiles'), {
+      recursive: true,
+      force: true,
+    });
+  }
+  return manager.getStatus();
 }
 
 /** HTML страницы из профиля выбранного браузера — с cookies и авторизацией. */

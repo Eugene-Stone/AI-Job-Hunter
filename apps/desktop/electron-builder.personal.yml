@@ -39,6 +39,7 @@ nsis:
   # %LOCALAPPDATA%\Programs\AI Vacancy Hunter вместо имени npm-пакета.
   oneClick: false
   allowToChangeInstallationDirectory: true
+  include: installer.nsh
 
 linux:
   icon: resources/icon.png

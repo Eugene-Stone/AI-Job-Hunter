@@ -57,6 +57,14 @@ class FakeProvider implements BrowserProvider {
     return this.getInstallation();
   }
 
+  async removeInstallation(): Promise<void> {
+    this.installed = false;
+  }
+
+  async getShortcutTarget(): Promise<string | null> {
+    return null;
+  }
+
   async launch(options: LaunchOptions & { profilePath: string }): Promise<void> {
     this.launchCount += 1;
     this.lastHeadless = options.headless;
@@ -110,6 +118,15 @@ describe('BrowserManager', () => {
     expect(status.phase).toBe('ready');
     expect(status.installed).toBe(true);
     expect(status.version).toBe('150.0-fake');
+  });
+
+  it('removes the installation and becomes not-installed', async () => {
+    await manager.install();
+    const status = await manager.remove();
+
+    expect(status.phase).toBe('not-installed');
+    expect(status.installed).toBe(false);
+    expect(provider.installed).toBe(false);
   });
 
   it('refuses to open before installation', async () => {

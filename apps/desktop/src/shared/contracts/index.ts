@@ -13,7 +13,7 @@ import type {
 } from './app';
 import type { SourceDto, SourceTestResult } from './sources';
 import type { CvActionResult, CvStatus } from './documents';
-import type { BrowserStatus } from './browser';
+import type { BrowserStatus, BrowserStorageInfo } from './browser';
 import type {
   AiConnectionResult,
   AiListModelsInput,
@@ -105,6 +105,9 @@ export interface CommonDesktopApi {
     open(url: string): Promise<IpcResult<BrowserStatus>>;
     openFirst(): Promise<IpcResult<BrowserStatus>>;
     close(): Promise<IpcResult<BrowserStatus>>;
+    openFolder(): Promise<IpcResult<OpenDataDirResult>>;
+    getStorageInfo(): Promise<IpcResult<BrowserStorageInfo>>;
+    remove(deleteProfile: boolean): Promise<IpcResult<BrowserStatus>>;
   };
   limits: {
     getSettings(): Promise<IpcResult<LimitSettingsView>>;

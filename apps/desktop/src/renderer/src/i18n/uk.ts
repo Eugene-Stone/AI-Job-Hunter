@@ -686,6 +686,20 @@ export const uk = {
   'settings.browser.opening': 'Відкриваємо…',
   'settings.browser.close': 'Закрити браузер',
   'settings.browser.closing': 'Закриваємо…',
+  'settings.browser.openFolder': 'Відкрити папку браузера',
+  'settings.browser.remove': 'Видалити браузер',
+  'settings.browser.removing': 'Видалення…',
+  'settings.browser.removed': 'Браузер видалено',
+  'settings.browser.removeConfirm':
+    'Видалити браузер із каталогу\n{path}\n\nБуде звільнено близько {size}. При наступному скануванні браузер доведеться завантажити знову.',
+  'settings.browser.removeProfile': 'Видалити також профіль і сесії (cookies, входи)',
+  'settings.browser.removeProfileHint':
+    'Якщо скинути позначку, профіль залишиться і після повторного встановлення вхід збережеться.',
+  'settings.browser.removeWhileRunning': 'Спочатку закрийте браузер',
+  'settings.browser.shortcutNote':
+    'Після встановлення браузера створюється ярлик «AI Vacancy Hunter Browser» у Launchpad (macOS) або меню «Пуск» (Windows).',
+  'settings.browser.uninstallNote':
+    'Браузер зберігається окремо від програми і не видаляється разом з нею. Якщо ви видаляєте AI Vacancy Hunter, не забудьте спочатку видалити браузер тут або через деінсталятор на Windows.',
   'settings.browser.version': 'Версія',
   'settings.browser.installDir': 'Каталог браузера',
   'settings.browser.profilePath': 'Профіль (cookies і сесії)',

@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { chromium, type BrowserContext, type Page } from 'playwright-core';
 import { createPlaywrightAutomation } from './playwright-automation';
 import {
@@ -17,6 +18,27 @@ const NAVIGATION_TIMEOUT_MS = 45_000;
 
 function chromiumVersion(executablePath: string): string {
   return /chromium-([^/\\]+)/i.exec(executablePath)?.[1] ?? 'Chromium';
+}
+
+function chromiumRoot(executablePath: string): string {
+  let current = dirname(executablePath);
+  for (;;) {
+    if (/^chromium-/i.test(basename(current))) return current;
+    const parent = dirname(current);
+    if (parent === current) return dirname(executablePath);
+    current = parent;
+  }
+}
+
+function shortcutTarget(executablePath: string): string {
+  if (process.platform !== 'darwin') return executablePath;
+  let current = dirname(executablePath);
+  for (;;) {
+    if (current.endsWith('.app')) return current;
+    const parent = dirname(current);
+    if (parent === current) return executablePath;
+    current = parent;
+  }
 }
 
 /**
@@ -37,8 +59,18 @@ export class ChromiumProvider implements BrowserProvider {
     return {
       installed,
       version: installed ? `Chromium ${chromiumVersion(executablePath)}` : null,
-      installDir: dirname(executablePath),
+      installDir: chromiumRoot(executablePath),
     };
+  }
+
+  async removeInstallation(): Promise<void> {
+    const executablePath = chromium.executablePath();
+    await rm(chromiumRoot(executablePath), { recursive: true, force: true });
+  }
+
+  async getShortcutTarget(): Promise<string | null> {
+    const executablePath = chromium.executablePath();
+    return existsSync(executablePath) ? shortcutTarget(executablePath) : null;
   }
 
   async install(): Promise<BrowserInstallation> {

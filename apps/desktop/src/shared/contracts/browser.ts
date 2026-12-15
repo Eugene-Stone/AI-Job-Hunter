@@ -26,3 +26,16 @@ export type BrowserStatus = z.infer<typeof browserStatusSchema>;
 export const browserOpenInputSchema = z.object({
   url: httpUrlSchema,
 });
+
+export const browserRemoveInputSchema = z.object({
+  deleteProfile: z.boolean().default(false),
+});
+
+export type BrowserRemoveInput = z.infer<typeof browserRemoveInputSchema>;
+
+export const browserStorageInfoSchema = z.object({
+  installDir: z.string(),
+  sizeBytes: z.number().int().nonnegative(),
+});
+
+export type BrowserStorageInfo = z.infer<typeof browserStorageInfoSchema>;

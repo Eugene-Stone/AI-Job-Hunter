@@ -19,6 +19,18 @@ import { isPersonalEdition } from '@shared/edition';
 import { errorMessage, unwrap } from '@/lib/ipc';
 import { showToast } from '@/lib/toast';
 
+function formatBytes(size: number): string {
+  if (size <= 0) return '0 Б';
+  const units = ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ'];
+  let value = size;
+  let index = 0;
+  while (value >= 1024 && index < units.length - 1) {
+    value /= 1024;
+    index += 1;
+  }
+  return `${value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[index]}`;
+}
+
 function phaseTone(phase: BrowserStatus['phase']): 'neutral' | 'success' | 'warning' | 'danger' {
   switch (phase) {
     case 'ready':
@@ -86,7 +98,10 @@ export function SettingsPage(): ReactElement {
   const [modelsMessage, setModelsMessage] = useState('');
   const [browser, setBrowser] = useState<BrowserSettings | null>(null);
   const [browserStatus, setBrowserStatus] = useState<BrowserStatus | null>(null);
-  const [browserAction, setBrowserAction] = useState<'install' | 'open' | 'close' | null>(null);
+  const [browserAction, setBrowserAction] = useState<
+    'install' | 'open' | 'close' | 'folder' | 'remove' | null
+  >(null);
+  const [deleteBrowserProfile, setDeleteBrowserProfile] = useState(false);
   const [limits, setLimits] = useState<LimitForm | null>(null);
   const [evalSettings, setEvalSettings] = useState<{
     minMatchScore: string;
@@ -284,6 +299,49 @@ export function SettingsPage(): ReactElement {
             ? t('settings.browser.opened')
             : t('settings.browser.closed'),
       );
+    } catch (caught) {
+      setGlobalError(errorMessage(caught));
+      try {
+        setBrowserStatus(await unwrap(window.api.browser.getStatus()));
+      } catch {
+        // Игнорируем: основная ошибка уже показана.
+      }
+    } finally {
+      setBrowserAction(null);
+    }
+  };
+
+  const openBrowserFolder = async (): Promise<void> => {
+    setBrowserAction('folder');
+    setBrowserMessage('');
+    setGlobalError('');
+    try {
+      const result = await unwrap(window.api.browser.openFolder());
+      if (!result.opened) setGlobalError(result.message ?? t('common.error'));
+    } catch (caught) {
+      setGlobalError(errorMessage(caught));
+    } finally {
+      setBrowserAction(null);
+    }
+  };
+
+  const removeBrowser = async (): Promise<void> => {
+    setBrowserAction('remove');
+    setBrowserMessage('');
+    setGlobalError('');
+    try {
+      const info = await unwrap(window.api.browser.getStorageInfo());
+      const confirmed = window.confirm(
+        t('settings.browser.removeConfirm')
+          .replace('{path}', info.installDir || browserStatus?.installDir || '')
+          .replace('{size}', formatBytes(info.sizeBytes)),
+      );
+      if (!confirmed) return;
+      const status = await unwrap(window.api.browser.remove(deleteBrowserProfile));
+      setBrowserStatus(status);
+      setDeleteBrowserProfile(false);
+      setBrowserMessage(t('settings.browser.removed'));
+      window.dispatchEvent(new Event('avh:browser-settings-changed'));
     } catch (caught) {
       setGlobalError(errorMessage(caught));
       try {
@@ -821,11 +879,47 @@ export function SettingsPage(): ReactElement {
                   : t('settings.browser.close')}
               </button>
             ) : null}
+            {browserStatus.installed ? (
+              <>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => void openBrowserFolder()}
+                  disabled={browserAction !== null}
+                >
+                  {t('settings.browser.openFolder')}
+                </button>
+                <button
+                  type="button"
+                  className="button button--danger"
+                  onClick={() => void removeBrowser()}
+                  disabled={browserStatus.running || browserAction !== null}
+                  title={
+                    browserStatus.running ? t('settings.browser.removeWhileRunning') : undefined
+                  }
+                >
+                  {browserAction === 'remove'
+                    ? t('settings.browser.removing')
+                    : t('settings.browser.remove')}
+                </button>
+              </>
+            ) : null}
           </div>
+
+          {browserStatus.installed ? (
+            <CheckboxField
+              label={t('settings.browser.removeProfile')}
+              checked={deleteBrowserProfile}
+              onChange={setDeleteBrowserProfile}
+              hint={t('settings.browser.removeProfileHint')}
+            />
+          ) : null}
 
           {!browserStatus.installed ? (
             <p className="muted-small">{t('settings.browser.installHint')}</p>
           ) : null}
+          <p className="muted-small">{t('settings.browser.shortcutNote')}</p>
+          <p className="muted-small">{t('settings.browser.uninstallNote')}</p>
 
           <SelectField
             label={t('settings.browser.engine')}

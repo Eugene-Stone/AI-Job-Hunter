@@ -5,7 +5,12 @@ import { registerIpcHandlers } from './ipc';
 import { migrateLegacyUserData } from './legacy-user-data';
 import { logger } from './logger';
 import { applyPendingRestore } from './services/backup';
-import { closeBrowser, closeBrowserOnQuit, openBrowser } from './services/browser';
+import {
+  closeBrowser,
+  closeBrowserOnQuit,
+  openBrowser,
+  syncBrowserShortcut,
+} from './services/browser';
 import {
   backfillRejectionKinds,
   backfillRejectionReasons,
@@ -126,6 +131,7 @@ if (!hasInstanceLock) {
         await backfillRejectionReasons();
         await backfillAppliedAt(getDatabase().db);
         await pruneScreenshots().catch(() => undefined);
+        await syncBrowserShortcut();
 
         const importPath = process.env['AVH_IMPORT_CV_PATH'];
         if (importPath) {

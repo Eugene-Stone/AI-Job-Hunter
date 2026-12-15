@@ -52,6 +52,9 @@ export const commonApi: CommonDesktopApi = {
     open: (url) => ipcRenderer.invoke(IPC_CHANNELS.browserOpen, { url }),
     openFirst: () => ipcRenderer.invoke(IPC_CHANNELS.browserOpenFirst),
     close: () => ipcRenderer.invoke(IPC_CHANNELS.browserClose),
+    openFolder: () => ipcRenderer.invoke(IPC_CHANNELS.browserOpenFolder),
+    getStorageInfo: () => ipcRenderer.invoke(IPC_CHANNELS.browserGetStorageInfo),
+    remove: (deleteProfile) => ipcRenderer.invoke(IPC_CHANNELS.browserRemove, { deleteProfile }),
   },
   coverLetters: {
     generate: (jobId, language) =>

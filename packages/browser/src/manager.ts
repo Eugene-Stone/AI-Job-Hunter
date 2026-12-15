@@ -94,6 +94,36 @@ export class BrowserManager {
     });
   }
 
+  remove(): Promise<BrowserStatusSnapshot> {
+    return this.enqueue(async () => {
+      if (this.provider.isRunning()) {
+        throw new BrowserError('REMOVE_FAILED', 'Сначала закройте браузер');
+      }
+
+      try {
+        await this.provider.removeInstallation();
+        this.phase = 'not-installed';
+        this.lastError = null;
+      } catch (error) {
+        this.phase = 'error';
+        this.lastError = messageOf(error);
+        throw error instanceof BrowserError
+          ? error
+          : new BrowserError('REMOVE_FAILED', this.lastError);
+      }
+
+      return this.getStatus();
+    });
+  }
+
+  async getShortcutTarget(): Promise<string | null> {
+    try {
+      return await this.provider.getShortcutTarget();
+    } catch {
+      return null;
+    }
+  }
+
   open(url: string, options: { headless: boolean }): Promise<BrowserStatusSnapshot> {
     return this.enqueue(async () => {
       const installation = await this.readInstallation();

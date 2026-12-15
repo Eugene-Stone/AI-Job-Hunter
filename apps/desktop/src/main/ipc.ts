@@ -9,8 +9,10 @@ import {
   aiSettingsViewSchema,
   appInfoSchema,
   browserOpenInputSchema,
+  browserRemoveInputSchema,
   browserSettingsViewSchema,
   browserStatusSchema,
+  browserStorageInfoSchema,
   coverLetterSchema,
   copyTextInputSchema,
   copyTextResultSchema,
@@ -74,9 +76,13 @@ import { analyzeApplication } from './services/form-analysis';
 import {
   closeBrowser,
   getBrowserStatus,
+  getBrowserStorageInfo,
   installBrowser,
   openBrowser,
+  openBrowserFolder,
   openFirstSourceInBrowser,
+  removeBrowser,
+  syncBrowserShortcut,
 } from './services/browser';
 import {
   getAvailabilityStatus,
@@ -197,7 +203,11 @@ export async function registerIpcHandlers(): Promise<void> {
     IPC_CHANNELS.browserSaveSettings,
     browserSettingsViewSchema,
     browserSettingsViewSchema,
-    saveBrowserSettings,
+    async (input) => {
+      const saved = await saveBrowserSettings(input);
+      await syncBrowserShortcut();
+      return saved;
+    },
   );
   expose(IPC_CHANNELS.browserGetStatus, noInput, browserStatusSchema, getBrowserStatus);
   expose(IPC_CHANNELS.browserInstall, noInput, browserStatusSchema, installBrowser);
@@ -206,6 +216,16 @@ export async function registerIpcHandlers(): Promise<void> {
   );
   expose(IPC_CHANNELS.browserOpenFirst, noInput, browserStatusSchema, openFirstSourceInBrowser);
   expose(IPC_CHANNELS.browserClose, noInput, browserStatusSchema, closeBrowser);
+  expose(IPC_CHANNELS.browserOpenFolder, noInput, openDataDirResultSchema, openBrowserFolder);
+  expose(
+    IPC_CHANNELS.browserGetStorageInfo,
+    noInput,
+    browserStorageInfoSchema,
+    getBrowserStorageInfo,
+  );
+  expose(IPC_CHANNELS.browserRemove, browserRemoveInputSchema, browserStatusSchema, (input) =>
+    removeBrowser(input.deleteProfile),
+  );
 
   expose(IPC_CHANNELS.limitsGetSettings, noInput, limitSettingsViewSchema, getLimitSettings);
   expose(

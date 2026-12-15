@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import type * as CamoufoxNamespace from 'camoufox';
 import type { BrowserContext, Page } from 'playwright-core';
 import { createPlaywrightAutomation } from './playwright-automation';
@@ -77,6 +80,31 @@ export class CamoufoxProvider implements BrowserProvider {
     }
 
     return installation;
+  }
+
+  async removeInstallation(): Promise<void> {
+    const module = await this.loadModule();
+    await rm(module.INSTALL_DIR, { recursive: true, force: true });
+  }
+
+  async getShortcutTarget(): Promise<string | null> {
+    const module = await this.loadModule();
+    try {
+      const installed = module.listInstalled();
+      const active = installed.find((version) => version.isActive) ?? installed[0];
+      if (!active) return null;
+      if (process.platform === 'darwin') {
+        const appPath = join(active.path, 'Camoufox.app');
+        return existsSync(appPath) ? appPath : null;
+      }
+      const executable = join(
+        active.path,
+        process.platform === 'win32' ? 'camoufox.exe' : 'camoufox-bin',
+      );
+      return existsSync(executable) ? executable : null;
+    } catch {
+      return null;
+    }
   }
 
   async launch(options: LaunchOptions & { profilePath: string }): Promise<void> {

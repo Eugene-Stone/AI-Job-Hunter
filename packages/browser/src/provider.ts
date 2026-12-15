@@ -68,6 +68,10 @@ export interface BrowserProvider {
   readonly id: string;
   getInstallation(): Promise<BrowserInstallation>;
   install(): Promise<BrowserInstallation>;
+  /** Удаляет скачанный браузер из системного кеша. */
+  removeInstallation(): Promise<void>;
+  /** Путь к приложению/исполняемому файлу для системного ярлыка. */
+  getShortcutTarget(): Promise<string | null>;
   launch(options: LaunchOptions & { profilePath: string }): Promise<void>;
   openPage(url: string): Promise<void>;
   getPageHtml(): Promise<{ html: string; url: string }>;
@@ -77,7 +81,12 @@ export interface BrowserProvider {
 }
 
 export type BrowserErrorCode =
-  'NOT_INSTALLED' | 'INSTALL_FAILED' | 'LAUNCH_FAILED' | 'NAVIGATION_FAILED' | 'CLOSE_FAILED';
+  | 'NOT_INSTALLED'
+  | 'INSTALL_FAILED'
+  | 'REMOVE_FAILED'
+  | 'LAUNCH_FAILED'
+  | 'NAVIGATION_FAILED'
+  | 'CLOSE_FAILED';
 
 export class BrowserError extends Error {
   readonly code: BrowserErrorCode;
