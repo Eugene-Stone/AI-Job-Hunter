@@ -546,6 +546,7 @@ describe('application shell', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Сформувати відгуки' }));
     expect(await screen.findByRole('heading', { name: 'Сформувати відгуки' })).toBeInTheDocument();
     expect(screen.getByLabelText('Вакансії для листів')).toHaveValue('simple');
+    expect(screen.getByRole('option', { name: /Усі доступні.*4/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Лише з простою.*2/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Лише зі складною.*2/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Схвалені AI.*1/ })).toBeInTheDocument();

@@ -2068,6 +2068,13 @@ export function VacanciesPage(): ReactElement {
               onChange={(value) => setLetterBatchScope(value as CoverLetterBatchScope)}
               options={[
                 {
+                  value: 'all',
+                  label: t('applications.letterBatchScopeAll').replace(
+                    '{count}',
+                    String(letterBatch?.available ?? 0),
+                  ),
+                },
+                {
                   value: 'simple',
                   label: t('applications.letterBatchScopeSimple').replace(
                     '{count}',
