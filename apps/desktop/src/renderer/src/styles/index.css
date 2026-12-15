@@ -2157,7 +2157,7 @@ select.input {
   align-items: center;
   gap: 14px;
   max-width: 760px;
-  margin: 0 auto;
+  margin: 0;
   text-align: center;
 }
 
