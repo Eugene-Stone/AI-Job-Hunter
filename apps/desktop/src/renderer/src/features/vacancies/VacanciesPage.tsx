@@ -157,12 +157,17 @@ function VacancyRow({
       </span>
       <span className="vacancy-row__side">
         <span className="vacancy-row__salary">{formatSalary(item)}</span>
-        <Badge tone={formBadge(item).tone}>{formBadge(item).label}</Badge>
-        {badges.map((badge) => (
-          <Badge key={badge.label} tone={badge.tone}>
-            {badge.label}
-          </Badge>
-        ))}
+        <span className="vacancy-row__statuses">
+          {[formBadge(item), ...badges].map((itemBadge) => (
+            <span
+              key={itemBadge.label}
+              className={`status-list__item status-list__item--${itemBadge.tone}`}
+            >
+              <span className="status-list__dot" aria-hidden="true" />
+              {itemBadge.label}
+            </span>
+          ))}
+        </span>
         <span className="muted-small">{formatDate(item.discoveredAt)}</span>
         {canExclude ? (
           <button
