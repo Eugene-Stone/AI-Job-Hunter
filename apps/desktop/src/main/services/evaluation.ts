@@ -656,6 +656,11 @@ export async function cleanSalaryRejectionReasons(): Promise<number> {
   let cleaned = 0;
 
   for (const job of rejectedJobs) {
+    // Чистим только отказы сайта по зарплате (UNAVAILABLE). Жёсткие исключения,
+    // стек, ручные и AI-отклонения не трогаем, даже если в тексте причины
+    // встречается слово «зарплата» (например, пользовательский термин
+    // «немає стабільної зарплати» или подпись правила).
+    if (job.rejectionKind && job.rejectionKind !== 'UNAVAILABLE') continue;
     const reason = job.rejectionReason?.trim();
     if (!reason || !SALARY_REASON_PATTERN.test(reason)) continue;
 
