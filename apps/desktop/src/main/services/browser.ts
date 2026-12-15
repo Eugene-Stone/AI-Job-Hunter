@@ -9,11 +9,13 @@ import {
   type BrowserAutomation,
   type BrowserProvider,
 } from '@ai-vacancy-hunter/browser';
+import { clearBrowserNotRunningErrors } from '@ai-vacancy-hunter/database';
 import type { BrowserEngine } from '@ai-vacancy-hunter/domain';
 import type { BrowserStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getBrowserSettings } from './settings';
+import { getDatabase } from './database';
 import { getSources } from './sources';
 
 const BROWSER_SHORTCUT_NAME = 'AI Vacancy Hunter Browser';
@@ -221,9 +223,13 @@ export async function readBrowserPage(
   options?: { headless?: boolean },
 ): Promise<{ html: string; url: string }> {
   const settings = await getBrowserSettings();
-  return (await getBrowserManager()).readPage(url, {
+  const page = await (
+    await getBrowserManager()
+  ).readPage(url, {
     headless: options?.headless ?? settings.headless,
   });
+  await clearBrowserNotRunningErrors(getDatabase().db);
+  return page;
 }
 
 /**
@@ -244,7 +250,9 @@ export function getBrowserAutomation(): BrowserAutomation {
 
 export async function openBrowser(url: string): Promise<BrowserStatus> {
   const settings = await getBrowserSettings();
-  return (await getBrowserManager()).open(url, { headless: settings.headless });
+  const status = await (await getBrowserManager()).open(url, { headless: settings.headless });
+  await clearBrowserNotRunningErrors(getDatabase().db);
+  return status;
 }
 
 /** Открывает первый включённый источник — удобная точка входа для логина. */

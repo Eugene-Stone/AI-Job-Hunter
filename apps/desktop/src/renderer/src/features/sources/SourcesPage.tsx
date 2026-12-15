@@ -319,6 +319,7 @@ export function SourcesPage(): ReactElement {
     setError('');
     try {
       await unwrap(window.api.browser.open(source.searchUrl));
+      await reload();
       setMessage(t('sources.browserOpened'));
     } catch (caught) {
       setError(errorMessage(caught));

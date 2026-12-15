@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { asc, count, eq, max } from 'drizzle-orm';
+import { asc, count, eq, like, max, or } from 'drizzle-orm';
 import {
   baseDomainFromUrl,
   type SourceCreateInput,
@@ -111,4 +111,22 @@ export async function markSourceAttention(db: AppDb, id: string, error: string):
     .update(sources)
     .set({ lastError: error, updatedAt: new Date() })
     .where(eq(sources.id, id));
+}
+
+/**
+ * Убирает устаревшие ошибки источников о незапущенном браузере:
+ * после успешного запуска браузера они больше не актуальны.
+ */
+export async function clearBrowserNotRunningErrors(db: AppDb): Promise<number> {
+  const rows = await db
+    .update(sources)
+    .set({ lastError: null, updatedAt: new Date() })
+    .where(
+      or(
+        like(sources.lastError, '%Браузер не запущен%'),
+        like(sources.lastError, '%Браузер ещё не запущен%'),
+      ),
+    )
+    .returning({ id: sources.id });
+  return rows.length;
 }
