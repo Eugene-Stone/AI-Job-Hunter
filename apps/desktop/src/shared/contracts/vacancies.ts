@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { JOB_STATUSES, httpUrlSchema } from '@ai-vacancy-hunter/domain';
+import { ADAPTER_KEYS, JOB_STATUSES, httpUrlSchema } from '@ai-vacancy-hunter/domain';
 import { detectedAnalysisSchema } from './analysis';
 
 export const jobListItemSchema = z.object({
@@ -102,6 +102,7 @@ export const vacancyListInputSchema = z.object({
   status: z.enum(JOB_STATUSES).optional(),
   hiddenGroup: z.enum(['rejected', 'unavailable', 'applied', 'complex']).optional(),
   sourceId: z.string().min(1).optional(),
+  adapterKey: z.enum(ADAPTER_KEYS).optional(),
   limit: z.number().int().min(1).max(5000).default(50),
   offset: z.number().int().min(0).default(0),
 });

@@ -142,6 +142,7 @@ export async function saveCollectedJobs(
 export interface JobListFilters {
   search?: string;
   sourceId?: string;
+  sourceIds?: string[];
   statuses?: string[];
   rejectionKind?: RejectionKind;
   excludeRejectionKind?: RejectionKind;
@@ -156,6 +157,9 @@ function baseWhere(filters: JobListFilters): SQL[] {
 
   if (filters.sourceId) {
     clauses.push(eq(jobs.sourceId, filters.sourceId));
+  }
+  if (filters.sourceIds && filters.sourceIds.length > 0) {
+    clauses.push(inArray(jobs.sourceId, filters.sourceIds));
   }
   if (filters.statuses && filters.statuses.length > 0) {
     clauses.push(inArray(jobs.status, filters.statuses));

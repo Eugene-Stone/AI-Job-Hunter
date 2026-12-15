@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { ReactElement } from 'react';
-import { JOB_STATUSES, type JobStatus } from '@ai-vacancy-hunter/domain';
+import { JOB_STATUSES, type AdapterKey, type JobStatus } from '@ai-vacancy-hunter/domain';
 import type {
   AvailabilityStatus,
   CoverLetterBatchStatus,
@@ -24,9 +24,15 @@ import { Modal } from '@/components/Modal';
 import { SelectField, TextField } from '@/components/Form';
 import { getIntlLocale, t, type MessageKey } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
-import { orderSourcesForDisplay } from '@/features/sources/source-order';
 import { ApplicationBatchControls } from '@edition/batch-controls';
 import { VacancyApplicationTools } from '@edition/vacancy-tools';
+
+const ADAPTER_FILTER_OPTIONS: Array<{ value: AdapterKey; labelKey: MessageKey }> = [
+  { value: 'djinni', labelKey: 'sources.adapter.djinni' },
+  { value: 'dou', labelKey: 'sources.adapter.dou' },
+  { value: 'robota', labelKey: 'sources.adapter.robota' },
+  { value: 'workua', labelKey: 'sources.adapter.workua' },
+];
 
 function getStatusOptions(): Array<{ value: string; label: string }> {
   return [
@@ -215,7 +221,7 @@ export function VacanciesPage(): ReactElement {
   const [unchecked, setUnchecked] = useState(0);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
-  const [sourceId, setSourceId] = useState('');
+  const [adapterKey, setAdapterKey] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -287,7 +293,7 @@ export function VacanciesPage(): ReactElement {
     const filters: VacancyListInput = { limit: 5000, offset: 0 };
     if (search.trim()) filters.search = search.trim();
     if (status) filters.status = status as JobStatus;
-    if (sourceId) filters.sourceId = sourceId;
+    if (adapterKey) filters.adapterKey = adapterKey as AdapterKey;
 
     try {
       const result = await unwrap(window.api.vacancies.list(filters));
@@ -317,7 +323,7 @@ export function VacanciesPage(): ReactElement {
     } finally {
       setLoading(false);
     }
-  }, [search, status, sourceId]);
+  }, [search, status, adapterKey]);
 
   useEffect(() => {
     const timer = setTimeout(() => void reload(), 250);
@@ -818,8 +824,7 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
-  const orderedSources = useMemo(() => orderSourcesForDisplay(sources), [sources]);
-  const hasFilters = Boolean(search.trim() || status || sourceId);
+  const hasFilters = Boolean(search.trim() || status || adapterKey);
   const hasEnabledSources = sources.some((source) => source.enabled);
   const letterBatchScopeCount =
     letterBatchScope === 'simple'
@@ -867,11 +872,14 @@ export function VacanciesPage(): ReactElement {
           />
           <SelectField
             label={t('vacancies.sourceFilter')}
-            value={sourceId}
-            onChange={setSourceId}
+            value={adapterKey}
+            onChange={setAdapterKey}
             options={[
               { value: '', label: t('vacancies.allSources') },
-              ...orderedSources.map((source) => ({ value: source.id, label: source.name })),
+              ...ADAPTER_FILTER_OPTIONS.map((option) => ({
+                value: option.value,
+                label: t(option.labelKey),
+              })),
             ]}
           />
         </div>

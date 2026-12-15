@@ -10,6 +10,7 @@ import {
   getReviewItemByJob,
   markJobAppliedExternally,
   listJobs,
+  listSources,
   listLatestEvaluations,
   listReviewItemsForJobs,
   setJobRejectionReason,
@@ -121,11 +122,21 @@ export async function listVacancies(input: VacancyListInput): Promise<VacancyLis
           ? ['REJECTED']
           : undefined;
 
+  let sourceIds: string[] | undefined;
+  if (input.adapterKey) {
+    const rows = await listSources(getDatabase().db);
+    sourceIds = rows.filter((row) => row.adapterKey === input.adapterKey).map((row) => row.id);
+    if (sourceIds.length === 0) {
+      return { items: [], total: 0, totalAll: 0, available: 0, unchecked: 0 };
+    }
+  }
+
   const { items, total, totalAll, available, unchecked } = await listJobs(getDatabase().db, {
     limit: input.limit,
     offset: input.offset,
     ...(input.search ? { search: input.search } : {}),
     ...(input.sourceId ? { sourceId: input.sourceId } : {}),
+    ...(sourceIds ? { sourceIds } : {}),
     ...(hiddenStatuses
       ? { statuses: hiddenStatuses }
       : input.status
