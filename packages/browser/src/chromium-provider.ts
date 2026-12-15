@@ -65,7 +65,15 @@ export class ChromiumProvider implements BrowserProvider {
 
   async removeInstallation(): Promise<void> {
     const executablePath = chromium.executablePath();
-    await rm(chromiumRoot(executablePath), { recursive: true, force: true });
+    const root = chromiumRoot(executablePath);
+    await rm(root, { recursive: true, force: true });
+    const revision = /^chromium-(.+)$/i.exec(basename(root))?.[1];
+    if (revision) {
+      await rm(join(dirname(root), `chromium_headless_shell-${revision}`), {
+        recursive: true,
+        force: true,
+      });
+    }
   }
 
   async getShortcutTarget(): Promise<string | null> {

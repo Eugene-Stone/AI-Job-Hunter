@@ -18,8 +18,12 @@ import { getSources } from './sources';
 
 const BROWSER_SHORTCUT_NAME = 'AI Vacancy Hunter Browser';
 
-function macShortcutPath(): string {
-  return join(app.getPath('home'), 'Applications', `${BROWSER_SHORTCUT_NAME}.app`);
+function macShortcutDirs(): string[] {
+  return [join('/', 'Applications'), join(app.getPath('home'), 'Applications')];
+}
+
+function macShortcutPath(directory: string): string {
+  return join(directory, `${BROWSER_SHORTCUT_NAME}.app`);
 }
 
 function windowsShortcutPath(): string {
@@ -33,21 +37,49 @@ function windowsShortcutPath(): string {
   );
 }
 
-async function ensureBrowserShortcut(target: string): Promise<void> {
-  if (process.platform === 'darwin') {
-    const directory = join(app.getPath('home'), 'Applications');
+async function removeMacShortcutLink(directory: string): Promise<void> {
+  const link = macShortcutPath(directory);
+  try {
+    const info = await lstat(link);
+    if (info.isSymbolicLink()) await unlink(link);
+  } catch {
+    // Ссылки нет — ничего удалять не нужно.
+  }
+}
+
+async function createMacShortcutIn(directory: string, target: string): Promise<boolean> {
+  try {
     await mkdir(directory, { recursive: true });
-    const link = macShortcutPath();
+    const link = macShortcutPath(directory);
     try {
       const info = await lstat(link);
-      if (!info.isSymbolicLink()) return;
-      if ((await readlink(link)) === target) return;
+      if (!info.isSymbolicLink()) return false;
+      if ((await readlink(link)) === target) return true;
       await unlink(link);
     } catch {
       // Ссылки ещё нет — создадим новую.
     }
     await symlink(target, link, 'dir');
-    return;
+    return true;
+  } catch {
+    // Нет прав на запись в эту папку — пробуем следующий вариант.
+    return false;
+  }
+}
+
+async function ensureBrowserShortcut(target: string): Promise<void> {
+  if (process.platform === 'darwin') {
+    const directories = macShortcutDirs();
+    for (const [index, directory] of directories.entries()) {
+      if (await createMacShortcutIn(directory, target)) {
+        // Убираем старую ссылку из менее приоритетной папки, чтобы не было дублей.
+        for (const extra of directories.slice(index + 1)) {
+          await removeMacShortcutLink(extra);
+        }
+        return;
+      }
+    }
+    throw new Error('Не удалось создать ярлык браузера в Applications');
   }
   if (process.platform === 'win32') {
     const link = windowsShortcutPath();
@@ -63,9 +95,9 @@ async function ensureBrowserShortcut(target: string): Promise<void> {
 async function removeBrowserShortcut(): Promise<void> {
   try {
     if (process.platform === 'darwin') {
-      const link = macShortcutPath();
-      const info = await lstat(link);
-      if (info.isSymbolicLink()) await unlink(link);
+      for (const directory of macShortcutDirs()) {
+        await removeMacShortcutLink(directory);
+      }
     } else if (process.platform === 'win32') {
       await rm(windowsShortcutPath(), { force: true });
     }

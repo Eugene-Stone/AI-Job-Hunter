@@ -700,7 +700,7 @@ export const ru = {
     'Если снять галочку, профиль останется и после повторной установки вход сохранится.',
   'settings.browser.removeWhileRunning': 'Сначала закройте браузер',
   'settings.browser.shortcutNote':
-    'После установки браузера создаётся ярлык «AI Vacancy Hunter Browser» в Launchpad (macOS) или меню «Пуск» (Windows).',
+    'После установки браузера создаётся ярлык «AI Vacancy Hunter Browser» в Applications и Launchpad (macOS) или меню «Пуск» (Windows).',
   'settings.browser.uninstallNote':
     'Браузер хранится отдельно от приложения и не удаляется вместе с ним. Если вы удаляете AI Vacancy Hunter, не забудьте сначала удалить браузер здесь или через деинсталлятор в Windows.',
   'settings.browser.version': 'Версия',

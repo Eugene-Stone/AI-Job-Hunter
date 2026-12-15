@@ -697,7 +697,7 @@ export const uk = {
     'Якщо скинути позначку, профіль залишиться і після повторного встановлення вхід збережеться.',
   'settings.browser.removeWhileRunning': 'Спочатку закрийте браузер',
   'settings.browser.shortcutNote':
-    'Після встановлення браузера створюється ярлик «AI Vacancy Hunter Browser» у Launchpad (macOS) або меню «Пуск» (Windows).',
+    'Після встановлення браузера створюється ярлик «AI Vacancy Hunter Browser» у Applications і Launchpad (macOS) або меню «Пуск» (Windows).',
   'settings.browser.uninstallNote':
     'Браузер зберігається окремо від програми і не видаляється разом з нею. Якщо ви видаляєте AI Vacancy Hunter, не забудьте спочатку видалити браузер тут або через деінсталятор на Windows.',
   'settings.browser.version': 'Версія',

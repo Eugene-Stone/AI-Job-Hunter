@@ -1,5 +1,5 @@
 ; Кастомные шаги удаления установщика Windows (electron-builder NSIS).
-; При обновлении приложения (${isUpdated}) данные пользователя и браузер не трогаем.
+; При обновлении приложения (${isUpdated}) данные пользователя и браузеры не трогаем.
 
 !macro customUnInstall
   ; Ярлык дополнительного браузера создаётся приложением отдельно от ярлыка приложения.
@@ -7,9 +7,28 @@
 
   ${ifNot} ${isUpdated}
     ${ifNot} ${Silent}
-      MessageBox MB_YESNO|MB_ICONQUESTION "Удалить также загруженный браузер AI Vacancy Hunter Browser (Camoufox, ~2,7 ГБ)?" IDNO skipCamoufoxCache
+      MessageBox MB_YESNO|MB_ICONQUESTION "Удалить также загруженный браузер Camoufox (~2,7 ГБ)?" IDNO skipCamoufoxCache
       RMDir /r "$LOCALAPPDATA\camoufox"
       skipCamoufoxCache:
+
+      MessageBox MB_YESNO|MB_ICONQUESTION "Удалить также Chromium (Playwright) из %LOCALAPPDATA%\ms-playwright? Если Playwright используется в других проектах, выберите «Нет»." IDNO skipPlaywrightCache
+      FindFirst $R8 $R9 "$LOCALAPPDATA\ms-playwright\chromium-*"
+      playwrightChromiumLoop:
+        StrCmp $R9 "" playwrightChromiumDone
+        RMDir /r "$LOCALAPPDATA\ms-playwright\$R9"
+        FindNext $R8 $R9
+        Goto playwrightChromiumLoop
+      playwrightChromiumDone:
+        FindClose $R8
+      FindFirst $R8 $R9 "$LOCALAPPDATA\ms-playwright\chromium_headless_shell-*"
+      playwrightShellLoop:
+        StrCmp $R9 "" playwrightShellDone
+        RMDir /r "$LOCALAPPDATA\ms-playwright\$R9"
+        FindNext $R8 $R9
+        Goto playwrightShellLoop
+      playwrightShellDone:
+        FindClose $R8
+      skipPlaywrightCache:
 
       MessageBox MB_YESNO|MB_ICONQUESTION "Удалить также данные приложения AI Vacancy Hunter (профиль, база данных, cookies, настройки)?" IDNO skipUserData
       RMDir /r "$APPDATA\${APP_FILENAME}"
