@@ -7,6 +7,7 @@ import {
   aiModelsResultSchema,
   aiSettingsSaveSchema,
   aiSettingsViewSchema,
+  aiTestConnectionInputSchema,
   appInfoSchema,
   browserOpenInputSchema,
   browserRemoveInputSchema,
@@ -195,7 +196,12 @@ export async function registerIpcHandlers(): Promise<void> {
 
   expose(IPC_CHANNELS.aiGetSettings, noInput, aiSettingsViewSchema, getAiSettings);
   expose(IPC_CHANNELS.aiSaveSettings, aiSettingsSaveSchema, aiSettingsViewSchema, saveAiSettings);
-  expose(IPC_CHANNELS.aiTestConnection, noInput, aiConnectionResultSchema, testAiConnection);
+  expose(
+    IPC_CHANNELS.aiTestConnection,
+    aiTestConnectionInputSchema,
+    aiConnectionResultSchema,
+    (input) => testAiConnection(input),
+  );
   expose(IPC_CHANNELS.aiListModels, aiListModelsInputSchema, aiModelsResultSchema, listAiModels);
 
   expose(IPC_CHANNELS.browserGetSettings, noInput, browserSettingsViewSchema, getBrowserSettings);

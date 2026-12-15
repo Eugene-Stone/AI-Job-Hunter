@@ -13,6 +13,7 @@ export const aiSettingsViewSchema = aiSettingsSchema.extend({
 export type AiSettingsView = z.infer<typeof aiSettingsViewSchema>;
 
 export const aiSettingsSaveSchema = aiSettingsSchema.extend({
+  model: z.string().trim().max(120).optional(),
   apiKey: z.string().max(500).optional(),
   clearApiKey: z.boolean().default(false),
 });
@@ -25,6 +26,13 @@ export const aiListModelsInputSchema = z.object({
 });
 
 export type AiListModelsInput = z.infer<typeof aiListModelsInputSchema>;
+
+export const aiTestConnectionInputSchema = z.object({
+  baseUrl: z.string().trim().url().optional(),
+  apiKey: z.string().trim().max(500).optional(),
+});
+
+export type AiTestConnectionInput = z.infer<typeof aiTestConnectionInputSchema>;
 
 export const aiConnectionResultSchema = z.object({
   ok: z.boolean(),

@@ -85,9 +85,41 @@ export async function getAiSettings(): Promise<AiSettingsView> {
 }
 
 export async function saveAiSettings(input: AiSettingsSaveInput): Promise<AiSettingsView> {
+  let model = input.model?.trim() ?? '';
+  if (!model) {
+    const stored = await getSetting(
+      getDatabase().db,
+      AI_KEY,
+      aiSettingsSchema,
+      defaultAiSettings(),
+    );
+    const apiKey = input.clearApiKey ? undefined : input.apiKey?.trim() || (await readApiKey());
+    if (apiKey) {
+      const models = await listOpenAICompatibleModels({
+        baseUrl: input.baseUrl,
+        apiKey,
+        model: stored.model,
+      });
+      if (!models.ok || models.models.length === 0) {
+        throw new HandlerError(
+          'UNAVAILABLE',
+          models.message || 'Не удалось определить модель провайдера. Укажите модель вручную.',
+        );
+      }
+      model = models.models[0] ?? '';
+    } else if (input.clearApiKey) {
+      model = stored.model;
+    } else {
+      throw new HandlerError(
+        'UNAVAILABLE',
+        'Укажите API-ключ, чтобы автоматически определить модель.',
+      );
+    }
+  }
+
   const settings: AiSettings = aiSettingsSchema.parse({
     baseUrl: input.baseUrl,
-    model: input.model,
+    model,
   });
 
   await setSetting(getDatabase().db, AI_KEY, aiSettingsSchema, settings);
@@ -109,17 +141,28 @@ export async function listAiModels(input?: AiListModelsInput): Promise<{
   models: string[];
   message: string;
 }> {
-  const config = await getAiRuntimeConfig();
-  const baseUrl = input?.baseUrl?.trim() || config.baseUrl;
-  const apiKey = input?.apiKey?.trim() || config.apiKey;
+  const settings = await getSetting(
+    getDatabase().db,
+    AI_KEY,
+    aiSettingsSchema,
+    defaultAiSettings(),
+  );
+  const baseUrl = input?.baseUrl?.trim() || settings.baseUrl;
+  const apiKey = input?.apiKey?.trim() || (await readApiKey());
+  if (!apiKey) {
+    return { ok: false, models: [], message: 'Задайте Base URL и API-ключ' };
+  }
 
   // Несохранённые Base URL и ключ позволяют загрузить модели сразу,
   // без промежуточного «Сохранить».
-  return listOpenAICompatibleModels({ baseUrl, apiKey, model: config.model });
+  return listOpenAICompatibleModels({ baseUrl, apiKey, model: settings.model });
 }
 
-export async function testAiConnection(): Promise<AiConnectionResult> {
-  const apiKey = await readApiKey();
+export async function testAiConnection(input?: {
+  baseUrl?: string | undefined;
+  apiKey?: string | undefined;
+}): Promise<AiConnectionResult> {
+  const apiKey = input?.apiKey?.trim() || (await readApiKey());
   if (!apiKey) {
     return {
       ok: false,
@@ -135,9 +178,10 @@ export async function testAiConnection(): Promise<AiConnectionResult> {
     aiSettingsSchema,
     defaultAiSettings(),
   );
+  const baseUrl = input?.baseUrl?.trim() || settings.baseUrl;
 
   const result = await testOpenAICompatibleConnection({
-    baseUrl: settings.baseUrl,
+    baseUrl,
     apiKey,
     model: settings.model,
   });

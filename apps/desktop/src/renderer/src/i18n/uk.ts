@@ -647,7 +647,8 @@ export const uk = {
   'settings.ai.modelsHint': 'Почніть вводити назву або виберіть модель зі списку',
   'settings.ai.modelsFound': 'Знайдено моделей',
   'settings.ai.modelsLoading': 'Завантаження моделей…',
-  'settings.ai.modelsAutoHint': 'Моделі завантажаться автоматично після збереження ключа.',
+  'settings.ai.modelsAutoHint':
+    'Моделі завантажуються автоматично після введення Base URL і API-ключа; якщо поле моделі порожнє, буде вибрано першу доступну.',
   'settings.ai.apiKey': 'API-ключ',
   'settings.ai.apiKeySaved': 'Ключ збережено в системному сховищі',
   'settings.ai.apiKeyHint': 'Залиште поле порожнім, щоб не змінювати збережений ключ',

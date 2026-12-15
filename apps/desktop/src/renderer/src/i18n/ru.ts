@@ -650,7 +650,8 @@ export const ru = {
   'settings.ai.modelsHint': 'Начните вводить или выберите из загруженного списка',
   'settings.ai.modelsFound': 'Найдено моделей',
   'settings.ai.modelsLoading': 'Загрузка моделей…',
-  'settings.ai.modelsAutoHint': 'Модели загрузятся автоматически после сохранения ключа.',
+  'settings.ai.modelsAutoHint':
+    'Модели загружаются автоматически после ввода Base URL и API-ключа; если поле модели пустое, будет выбрана первая доступная.',
   'settings.ai.apiKey': 'API-ключ',
   'settings.ai.apiKeySaved': 'Ключ сохранён в системном хранилище',
   'settings.ai.apiKeyHint': 'Оставьте пустым, чтобы не менять сохранённый ключ',

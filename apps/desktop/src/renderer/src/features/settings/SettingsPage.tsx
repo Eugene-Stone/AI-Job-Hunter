@@ -194,7 +194,16 @@ export function SettingsPage(): ReactElement {
           window.api.ai.listModels(input ?? { baseUrl: aiBaseUrlRef.current }),
         );
         setModels(result.models);
-        if (!result.ok) setModelsMessage(result.message);
+        if (!result.ok) {
+          setModelsMessage(result.message);
+        } else if (result.models.length > 0) {
+          const firstModel = result.models[0] ?? '';
+          setAi((prev) =>
+            prev && prev.model.trim().length === 0 && firstModel
+              ? { ...prev, model: firstModel }
+              : prev,
+          );
+        }
       } catch (caught) {
         setModelsMessage(errorMessage(caught));
       } finally {
@@ -205,11 +214,15 @@ export function SettingsPage(): ReactElement {
   );
 
   useEffect(() => {
-    if (ai?.hasApiKey) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      void loadModels();
-    }
-  }, [ai?.hasApiKey, loadModels]);
+    const baseUrl = ai?.baseUrl.trim() ?? '';
+    if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) return;
+    const key = apiKey.trim();
+    if (!key && !ai?.hasApiKey) return;
+    const timer = window.setTimeout(() => {
+      void loadModels({ baseUrl, ...(key ? { apiKey: key } : {}) });
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [ai?.baseUrl, ai?.hasApiKey, apiKey, loadModels]);
 
   const saveAi = async (clearApiKey = false): Promise<void> => {
     if (!ai) return;
@@ -220,7 +233,7 @@ export function SettingsPage(): ReactElement {
       const saved = await unwrap(
         window.api.ai.saveSettings({
           baseUrl: ai.baseUrl,
-          model: ai.model,
+          ...(ai.model.trim() ? { model: ai.model.trim() } : {}),
           clearApiKey,
           ...(clearApiKey || apiKey.trim().length === 0 ? {} : { apiKey: apiKey.trim() }),
         }),
@@ -243,11 +256,17 @@ export function SettingsPage(): ReactElement {
   };
 
   const testAi = async (): Promise<void> => {
+    if (!ai) return;
     setAiBusy(true);
     setAiMessage('');
     setAiError('');
     try {
-      const result = await unwrap(window.api.ai.testConnection());
+      const result = await unwrap(
+        window.api.ai.testConnection({
+          baseUrl: ai.baseUrl.trim(),
+          ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
+        }),
+      );
       if (result.ok) {
         setAiMessage(`${result.message} · ${result.latencyMs} мс`);
       } else {

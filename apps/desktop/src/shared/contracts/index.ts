@@ -20,6 +20,7 @@ import type {
   AiModelsResult,
   AiSettingsSaveInput,
   AiSettingsView,
+  AiTestConnectionInput,
   BrowserSettingsView,
   EvaluationSettingsView,
   LimitSettingsView,
@@ -94,7 +95,7 @@ export interface CommonDesktopApi {
   ai: {
     getSettings(): Promise<IpcResult<AiSettingsView>>;
     saveSettings(input: AiSettingsSaveInput): Promise<IpcResult<AiSettingsView>>;
-    testConnection(): Promise<IpcResult<AiConnectionResult>>;
+    testConnection(input?: AiTestConnectionInput): Promise<IpcResult<AiConnectionResult>>;
     listModels(input?: AiListModelsInput): Promise<IpcResult<AiModelsResult>>;
   };
   browser: {

@@ -41,8 +41,8 @@ export const commonApi: CommonDesktopApi = {
   ai: {
     getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.aiGetSettings),
     saveSettings: (input) => ipcRenderer.invoke(IPC_CHANNELS.aiSaveSettings, input),
-    testConnection: () => ipcRenderer.invoke(IPC_CHANNELS.aiTestConnection),
-    listModels: (input) => ipcRenderer.invoke(IPC_CHANNELS.aiListModels, input),
+    testConnection: (input) => ipcRenderer.invoke(IPC_CHANNELS.aiTestConnection, input ?? {}),
+    listModels: (input) => ipcRenderer.invoke(IPC_CHANNELS.aiListModels, input ?? { baseUrl: '' }),
   },
   browser: {
     getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.browserGetSettings),
