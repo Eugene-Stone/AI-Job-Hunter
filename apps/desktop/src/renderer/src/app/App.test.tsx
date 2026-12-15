@@ -187,7 +187,23 @@ function installApi(): void {
         check: vi.fn(),
       },
       availability: {
-        start: vi.fn(),
+        start: vi.fn(() =>
+          ok({
+            running: false,
+            total: 0,
+            processed: 0,
+            available: 0,
+            unavailable: 0,
+            alreadyApplied: 0,
+            failed: 0,
+            currentJobTitle: null,
+            currentJobSourceName: null,
+            currentJobAdapterKey: null,
+            startedAt: null,
+            finishedAt: null,
+            lastError: null,
+          }),
+        ),
         stop: vi.fn(),
         getStatus: vi.fn(() =>
           ok({
@@ -420,7 +436,7 @@ describe('application shell', () => {
         ok: true as const,
         data: filters.hiddenGroup
           ? { items: [], total: 0, totalAll: 0, available: 0, unchecked: 0 }
-          : { items: [sampleJob], total: 1, totalAll: 1, available: 1, unchecked: 0 },
+          : { items: [sampleJob], total: 1, totalAll: 1, available: 1, unchecked: 3 },
       }),
     );
     vi.mocked(window.api.evaluation.getStatus).mockResolvedValue({
@@ -443,6 +459,11 @@ describe('application shell', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('link', { name: 'Вакансії' }));
     expect(await screen.findByText('React Developer')).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Перевірити решту' }));
+    await waitFor(() => {
+      expect(window.api.availability.start).toHaveBeenCalledWith(undefined, true);
+    });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Оцінювання AI' }));
     expect(

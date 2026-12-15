@@ -185,6 +185,13 @@ export type EvaluationRunStatus = z.infer<typeof evaluationRunStatusSchema>;
 
 export { httpUrlSchema };
 
+export const availabilityStartInputSchema = z.object({
+  limit: z.number().int().min(1).max(500).optional(),
+  onlyUnchecked: z.boolean().optional(),
+});
+
+export type AvailabilityStartInput = z.infer<typeof availabilityStartInputSchema>;
+
 export const availabilityStatusSchema = z.object({
   running: z.boolean(),
   total: z.number().int().nonnegative(),

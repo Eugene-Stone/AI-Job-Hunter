@@ -605,12 +605,12 @@ export function VacanciesPage(): ReactElement {
     }
   };
 
-  const startAvailability = async (): Promise<void> => {
+  const startAvailability = async (onlyUnchecked = false): Promise<void> => {
     setHideAvailabilityPanel(false);
     setAvailabilityBusy(true);
     setError('');
     try {
-      const result = await unwrap(window.api.availability.start());
+      const result = await unwrap(window.api.availability.start(undefined, onlyUnchecked));
       setAvailability(result);
       previousAvailabilityRunning.current = true;
     } catch (caught) {
@@ -887,7 +887,7 @@ export function VacanciesPage(): ReactElement {
               <button
                 type="button"
                 className="button button--small"
-                onClick={() => void startAvailability()}
+                onClick={() => void startAvailability(true)}
                 disabled={availabilityBusy}
                 title={t('availability.hint')}
               >
@@ -1169,7 +1169,7 @@ export function VacanciesPage(): ReactElement {
                 <button
                   type="button"
                   className="button button--small"
-                  onClick={() => void startAvailability()}
+                  onClick={() => void startAvailability(false)}
                   disabled={availabilityBusy}
                   title={t('availability.hint')}
                 >

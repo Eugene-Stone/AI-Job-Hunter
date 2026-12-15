@@ -138,7 +138,7 @@ export interface CommonDesktopApi {
     batchStatus(): Promise<IpcResult<CoverLetterBatchStatus>>;
   };
   availability: {
-    start(limit?: number): Promise<IpcResult<AvailabilityStatus>>;
+    start(limit?: number, onlyUnchecked?: boolean): Promise<IpcResult<AvailabilityStatus>>;
     stop(): Promise<IpcResult<AvailabilityStatus>>;
     getStatus(): Promise<IpcResult<AvailabilityStatus>>;
   };

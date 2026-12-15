@@ -67,7 +67,11 @@ export const commonApi: CommonDesktopApi = {
     batchStatus: () => ipcRenderer.invoke(IPC_CHANNELS.applicationsCoverLetterBatchStatus),
   },
   availability: {
-    start: (limit) => ipcRenderer.invoke(IPC_CHANNELS.availabilityStart, limit ? { limit } : {}),
+    start: (limit, onlyUnchecked) =>
+      ipcRenderer.invoke(IPC_CHANNELS.availabilityStart, {
+        ...(limit ? { limit } : {}),
+        ...(onlyUnchecked ? { onlyUnchecked: true } : {}),
+      }),
     stop: () => ipcRenderer.invoke(IPC_CHANNELS.availabilityStop),
     getStatus: () => ipcRenderer.invoke(IPC_CHANNELS.availabilityGetStatus),
   },

@@ -28,6 +28,7 @@ import {
   dbHealthSchema,
   detectedAnalysisSchema,
   evaluationRetryInputSchema,
+  availabilityStartInputSchema,
   availabilityStatusSchema,
   evaluationRunInputSchema,
   evaluationRunStatusSchema,
@@ -295,9 +296,9 @@ export async function registerIpcHandlers(): Promise<void> {
 
   expose(
     IPC_CHANNELS.availabilityStart,
-    evaluationStartInputSchema,
+    availabilityStartInputSchema,
     availabilityStatusSchema,
-    (input) => startAvailabilityCheck(input.limit),
+    (input) => startAvailabilityCheck(input.limit, { onlyUnchecked: input.onlyUnchecked === true }),
   );
   expose(IPC_CHANNELS.availabilityStop, noInput, availabilityStatusSchema, stopAvailabilityCheck);
   expose(
