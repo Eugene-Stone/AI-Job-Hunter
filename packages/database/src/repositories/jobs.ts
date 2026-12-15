@@ -456,9 +456,8 @@ export async function overrideJobStatus(
     .update(jobs)
     .set({
       status,
-      ...(status === 'REJECTED'
-        ? { rejectionReason: reason ?? null, rejectionKind: kind ?? null }
-        : {}),
+      rejectionReason: status === 'REJECTED' ? (reason ?? null) : null,
+      rejectionKind: status === 'REJECTED' ? (kind ?? null) : null,
       updatedAt: new Date(),
     })
     .where(eq(jobs.id, id));

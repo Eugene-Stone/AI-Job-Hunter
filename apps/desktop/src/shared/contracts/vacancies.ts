@@ -22,6 +22,7 @@ export const jobListItemSchema = z.object({
   discoveredAt: z.string(),
   rejectionReason: z.string().nullable().default(null),
   rejectionKind: z.enum(['AI', 'HARD', 'STACK', 'UNAVAILABLE', 'USER']).nullable().default(null),
+  evaluationCategory: z.enum(['MATCH', 'REVIEW', 'REJECT']).nullable().default(null),
   appliedAt: z.string().nullable().default(null),
   formClassification: z.enum(['SIMPLE', 'COMPLEX', 'UNSUPPORTED']).nullable().default(null),
 });

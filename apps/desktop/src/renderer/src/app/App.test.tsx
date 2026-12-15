@@ -429,6 +429,7 @@ describe('application shell', () => {
       discoveredAt: '2026-12-15T10:00:00.000Z',
       rejectionReason: null,
       rejectionKind: null,
+      evaluationCategory: 'REVIEW' as const,
       appliedAt: null,
       formClassification: 'SIMPLE' as const,
     };

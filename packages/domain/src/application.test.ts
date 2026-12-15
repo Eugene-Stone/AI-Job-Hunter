@@ -115,9 +115,9 @@ describe('workflow status after AI evaluation', () => {
     );
   });
 
-  it('rejects irrelevant vacancies and honours hard exclusions', () => {
+  it('never rejects a vacancy based only on AI verdict, but honours hard exclusions', () => {
     expect(jobStatusForEvaluation('REJECT', { roleRelevant: false, hardExclusion: false })).toBe(
-      'REJECTED',
+      'REVIEW',
     );
     expect(jobStatusForEvaluation('MATCH', { roleRelevant: true, hardExclusion: true })).toBe(
       'REJECTED',

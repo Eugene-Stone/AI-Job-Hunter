@@ -152,14 +152,18 @@ export async function listVacancies(input: VacancyListInput): Promise<VacancyLis
   });
 
   const rejectedIds = items.filter((row) => row.status === 'REJECTED').map((row) => row.id);
-  const [evaluations, reviews, profile] =
+  const evaluatedIds = items
+    .filter((row) => ['MATCH', 'REVIEW', 'REJECTED'].includes(row.status))
+    .map((row) => row.id);
+  const [evaluations, reviews, profile] = await Promise.all([
+    evaluatedIds.length > 0
+      ? listLatestEvaluations(getDatabase().db, evaluatedIds)
+      : Promise.resolve(new Map()),
     rejectedIds.length > 0
-      ? await Promise.all([
-          listLatestEvaluations(getDatabase().db, rejectedIds),
-          listReviewItemsForJobs(getDatabase().db, rejectedIds),
-          getProfile(),
-        ])
-      : [new Map(), new Map(), null];
+      ? listReviewItemsForJobs(getDatabase().db, rejectedIds)
+      : Promise.resolve(new Map()),
+    rejectedIds.length > 0 ? getProfile() : Promise.resolve(null),
+  ]);
 
   return {
     total,
@@ -189,6 +193,7 @@ export async function listVacancies(input: VacancyListInput): Promise<VacancyLis
         : null,
       rejectionKind:
         (row.rejectionKind as 'AI' | 'HARD' | 'STACK' | 'UNAVAILABLE' | 'USER' | null) ?? null,
+      evaluationCategory: evaluations.get(row.id)?.category ?? null,
       appliedAt: iso(row.appliedAt),
       formClassification: parseFormAnalysis(row.formAnalysisJson)?.classification ?? null,
     })),
@@ -246,6 +251,7 @@ export async function getVacancy(id: string): Promise<JobDetail> {
     rejectionReason: reason,
     rejectionKind:
       (row.rejectionKind as 'AI' | 'HARD' | 'STACK' | 'UNAVAILABLE' | 'USER' | null) ?? null,
+    evaluationCategory: evaluation?.category ?? null,
     appliedAt: iso(row.appliedAt),
     formClassification: parseFormAnalysis(row.formAnalysisJson)?.classification ?? null,
     generatedCoverLetter: await getSavedGeneratedCoverLetter(row.id),

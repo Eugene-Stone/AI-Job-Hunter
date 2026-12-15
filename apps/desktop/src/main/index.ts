@@ -9,8 +9,8 @@ import { closeBrowser, closeBrowserOnQuit, openBrowser } from './services/browse
 import {
   backfillRejectionKinds,
   backfillRejectionReasons,
+  normalizeAiRejectedJobs,
   normalizeDiscoveredJobs,
-  normalizeRoleRejectedJobs,
   cleanSalaryRejectionReasons,
   normalizeUnsupportedStackJobs,
 } from './services/evaluation';
@@ -118,11 +118,11 @@ if (!hasInstanceLock) {
         await initDatabase();
         await initDefaultSources();
         await recoverInterruptedApplications();
-        await normalizeRoleRejectedJobs();
+        await backfillRejectionKinds();
+        await normalizeAiRejectedJobs();
         await normalizeDiscoveredJobs();
         await normalizeUnsupportedStackJobs();
         await cleanSalaryRejectionReasons();
-        await backfillRejectionKinds();
         await backfillRejectionReasons();
         await backfillAppliedAt(getDatabase().db);
         await pruneScreenshots().catch(() => undefined);

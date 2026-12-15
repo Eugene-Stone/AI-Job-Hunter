@@ -135,10 +135,15 @@ async function saveAndApply(input: {
   const db = getDatabase().db;
   const { roleRelevant, hardExclusion, rejectionKind, ...evaluationInput } = input;
   const row = await saveJobEvaluation(db, evaluationInput);
-  const workflowStatus = jobStatusForEvaluation(input.category, {
-    roleRelevant,
-    hardExclusion,
-  });
+  // Не-AI причины (жёсткое исключение, фильтр стека) по-прежнему отклоняют
+  // вакансию; обычный вердикт AI REJECT оставляет её в активном списке.
+  const workflowStatus =
+    rejectionKind && rejectionKind !== 'AI'
+      ? 'REJECTED'
+      : jobStatusForEvaluation(input.category, {
+          roleRelevant,
+          hardExclusion,
+        });
   await setJobStatus(db, input.jobId, workflowStatus);
 
   if (workflowStatus === 'REJECTED') {
@@ -580,31 +585,28 @@ export async function getEvaluationForJob(jobId: string): Promise<Evaluation | n
 }
 
 /**
- * Старые вакансии, отклонённые AI, но относящиеся к frontend/fullstack/React,
- * возвращаются в REVIEW. Жёсткие исключения остаются REJECTED.
+ * Старые вакансии, которые попали в REJECTED только из-за вердикта AI,
+ * возвращаются в активный список (вердикт остаётся в истории оценки и
+ * показывается бейджем «AI: …»). Жёсткие исключения, фильтр стека,
+ * недоступность и ручные решения не трогаем.
  */
-export async function normalizeRoleRejectedJobs(): Promise<number> {
+export async function normalizeAiRejectedJobs(): Promise<number> {
   const db = getDatabase().db;
   const rejected = await listJobsByStatus(db, 'REJECTED');
   let restored = 0;
 
   for (const job of rejected) {
-    // Восстанавливаем только те отклонения, которые поставил AI. Жёсткие
-    // исключения, фильтр стека, недоступность и ручные решения не трогаем.
-    if (job.rejectionKind && job.rejectionKind !== 'AI') continue;
-    if (!job.rejectionKind && /^Не подходит стек/i.test(job.rejectionReason ?? '')) continue;
-    if (!isRoleRelevant(job.title, job.description ?? '')) continue;
-
+    if (job.rejectionKind !== 'AI') continue;
     const evaluation = await getLatestEvaluation(db, job.id);
-    if (!evaluation) continue;
-    if (parseJsonArray(evaluation.hardExclusionsJson).length > 0) continue;
+    if (evaluation && parseJsonArray(evaluation.hardExclusionsJson).length > 0) continue;
 
-    await overrideJobStatus(db, job.id, 'REVIEW');
+    const nextStatus = evaluation?.category === 'MATCH' ? 'MATCH' : 'REVIEW';
+    await overrideJobStatus(db, job.id, nextStatus);
     restored += 1;
   }
 
   if (restored > 0) {
-    logger.info('role-relevant rejected jobs restored to review', { count: restored });
+    logger.info('ai-rejected jobs restored to active list', { count: restored });
   }
   return restored;
 }

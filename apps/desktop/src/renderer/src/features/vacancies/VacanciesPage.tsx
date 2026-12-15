@@ -70,14 +70,15 @@ function rowBadges(item: {
   status: string;
   applicationAvailable: boolean | null;
   rejectionKind?: string | null;
+  evaluationCategory?: string | null;
 }): RowBadge[] {
   const badges: RowBadge[] = [];
   const active = ['DISCOVERED', 'MATCH', 'REVIEW', 'EXTRACTED', 'EVALUATION_PENDING'].includes(
     item.status,
   );
 
-  // Доступность отклика не зависит от вердикта AI и не должна им перезаписываться.
   if (active) {
+    // Доступность отклика не зависит от вердикта AI и не должна им перезаписываться.
     if (item.applicationAvailable === true) {
       badges.push({ label: t('status.READY_TO_APPLY'), tone: 'success' });
     } else if (item.applicationAvailable === null) {
@@ -85,21 +86,23 @@ function rowBadges(item: {
     } else {
       badges.push({ label: t('availability.unavailable'), tone: 'danger' });
     }
-  }
 
-  if (item.status === 'MATCH') {
-    badges.push({ label: t('status.aiMatch'), tone: 'success' });
-  } else if (item.status === 'REVIEW') {
-    badges.push({ label: t('status.aiReview'), tone: 'warning' });
-  } else if (item.status === 'REJECTED') {
-    if (item.rejectionKind === 'AI') {
+    // Вердикт AI берётся из последней оценки, а не из рабочего статуса:
+    // AI REJECT остаётся в активном списке и помечается как «AI: Відхилено».
+    if (item.evaluationCategory === 'MATCH') {
+      badges.push({ label: t('status.aiMatch'), tone: 'success' });
+    } else if (item.evaluationCategory === 'REVIEW') {
+      badges.push({ label: t('status.aiReview'), tone: 'warning' });
+    } else if (item.evaluationCategory === 'REJECT') {
       badges.push({ label: t('status.aiRejected'), tone: 'danger' });
-    } else {
-      badges.push({ label: statusLabel('REJECTED'), tone: 'danger' });
+    } else if (item.status === 'EVALUATION_PENDING' || item.status === 'EXTRACTED') {
+      badges.push({ label: t('status.aiEvaluating'), tone: 'neutral' });
+    } else if (item.status === 'MATCH') {
+      badges.push({ label: t('status.aiMatch'), tone: 'success' });
+    } else if (item.status === 'REVIEW') {
+      badges.push({ label: t('status.aiReview'), tone: 'warning' });
     }
-  } else if (item.status === 'EVALUATION_PENDING' || item.status === 'EXTRACTED') {
-    badges.push({ label: t('status.aiEvaluating'), tone: 'neutral' });
-  } else if (!active) {
+  } else {
     badges.push({ label: statusLabel(item.status), tone: statusTone(item.status) });
   }
 
@@ -1516,7 +1519,10 @@ export function VacanciesPage(): ReactElement {
               </div>
 
               <div className="inline-actions">
-                {rowBadges(selected).map((badge) => (
+                {rowBadges({
+                  ...selected,
+                  evaluationCategory: selected.evaluation?.category ?? null,
+                }).map((badge) => (
                   <Badge key={badge.label} tone={badge.tone}>
                     {badge.label}
                   </Badge>
