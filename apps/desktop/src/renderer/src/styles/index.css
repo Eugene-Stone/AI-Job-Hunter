@@ -359,7 +359,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  max-width: 1180px;
+  width: 100%;
 }
 
 .hidden-lists {
