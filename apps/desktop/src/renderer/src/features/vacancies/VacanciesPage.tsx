@@ -1373,7 +1373,10 @@ export function VacanciesPage(): ReactElement {
             </Badge>
             <Badge tone="danger">{`${t('applications.batchFailed')}: ${letterBatch.failed}`}</Badge>
             <Badge tone="neutral">
-              {`${t('applications.letterBatchRemaining')}: ${letterBatch.available}`}
+              {`${t('applications.letterBatchRemaining')}: ${Math.max(
+                0,
+                letterBatch.total - letterBatch.processed,
+              )}`}
             </Badge>
           </div>
           {letterBatch.lastError ? (
