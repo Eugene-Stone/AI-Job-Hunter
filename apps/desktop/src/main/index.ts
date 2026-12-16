@@ -18,6 +18,7 @@ import {
   normalizeDiscoveredJobs,
   cleanSalaryRejectionReasons,
   normalizeUnsupportedStackJobs,
+  recoverStaleEvaluationStates,
 } from './services/evaluation';
 import { recoverInterruptedApplications } from './services/applications';
 import { importProfileFromPdfFile } from './services/cv-import';
@@ -127,6 +128,7 @@ if (!hasInstanceLock) {
         await normalizeAiRejectedJobs();
         await normalizeDiscoveredJobs();
         await normalizeUnsupportedStackJobs();
+        await recoverStaleEvaluationStates();
         await cleanSalaryRejectionReasons();
         await backfillRejectionReasons();
         await backfillAppliedAt(getDatabase().db);

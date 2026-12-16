@@ -516,7 +516,7 @@ export function VacanciesPage(): ReactElement {
     if (target) void openDetail(target.id);
   };
   const selectedCanExclude = selected
-    ? ['DISCOVERED', 'MATCH', 'REVIEW'].includes(selected.status)
+    ? ['DISCOVERED', 'EXTRACTED', 'EVALUATION_PENDING', 'MATCH', 'REVIEW'].includes(selected.status)
     : false;
   const excludeSelected = (): void => {
     if (!selected) return;

@@ -310,10 +310,13 @@ export async function excludeVacancy(id: string): Promise<{ ok: boolean; message
   const db = getDatabase().db;
   const job = await getJob(db, id);
   if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
-  if (!['DISCOVERED', 'MATCH', 'REVIEW'].includes(job.status)) {
+  if (!['DISCOVERED', 'EXTRACTED', 'EVALUATION_PENDING', 'MATCH', 'REVIEW'].includes(job.status)) {
     throw new HandlerError('UNAVAILABLE', 'Эту вакансию уже нельзя исключить');
   }
 
+  if (job.status === 'EXTRACTED') {
+    await setJobStatus(db, id, 'EVALUATION_PENDING');
+  }
   await setJobStatus(db, id, 'REJECTED');
   await setJobRejectionReason(db, id, 'Отклонено пользователем', 'USER');
   return { ok: true, message: 'Вакансия перенесена в «Отклонённые»' };

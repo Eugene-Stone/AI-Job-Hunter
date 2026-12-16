@@ -385,6 +385,23 @@ export async function resetJobsForEvaluation(db: AppDb, ids: readonly string[]):
     .where(inArray(jobs.id, [...ids]));
 }
 
+/** Возвращает прежний статус вакансии, если повторная оценка не удалась. */
+export async function restoreJobEvaluationState(
+  db: AppDb,
+  id: string,
+  state: { status: string; rejectionReason: string | null; rejectionKind: string | null },
+): Promise<void> {
+  await db
+    .update(jobs)
+    .set({
+      status: state.status,
+      rejectionReason: state.rejectionReason,
+      rejectionKind: state.rejectionKind,
+      updatedAt: new Date(),
+    })
+    .where(eq(jobs.id, id));
+}
+
 export async function setJobAvailability(
   db: AppDb,
   id: string,

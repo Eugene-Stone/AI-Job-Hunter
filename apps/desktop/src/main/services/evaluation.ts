@@ -5,6 +5,7 @@ import {
   jobStatusForEvaluation,
   type CandidateProfile,
   type ExclusionMatch,
+  type JobStatus,
   type RejectionKind,
 } from '@ai-vacancy-hunter/domain';
 import {
@@ -26,7 +27,7 @@ import {
   getLatestEvaluation,
   resetAiFailureReviews,
   resetJobForEvaluation,
-  resetJobsForEvaluation,
+  restoreJobEvaluationState,
   listJobsByStatus,
   listJobsForEvaluation,
   countJobsForEvaluation,
@@ -472,6 +473,42 @@ export async function evaluateJob(
   return (await evaluateJobInternal(id, locale)).evaluation;
 }
 
+const PENDING_EVALUATION_STATUSES = ['DISCOVERED', 'EXTRACTED', 'EVALUATION_PENDING'];
+const RETRYABLE_EVALUATION_STATUSES = [
+  ...PENDING_EVALUATION_STATUSES,
+  'MATCH',
+  'REVIEW',
+  'REJECTED',
+];
+
+async function evaluateWithRetryReset(
+  id: string,
+  locale: EvaluationLocale,
+): Promise<EvaluationOutcome> {
+  const db = getDatabase().db;
+  const job = await getJob(db, id);
+  if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
+
+  if (PENDING_EVALUATION_STATUSES.includes(job.status)) {
+    return evaluateJobInternal(id, locale);
+  }
+
+  const previous = {
+    status: job.status,
+    rejectionReason: job.rejectionReason,
+    rejectionKind: job.rejectionKind,
+  };
+  await resetJobForEvaluation(db, id);
+  try {
+    return await evaluateJobInternal(id, locale);
+  } catch (error) {
+    // Если повторная оценка не началась (ошибка ключа/лимита/сети), не
+    // оставляем вакансию «зависшей» в EXTRACTED — возвращаем прежнее состояние.
+    await restoreJobEvaluationState(db, id, previous);
+    throw error;
+  }
+}
+
 export async function retryEvaluation(
   id: string,
   locale: EvaluationLocale = 'uk',
@@ -480,15 +517,38 @@ export async function retryEvaluation(
   if (!job) {
     throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
   }
-  if (!['MATCH', 'REVIEW', 'REJECTED'].includes(job.status)) {
+  if (!RETRYABLE_EVALUATION_STATUSES.includes(job.status)) {
     throw new HandlerError(
       'UNAVAILABLE',
-      'Повторная оценка доступна только для оценённых вакансий',
+      'Повторная оценка недоступна для вакансии в этом статусе',
     );
   }
 
-  await resetJobForEvaluation(getDatabase().db, id);
-  return (await evaluateJobInternal(id, locale)).evaluation;
+  return (await evaluateWithRetryReset(id, locale)).evaluation;
+}
+
+/**
+ * Восстанавливает статус вакансий, которые после прерванной повторной
+ * оценки остались в EXTRACTED/EVALUATION_PENDING, хотя оценка уже есть.
+ */
+export async function recoverStaleEvaluationStates(): Promise<number> {
+  const db = getDatabase().db;
+  let restored = 0;
+
+  for (const status of ['EXTRACTED', 'EVALUATION_PENDING'] as const) {
+    for (const job of await listJobsByStatus(db, status)) {
+      const evaluation = await getLatestEvaluation(db, job.id);
+      if (!evaluation || evaluation.provider !== PROVIDER_NAME) continue;
+      const nextStatus: JobStatus = evaluation.category === 'MATCH' ? 'MATCH' : 'REVIEW';
+      await overrideJobStatus(db, job.id, nextStatus);
+      restored += 1;
+    }
+  }
+
+  if (restored > 0) {
+    logger.info('stale evaluation states recovered', { count: restored });
+  }
+  return restored;
 }
 
 function idleRunStatus(): EvaluationRunStatus {
@@ -594,10 +654,6 @@ export async function startEvaluationRun(
     if (pending.length === 0) {
       throw new HandlerError('NOT_FOUND', 'Нет вакансий для повторной оценки');
     }
-    await resetJobsForEvaluation(
-      db,
-      pending.map((job) => job.id),
-    );
   } else {
     const retried = await resetAiFailureReviews(db);
     if (retried > 0) {
@@ -635,7 +691,7 @@ export async function startEvaluationRun(
     sourceName: job.sourceName,
     adapterKey: job.adapterKey,
   }));
-  void runEvaluationQueue(jobs, evaluationController.signal, requestDelayMs, locale);
+  void runEvaluationQueue(jobs, evaluationController.signal, requestDelayMs, locale, repeat);
 
   return getEvaluationRunStatus();
 }
@@ -650,6 +706,7 @@ async function runEvaluationQueue(
   signal: AbortSignal,
   requestDelayMs: number,
   locale: EvaluationLocale,
+  repeat: boolean,
 ): Promise<void> {
   for (const job of jobs) {
     if (signal.aborted) break;
@@ -661,7 +718,9 @@ async function runEvaluationQueue(
     evaluationStatus.processed += 1;
 
     try {
-      const outcome = await evaluateJobInternal(job.id, locale);
+      const outcome = repeat
+        ? await evaluateWithRetryReset(job.id, locale)
+        : await evaluateJobInternal(job.id, locale);
       if (outcome.usage) {
         evaluationStatus.promptTokens += outcome.usage.promptTokens;
         evaluationStatus.completionTokens += outcome.usage.completionTokens;
