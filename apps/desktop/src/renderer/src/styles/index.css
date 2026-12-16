@@ -881,13 +881,13 @@ select.input {
   color: #fff;
   font-weight: 700;
   padding: 6px 12px;
-  box-shadow: 0 3px 12px rgba(24, 122, 69, 0.35);
+  /* box-shadow: 0 3px 12px rgba(24, 122, 69, 0.35); */
 }
 
 .button--attention:hover:not(:disabled) {
   border-color: #125c33;
   background: linear-gradient(135deg, #1f8550 0%, #126337 100%);
-  box-shadow: 0 4px 16px rgba(24, 122, 69, 0.48);
+  /* box-shadow: 0 4px 16px rgba(24, 122, 69, 0.48); */
 }
 
 .button--small {
@@ -1428,6 +1428,11 @@ select.input {
   align-items: center;
   gap: 4px;
   margin-left: auto;
+}
+
+.modal__header-exclude {
+  margin-right: 6px;
+  font-size: 11.5px;
 }
 
 .modal__nav {

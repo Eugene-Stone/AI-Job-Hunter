@@ -513,6 +513,13 @@ export function VacanciesPage(): ReactElement {
   const selectedCanExclude = selected
     ? ['DISCOVERED', 'MATCH', 'REVIEW'].includes(selected.status)
     : false;
+  const excludeSelected = (): void => {
+    if (!selected) return;
+    void excludeItem(
+      selected.id,
+      selectedIndex >= 0 ? navigationList[selectedIndex + 1]?.id : undefined,
+    );
+  };
   // Вакансии из архивных аккордеонов: по ним уже всё решено, поэтому
   // проверка формы, готовности и повторная оценка AI там не нужны.
   const selectedIsArchived = selected
@@ -1627,33 +1634,44 @@ export function VacanciesPage(): ReactElement {
           size="wide"
           headerMeta={selectedListLabel}
           headerActions={
-            selectedIndex >= 0 ? (
-              <>
+            <>
+              {selectedCanExclude ? (
                 <button
                   type="button"
-                  className="icon-button modal__nav"
-                  onClick={() => navigateSelected(-1)}
-                  disabled={selectedIndex <= 0}
-                  title={t('vacancies.prev')}
-                  aria-label={t('vacancies.prev')}
+                  className="button button--small button--danger modal__header-exclude"
+                  onClick={excludeSelected}
                 >
-                  ←
+                  {t('vacancies.exclude')}
                 </button>
-                <span className="modal__nav-position">
-                  {selectedIndex + 1} / {navigationList.length}
-                </span>
-                <button
-                  type="button"
-                  className="icon-button modal__nav"
-                  onClick={() => navigateSelected(1)}
-                  disabled={selectedIndex >= navigationList.length - 1}
-                  title={t('vacancies.next')}
-                  aria-label={t('vacancies.next')}
-                >
-                  →
-                </button>
-              </>
-            ) : undefined
+              ) : null}
+              {selectedIndex >= 0 ? (
+                <>
+                  <button
+                    type="button"
+                    className="icon-button modal__nav"
+                    onClick={() => navigateSelected(-1)}
+                    disabled={selectedIndex <= 0}
+                    title={t('vacancies.prev')}
+                    aria-label={t('vacancies.prev')}
+                  >
+                    ←
+                  </button>
+                  <span className="modal__nav-position">
+                    {selectedIndex + 1} / {navigationList.length}
+                  </span>
+                  <button
+                    type="button"
+                    className="icon-button modal__nav"
+                    onClick={() => navigateSelected(1)}
+                    disabled={selectedIndex >= navigationList.length - 1}
+                    title={t('vacancies.next')}
+                    aria-label={t('vacancies.next')}
+                  >
+                    →
+                  </button>
+                </>
+              ) : null}
+            </>
           }
           footer={
             <>
@@ -1661,12 +1679,7 @@ export function VacanciesPage(): ReactElement {
                 <button
                   type="button"
                   className="button button--danger modal__footer-exclude"
-                  onClick={() =>
-                    void excludeItem(
-                      selected.id,
-                      selectedIndex >= 0 ? navigationList[selectedIndex + 1]?.id : undefined,
-                    )
-                  }
+                  onClick={excludeSelected}
                 >
                   {t('vacancies.exclude')}
                 </button>
