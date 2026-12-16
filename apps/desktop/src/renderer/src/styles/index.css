@@ -1475,6 +1475,13 @@ select.input {
   min-height: 280px;
 }
 
+.vacancy-detail__description-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .vacancy-detail__aside .vacancy-detail__description {
   flex: 1;
   min-height: 0;

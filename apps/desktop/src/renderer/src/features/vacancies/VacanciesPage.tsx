@@ -1827,7 +1827,12 @@ export function VacanciesPage(): ReactElement {
             </div>
 
             <aside className="vacancy-detail__aside">
-              <span className="field__label">{t('vacancies.description')}</span>
+              <div className="vacancy-detail__description-head">
+                <span className="field__label">{t('vacancies.description')}</span>
+                <span className="adapter-tag">
+                  {selected.description.length} {t('application.charactersUnit')}
+                </span>
+              </div>
               <div className="preview-box vacancy-detail__description">
                 {selected.description || '—'}
               </div>
