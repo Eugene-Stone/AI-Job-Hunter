@@ -16,6 +16,7 @@
 | `seed-demo.mjs`           | Создаёт `demo/user-data/` с БД, вымышленными 160 вакансиями, оценками, профилем, демо-CV и письмом.                                     |
 | `generate-slides.mjs`     | Рендерит интро/аутро слайды для демо-видео (`demo/video/intro.png`, `outro.png`).                                                       |
 | `capture-screenshots.mjs` | Снимает скриншоты Production-сборки в `demo/screenshots/`.                                                                              |
+| `capture-onboarding.mjs`  | Снимает экран первого запуска на чистом каталоге данных в `docs/images/install/macos/06-first-launch.png`.                              |
 | `record-demo.mjs`         | Записывает демо-видео покадрово через CDP `Page.captureScreenshot`; с `--final` собирает `docs/media/demo.mp4` и `docs/media/demo.gif`. |
 
 ## Порядок запуска
