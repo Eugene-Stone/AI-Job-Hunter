@@ -3,6 +3,12 @@
   "version": "0.1.3",
   "private": true,
   "description": "AI Vacancy Hunter desktop application (Electron main, preload, React renderer)",
+  "homepage": "https://github.com/Eugene-Stone/AI-Vacancy-Hunter",
+  "license": "MIT",
+  "author": {
+    "name": "Eugene Stone"
+  },
+  "desktopName": "ai-vacancy-hunter.desktop",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "node ../../scripts/electron-vite.mjs dev",

@@ -50,6 +50,10 @@ for (const directory of readdirSync(releaseRoot)) {
     checked += 1;
     checkResources(app, join(appDir, app, 'Contents', 'Resources'));
   }
+  if (directory === 'linux-unpacked') {
+    checked += 1;
+    checkResources('linux-unpacked', join(appDir, 'resources'));
+  }
   if (directory === 'win-unpacked') {
     checked += 1;
     checkResources('win-unpacked', join(appDir, 'resources'));
@@ -77,9 +81,14 @@ for (const directory of readdirSync(releaseRoot)) {
 }
 
 const artifacts = readdirSync(releaseRoot).filter(
-  (file) => (file.endsWith('.dmg') || file.endsWith('.exe')) && !file.includes('blockmap'),
+  (file) =>
+    (file.endsWith('.dmg') ||
+      file.endsWith('.exe') ||
+      file.endsWith('.rpm') ||
+      file.endsWith('.AppImage')) &&
+    !file.includes('blockmap'),
 );
-if (artifacts.length === 0) fail('no DMG or EXE artifacts found');
+if (artifacts.length === 0) fail('no DMG, EXE, RPM, or AppImage artifacts found');
 if (checked === 0) fail('no packaged app directories found');
 if (process.exitCode !== 1) {
   console.log(

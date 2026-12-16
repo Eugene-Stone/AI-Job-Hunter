@@ -39,6 +39,13 @@ process.stderr.on('error', () => undefined);
 const APP_NAME =
   APP_EDITION === 'personal' && app.isPackaged ? 'AI Vacancy Hunter Personal' : 'AI Vacancy Hunter';
 app.setName(APP_NAME);
+if (process.platform === 'linux') {
+  app.setDesktopName(
+    APP_EDITION === 'personal' && app.isPackaged
+      ? 'ai-vacancy-hunter-personal.desktop'
+      : 'ai-vacancy-hunter.desktop',
+  );
+}
 
 // Изолированный каталог данных для smoke-тестов и параллельных проверок.
 // В обычной работе переменная не задаётся, используется стандартный userData.

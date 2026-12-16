@@ -1,0 +1,58 @@
+name: Build Linux
+
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: Edition to package
+        required: true
+        default: production
+        type: choice
+        options:
+          - production
+          - personal
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-linux:
+    name: Build Linux (x64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install rpmbuild for RPM packaging
+        run: sudo apt-get update && sudo apt-get install -y rpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Package production edition
+        if: ${{ inputs.edition != 'personal' }}
+        run: |
+          pnpm package:production
+          pnpm check:release
+
+      - name: Package personal edition
+        if: ${{ inputs.edition == 'personal' }}
+        run: pnpm package:personal
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-vacancy-hunter-linux-${{ inputs.edition || 'production' }}
+          path: |
+            release/*/AI-Vacancy-Hunter-*.AppImage
+            release/*/AI-Vacancy-Hunter-*.rpm
+            release/*/SHA256SUMS-linux.txt
+          if-no-files-found: error

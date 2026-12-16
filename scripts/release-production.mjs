@@ -22,7 +22,12 @@ run('pnpm', ['check:release']);
 
 const output = resolve(repoRoot, 'release/production');
 const releaseFiles = readdirSync(output).filter(
-  (file) => (file.endsWith('.dmg') || file.endsWith('.exe')) && !file.includes('blockmap'),
+  (file) =>
+    (file.endsWith('.dmg') ||
+      file.endsWith('.exe') ||
+      file.endsWith('.rpm') ||
+      file.endsWith('.AppImage')) &&
+    !file.includes('blockmap'),
 );
 
 const checksumLines = releaseFiles.map((file) => {
@@ -32,7 +37,11 @@ const checksumLines = releaseFiles.map((file) => {
   return `${hash}  ${file}`;
 });
 const checksumFileName =
-  process.platform === 'darwin' ? 'SHA256SUMS-macos.txt' : 'SHA256SUMS-windows.txt';
+  process.platform === 'darwin'
+    ? 'SHA256SUMS-macos.txt'
+    : process.platform === 'win32'
+      ? 'SHA256SUMS-windows.txt'
+      : 'SHA256SUMS-linux.txt';
 writeFileSync(resolve(output, checksumFileName), `${checksumLines.join('\n')}\n`, 'utf8');
 
 const artifacts = releaseFiles.map(
