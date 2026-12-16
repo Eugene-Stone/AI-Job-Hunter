@@ -745,6 +745,7 @@ export function SettingsPage(): ReactElement {
               max={100}
               value={evalSettings.minMatchScore}
               onChange={(value) => setEvalSettings({ ...evalSettings, minMatchScore: value })}
+              hint={t('settings.evaluation.minScoreHint')}
             />
             <TextField
               label={t('settings.evaluation.minConfidence')}
@@ -754,6 +755,7 @@ export function SettingsPage(): ReactElement {
               step={0.05}
               value={evalSettings.minConfidence}
               onChange={(value) => setEvalSettings({ ...evalSettings, minConfidence: value })}
+              hint={t('settings.evaluation.minConfidenceHint')}
             />
           </div>
           <CheckboxField

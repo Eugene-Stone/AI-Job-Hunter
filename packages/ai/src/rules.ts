@@ -1,3 +1,5 @@
+export const REVIEW_MIN_SCORE = 30;
+
 export interface EvaluationThresholds {
   minMatchScore: number;
   minConfidence: number;
@@ -37,7 +39,7 @@ export function finalizeDecision(input: {
       (item) => `Не выполнено обязательное требование: ${item}`,
     ),
   ];
-  let category = input.decision.category;
+  let category: FinalizedDecision['category'];
 
   if (input.exclusions.length > 0) {
     for (const exclusion of input.exclusions) {
@@ -46,23 +48,22 @@ export function finalizeDecision(input: {
     return { category: 'REJECT', reasons, autoApplyEligible: false };
   }
 
-  if (category === 'MATCH') {
-    if (input.decision.missingMandatoryRequirements.length > 0) {
-      category = 'REVIEW';
-      reasons.push('Есть невыполненные обязательные требования');
-    }
-    if (input.decision.confidence < input.thresholds.minConfidence) {
-      category = 'REVIEW';
-      reasons.push('Уверенность модели ниже порога');
-    }
-    if (input.decision.score < input.thresholds.minMatchScore) {
-      category = 'REVIEW';
-      reasons.push('Score ниже порога для автоматического решения');
-    }
-    if (input.decision.requiresHumanReview) {
-      category = 'REVIEW';
-      reasons.push('Модель запросила ручную проверку');
-    }
+  // Единая шкала 0–100: категорию определяет score, а не самооценка модели.
+  // Небольшие расхождения с вакансией нормальны и не должны отправлять
+  // почти все вакансии в REVIEW.
+  if (input.decision.score >= input.thresholds.minMatchScore) {
+    category = 'MATCH';
+  } else if (input.decision.score >= REVIEW_MIN_SCORE) {
+    category = 'REVIEW';
+  } else {
+    category = 'REJECT';
+  }
+
+  if (input.decision.confidence < input.thresholds.minConfidence) {
+    // Уверенность — это не процент совпадения, а самооценка модели.
+    // Она не меняет категорию по шкале score, но предупреждает о сомнениях
+    // и не даёт считать вакансию готовой к автоматическим действиям.
+    reasons.push('Уверенность модели ниже порога');
   }
 
   const autoApplyEligible =
