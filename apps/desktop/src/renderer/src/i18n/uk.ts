@@ -378,7 +378,6 @@ export const uk = {
     'ШІ проаналізує вакансію, резюме та лист із профілю. Результат буде використано для відгуку.',
   'application.generatedLetter': 'Супровідний лист (ШІ)',
   'application.charactersUnit': 'символів',
-  'application.generationTime': 'Час генерації',
   'application.copyLetter': 'Копіювати',
   'application.editLetter': 'Редагувати',
   'application.saveLetter': 'Зберегти',

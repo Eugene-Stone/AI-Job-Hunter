@@ -382,7 +382,6 @@ export const ru = {
     'ИИ проанализирует вакансию, резюме и письмо из профиля. Результат будет использован при отклике.',
   'application.generatedLetter': 'Сопроводительное письмо (ИИ)',
   'application.charactersUnit': 'символов',
-  'application.generationTime': 'Время генерации',
   'application.copyLetter': 'Копировать',
   'application.editLetter': 'Редактировать',
   'application.saveLetter': 'Сохранить',

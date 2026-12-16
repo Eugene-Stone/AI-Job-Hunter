@@ -1887,19 +1887,18 @@ export function VacanciesPage(): ReactElement {
                   {selected.generatedCoverLetter ? (
                     <div className="generated-letter__result">
                       <div className="generated-letter__head">
-                        <span className="field__label">{t('application.generatedLetter')}</span>
+                        <span className="field__label">
+                          {t('application.generatedLetter')}
+                          {selected.generatedCoverLetter.durationMs !== null
+                            ? ` · ${formatDurationSeconds(selected.generatedCoverLetter.durationMs)}`
+                            : ''}
+                        </span>
                         <span className="adapter-tag">
                           {letterEditing
                             ? letterDraft.length
                             : selected.generatedCoverLetter.text.length}{' '}
                           / {maxLetterCharacters} {t('application.charactersUnit')}
                         </span>
-                        {selected.generatedCoverLetter.durationMs !== null ? (
-                          <span className="adapter-tag">
-                            {t('application.generationTime')}:{' '}
-                            {formatDurationSeconds(selected.generatedCoverLetter.durationMs)}
-                          </span>
-                        ) : null}
                         {selectedCanGenerateLetter && !letterEditing ? (
                           <button
                             type="button"
