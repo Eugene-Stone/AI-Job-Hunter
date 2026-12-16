@@ -13,8 +13,10 @@ import {
   PROMPT_VERSION,
   finalizeDecision,
   isOpenRouterFreeModel,
+  matchesEvaluationLanguage,
   sanitizeResumeTextForEvaluation,
   toEvaluationProfile,
+  type EvaluationLanguage,
   type TokenUsage,
   type VacancyDecision,
 } from '@ai-vacancy-hunter/ai';
@@ -36,7 +38,12 @@ import {
   setJobStatus,
   type JobEvaluationRecord,
 } from '@ai-vacancy-hunter/database';
-import type { Evaluation, EvaluationRunStatus, VacancyFormScope } from '@shared/contracts';
+import type {
+  Evaluation,
+  EvaluationLocale,
+  EvaluationRunStatus,
+  VacancyFormScope,
+} from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
 import { getDatabase } from './database';
@@ -213,7 +220,10 @@ interface EvaluationOutcome {
   usage: TokenUsage | null;
 }
 
-async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
+async function evaluateJobInternal(
+  id: string,
+  locale: EvaluationLocale = 'uk',
+): Promise<EvaluationOutcome> {
   const db = getDatabase().db;
   const job = await getJob(db, id);
   if (!job) {
@@ -306,7 +316,8 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
   let usage: TokenUsage | null;
 
   try {
-    const result = await provider.classifyVacancy(
+    const language = locale as EvaluationLanguage;
+    let result = await provider.classifyVacancy(
       {
         vacancy: {
           title: job.title,
@@ -322,9 +333,51 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
         },
         profile: toEvaluationProfile(profile),
         ...(preparedResumeText ? { resumeText: preparedResumeText } : {}),
+        language,
       },
       config,
     );
+
+    const explanationTexts = (candidate: VacancyDecision): string[] => [
+      ...candidate.reasons,
+      ...candidate.matchedRequirements,
+      ...candidate.missingMandatoryRequirements,
+      ...candidate.concerns,
+    ];
+    if (!matchesEvaluationLanguage(explanationTexts(result.decision), language)) {
+      logger.warn('vacancy evaluation language mismatch, retrying', {
+        jobId: id,
+        expected: language,
+      });
+      result = await provider.classifyVacancy(
+        {
+          vacancy: {
+            title: job.title,
+            company: job.company,
+            location: job.location,
+            workFormat: job.workFormat,
+            employmentType: job.employmentType,
+            salaryMin: job.salaryMin,
+            salaryMax: job.salaryMax,
+            salaryCurrency: job.salaryCurrency,
+            salaryPeriod: job.salaryPeriod,
+            description: job.description ?? '',
+          },
+          profile: toEvaluationProfile(profile),
+          ...(preparedResumeText ? { resumeText: preparedResumeText } : {}),
+          language,
+          languageRetry: true,
+        },
+        config,
+      );
+      if (!matchesEvaluationLanguage(explanationTexts(result.decision), language)) {
+        logger.warn('vacancy evaluation language still mismatched', {
+          jobId: id,
+          expected: language,
+        });
+      }
+    }
+
     decision = result.decision;
     rawResponse = result.rawResponse;
     usage = result.usage;
@@ -405,11 +458,17 @@ async function evaluateJobInternal(id: string): Promise<EvaluationOutcome> {
   return { evaluation, usage };
 }
 
-export async function evaluateJob(id: string): Promise<Evaluation> {
-  return (await evaluateJobInternal(id)).evaluation;
+export async function evaluateJob(
+  id: string,
+  locale: EvaluationLocale = 'uk',
+): Promise<Evaluation> {
+  return (await evaluateJobInternal(id, locale)).evaluation;
 }
 
-export async function retryEvaluation(id: string): Promise<Evaluation> {
+export async function retryEvaluation(
+  id: string,
+  locale: EvaluationLocale = 'uk',
+): Promise<Evaluation> {
   const job = await getJob(getDatabase().db, id);
   if (!job) {
     throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
@@ -422,7 +481,7 @@ export async function retryEvaluation(id: string): Promise<Evaluation> {
   }
 
   await resetJobForEvaluation(getDatabase().db, id);
-  return (await evaluateJobInternal(id)).evaluation;
+  return (await evaluateJobInternal(id, locale)).evaluation;
 }
 
 function idleRunStatus(): EvaluationRunStatus {
@@ -505,6 +564,7 @@ export async function startEvaluationRun(
   limit?: number,
   scope: VacancyFormScope = 'all',
   repeat = false,
+  locale: EvaluationLocale = 'uk',
 ): Promise<EvaluationRunStatus> {
   if (evaluationStatus.running) {
     throw new HandlerError('UNAVAILABLE', 'Оценка уже выполняется');
@@ -568,7 +628,7 @@ export async function startEvaluationRun(
     sourceName: job.sourceName,
     adapterKey: job.adapterKey,
   }));
-  void runEvaluationQueue(jobs, evaluationController.signal, requestDelayMs);
+  void runEvaluationQueue(jobs, evaluationController.signal, requestDelayMs, locale);
 
   return getEvaluationRunStatus();
 }
@@ -582,6 +642,7 @@ async function runEvaluationQueue(
   }>,
   signal: AbortSignal,
   requestDelayMs: number,
+  locale: EvaluationLocale,
 ): Promise<void> {
   for (const job of jobs) {
     if (signal.aborted) break;
@@ -593,7 +654,7 @@ async function runEvaluationQueue(
     evaluationStatus.processed += 1;
 
     try {
-      const outcome = await evaluateJobInternal(job.id);
+      const outcome = await evaluateJobInternal(job.id, locale);
       if (outcome.usage) {
         evaluationStatus.promptTokens += outcome.usage.promptTokens;
         evaluationStatus.completionTokens += outcome.usage.completionTokens;

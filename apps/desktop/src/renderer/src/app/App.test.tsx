@@ -540,7 +540,7 @@ describe('application shell', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Оцінити' }));
     await waitFor(() => {
-      expect(window.api.evaluation.start).toHaveBeenCalledWith(undefined, 'simple');
+      expect(window.api.evaluation.start).toHaveBeenCalledWith(undefined, 'simple', false, 'uk');
     });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Сформувати відгуки' }));
@@ -632,7 +632,7 @@ describe('application shell', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Оцінити' }));
     await waitFor(() => {
-      expect(window.api.evaluation.start).toHaveBeenCalledWith(undefined, 'simple', true);
+      expect(window.api.evaluation.start).toHaveBeenCalledWith(undefined, 'simple', true, 'uk');
     });
   });
 

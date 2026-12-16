@@ -27,7 +27,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Badge } from '@/components/Badge';
 import { Modal } from '@/components/Modal';
 import { SelectField, TextField } from '@/components/Form';
-import { getIntlLocale, t, type MessageKey } from '@/i18n';
+import { getIntlLocale, getLocale, t, type MessageKey } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
 import { isPersonalEdition } from '@shared/edition';
 import { ApplicationBatchControls } from '@edition/batch-controls';
@@ -790,9 +790,9 @@ export function VacanciesPage(): ReactElement {
     setEvalBusy(true);
     setError('');
     try {
-      const status = repeat
-        ? await unwrap(window.api.evaluation.start(undefined, scope, true))
-        : await unwrap(window.api.evaluation.start(undefined, scope));
+      const status = await unwrap(
+        window.api.evaluation.start(undefined, scope, repeat, getLocale()),
+      );
       setEvalRun(status);
       previousEvalRunning.current = true;
     } catch (caught) {
@@ -847,7 +847,7 @@ export function VacanciesPage(): ReactElement {
     setEvaluating(true);
     setDetailError('');
     try {
-      await unwrap(window.api.evaluation.run(selected.id));
+      await unwrap(window.api.evaluation.run(selected.id, getLocale()));
       const detail = await unwrap(window.api.vacancies.get(selected.id));
       setSelected(detail);
       await reload();
@@ -863,7 +863,7 @@ export function VacanciesPage(): ReactElement {
     setEvaluating(true);
     setDetailError('');
     try {
-      await unwrap(window.api.evaluation.retry(selected.id));
+      await unwrap(window.api.evaluation.retry(selected.id, getLocale()));
       const detail = await unwrap(window.api.vacancies.get(selected.id));
       setSelected(detail);
       await reload();
@@ -1635,15 +1635,6 @@ export function VacanciesPage(): ReactElement {
           headerMeta={selectedListLabel}
           headerActions={
             <>
-              {selectedCanExclude ? (
-                <button
-                  type="button"
-                  className="button button--small button--danger modal__header-exclude"
-                  onClick={excludeSelected}
-                >
-                  {t('vacancies.exclude')}
-                </button>
-              ) : null}
               {selectedIndex >= 0 ? (
                 <>
                   <button
@@ -1670,6 +1661,15 @@ export function VacanciesPage(): ReactElement {
                     →
                   </button>
                 </>
+              ) : null}
+              {selectedCanExclude ? (
+                <button
+                  type="button"
+                  className="button button--small button--danger modal__header-exclude"
+                  onClick={excludeSelected}
+                >
+                  {t('vacancies.exclude')}
+                </button>
               ) : null}
             </>
           }

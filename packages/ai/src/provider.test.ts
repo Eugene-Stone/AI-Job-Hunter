@@ -10,6 +10,7 @@ import { listOpenAICompatibleModels } from './openai-compatible';
 import {
   MAX_EVALUATION_RESUME_CHARS,
   buildEvaluationMessages,
+  matchesEvaluationLanguage,
   sanitizeResumeTextForEvaluation,
   toEvaluationProfile,
 } from './prompt';
@@ -172,6 +173,50 @@ describe('OpenAICompatibleProvider.classifyVacancy', () => {
     await expect(
       new OpenAICompatibleProvider(fetchImpl).classifyVacancy(input, config),
     ).rejects.toMatchObject({ code: 'TIMEOUT' });
+  });
+});
+
+describe('evaluation explanation language', () => {
+  const englishVacancy = {
+    vacancy: input.vacancy,
+    profile: input.profile,
+  };
+
+  it('requests Ukrainian explanations when the app locale is uk', () => {
+    const messages = buildEvaluationMessages({ ...englishVacancy, language: 'uk' });
+    expect(messages.system).toContain('CRITICAL LANGUAGE RULE');
+    expect(messages.system).toContain('in Ukrainian');
+    expect(messages.user).toContain('"responseLanguage": "uk"');
+    expect(messages.user).toContain('must be in Ukrainian');
+  });
+
+  it('requests Russian explanations when the app locale is ru', () => {
+    const messages = buildEvaluationMessages({ ...englishVacancy, language: 'ru' });
+    expect(messages.system).toContain('in Russian');
+    expect(messages.user).toContain('"responseLanguage": "ru"');
+    expect(messages.user).not.toContain('in Ukrainian');
+  });
+
+  it('adds a strong corrective notice on language retry', () => {
+    const messages = buildEvaluationMessages({
+      ...englishVacancy,
+      language: 'uk',
+      languageRetry: true,
+    });
+    expect(messages.user).toContain('previous answer used the wrong language');
+  });
+
+  it('detects explanations written in the wrong language', () => {
+    const english = [
+      "Candidate's seniority is listed as Middle, but the vacancy is for a Senior role.",
+    ];
+    const ukrainian = ['Досвід кандидата відповідає вимогам вакансії для розробника.'];
+    const russian = ['Опыт кандидата соответствует требованиям вакансии для разработчика.'];
+    expect(matchesEvaluationLanguage(english, 'uk')).toBe(false);
+    expect(matchesEvaluationLanguage(ukrainian, 'uk')).toBe(true);
+    expect(matchesEvaluationLanguage(russian, 'uk')).toBe(false);
+    expect(matchesEvaluationLanguage(russian, 'ru')).toBe(true);
+    expect(matchesEvaluationLanguage(ukrainian, 'ru')).toBe(false);
   });
 });
 

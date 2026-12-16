@@ -35,6 +35,7 @@ import type {
   ApplicationSubmitResult,
   AvailabilityStatus,
   Evaluation,
+  EvaluationLocale,
   VacancyClearResult,
   EvaluationRunStatus,
   CoverLetterBatchScope,
@@ -151,12 +152,13 @@ export interface CommonDesktopApi {
     getStatus(): Promise<IpcResult<AvailabilityStatus>>;
   };
   evaluation: {
-    run(id: string): Promise<IpcResult<Evaluation>>;
-    retry(id: string): Promise<IpcResult<Evaluation>>;
+    run(id: string, locale?: EvaluationLocale): Promise<IpcResult<Evaluation>>;
+    retry(id: string, locale?: EvaluationLocale): Promise<IpcResult<Evaluation>>;
     start(
       limit?: number,
       scope?: VacancyFormScope,
       repeat?: boolean,
+      locale?: EvaluationLocale,
     ): Promise<IpcResult<EvaluationRunStatus>>;
     stop(): Promise<IpcResult<EvaluationRunStatus>>;
     getStatus(): Promise<IpcResult<EvaluationRunStatus>>;

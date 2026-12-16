@@ -82,13 +82,22 @@ export const commonApi: CommonDesktopApi = {
     getStatus: () => ipcRenderer.invoke(IPC_CHANNELS.availabilityGetStatus),
   },
   evaluation: {
-    run: (id) => ipcRenderer.invoke(IPC_CHANNELS.evaluationRun, { id }),
-    retry: (id) => ipcRenderer.invoke(IPC_CHANNELS.evaluationRetry, { id }),
-    start: (limit, scope, repeat) =>
+    run: (id, locale) =>
+      ipcRenderer.invoke(IPC_CHANNELS.evaluationRun, {
+        id,
+        ...(locale ? { locale } : {}),
+      }),
+    retry: (id, locale) =>
+      ipcRenderer.invoke(IPC_CHANNELS.evaluationRetry, {
+        id,
+        ...(locale ? { locale } : {}),
+      }),
+    start: (limit, scope, repeat, locale) =>
       ipcRenderer.invoke(IPC_CHANNELS.evaluationStart, {
         ...(limit ? { limit } : {}),
         ...(scope ? { scope } : {}),
         ...(repeat ? { repeat: true } : {}),
+        ...(locale ? { locale } : {}),
       }),
     stop: () => ipcRenderer.invoke(IPC_CHANNELS.evaluationStop),
     getStatus: () => ipcRenderer.invoke(IPC_CHANNELS.evaluationGetStatus),

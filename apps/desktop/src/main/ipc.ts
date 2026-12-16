@@ -350,16 +350,16 @@ export async function registerIpcHandlers(): Promise<void> {
   );
 
   expose(IPC_CHANNELS.evaluationRun, evaluationRunInputSchema, evaluationSchema, (input) =>
-    evaluateJob(input.id),
+    evaluateJob(input.id, input.locale),
   );
   expose(IPC_CHANNELS.evaluationRetry, evaluationRetryInputSchema, evaluationSchema, (input) =>
-    retryEvaluation(input.id),
+    retryEvaluation(input.id, input.locale),
   );
   expose(
     IPC_CHANNELS.evaluationStart,
     evaluationStartInputSchema,
     evaluationRunStatusSchema,
-    (input) => startEvaluationRun(input.limit, input.scope, input.repeat),
+    (input) => startEvaluationRun(input.limit, input.scope, input.repeat, input.locale),
   );
   expose(IPC_CHANNELS.evaluationStop, noInput, evaluationRunStatusSchema, stopEvaluationRun);
   expose(

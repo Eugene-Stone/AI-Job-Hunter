@@ -156,7 +156,14 @@ export type ScanStatus = z.infer<typeof scanStatusSchema>;
 
 export const scanStartSourceInputSchema = z.object({ sourceId: z.string().min(1) });
 
-export const evaluationRunInputSchema = z.object({ id: z.string().min(1) });
+export const evaluationLocaleSchema = z.enum(['uk', 'ru']);
+
+export type EvaluationLocale = z.infer<typeof evaluationLocaleSchema>;
+
+export const evaluationRunInputSchema = z.object({
+  id: z.string().min(1),
+  locale: evaluationLocaleSchema.default('uk'),
+});
 
 export const evaluationRetryInputSchema = evaluationRunInputSchema;
 
@@ -165,6 +172,8 @@ export const evaluationStartInputSchema = z.object({
   scope: vacancyFormScopeSchema.default('all'),
   /** Повторная пакетная оценка уже оценённых вакансий. */
   repeat: z.boolean().default(false),
+  /** Язык интерфейса для пояснений AI. */
+  locale: evaluationLocaleSchema.default('uk'),
 });
 
 export const evaluationRunStatusSchema = z.object({

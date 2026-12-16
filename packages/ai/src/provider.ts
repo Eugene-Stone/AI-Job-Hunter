@@ -1,6 +1,11 @@
 import { buildCoverLetterMessages, type CoverLetterInput } from './cover-letter';
 import { vacancyDecisionSchema, type VacancyDecision } from './decision';
-import { buildEvaluationMessages, type EvaluationProfile, type VacancyInput } from './prompt';
+import {
+  buildEvaluationMessages,
+  type EvaluationLanguage,
+  type EvaluationProfile,
+  type VacancyInput,
+} from './prompt';
 import {
   testOpenAICompatibleConnection,
   type OpenAICompatibleConfig,
@@ -54,6 +59,10 @@ export interface ClassificationInput {
   profile: EvaluationProfile;
   /** Opt-in дополнительный контекст: очищенный текст резюме. */
   resumeText?: string;
+  /** Язык интерфейса для пояснений AI. */
+  language?: EvaluationLanguage;
+  /** Повторный запрос после ответа не на том языке. */
+  languageRetry?: boolean;
 }
 
 export interface CoverLetterResult {
