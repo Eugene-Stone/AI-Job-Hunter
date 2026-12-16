@@ -28,7 +28,8 @@
     "package:personal": "pnpm --filter @ai-vacancy-hunter/desktop package:personal",
     "package:production": "pnpm --filter @ai-vacancy-hunter/desktop package:production",
     "check:release": "node scripts/check-release.mjs",
-    "release:production": "node scripts/release-production.mjs"
+    "release:production": "node scripts/release-production.mjs",
+    "install:linux": "node scripts/install-linux-desktop.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
