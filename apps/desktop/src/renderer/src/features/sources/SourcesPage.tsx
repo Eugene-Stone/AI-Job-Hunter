@@ -10,7 +10,7 @@ import { Badge } from '@/components/Badge';
 import { TextField, TextAreaField, SelectField } from '@/components/Form';
 import { Switch } from '@/components/Switch';
 import { ScanProgressPanel } from '@/components/ScanProgress';
-import { getIntlLocale, getLocale, t, type MessageKey } from '@/i18n';
+import { getIntlLocale, t, type MessageKey } from '@/i18n';
 import { errorMessage, unwrap } from '@/lib/ipc';
 
 import { isPlaceholderSourceUrl } from './source-url';
@@ -62,8 +62,7 @@ function formatDate(value: string | null): string {
 }
 
 function groupCountLabel(count: number): string {
-  const locale = getLocale() === 'uk' ? 'uk-UA' : 'ru-RU';
-  const form = new Intl.PluralRules(locale).select(count);
+  const form = new Intl.PluralRules(getIntlLocale()).select(count);
   if (form === 'one') return t('sources.groupCount.one');
   if (form === 'few') return t('sources.groupCount.few');
   return t('sources.groupCount.many');

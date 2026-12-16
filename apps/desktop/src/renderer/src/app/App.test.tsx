@@ -778,4 +778,25 @@ describe('application shell', () => {
       expect(document.documentElement).toHaveAttribute('lang', 'ru');
     });
   });
+  it('switches the full interface to English and translates settings and navigation', async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Налаштування' }));
+    const language = await screen.findByLabelText('Мова інтерфейсу');
+    fireEvent.change(language, { target: { value: 'en' } });
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Overview' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Sources' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Vacancies' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Profile & Documents' })).toBeInTheDocument();
+      expect(screen.getByText('AI Provider')).toBeInTheDocument();
+      expect(screen.getByText('Browser')).toBeInTheDocument();
+      expect(screen.getByText('Limits & pacing')).toBeInTheDocument();
+      expect(screen.getByText('Data & privacy')).toBeInTheDocument();
+      expect(window.localStorage.getItem('avh.locale')).toBe('en');
+      expect(document.documentElement).toHaveAttribute('lang', 'en');
+    });
+  });
 });

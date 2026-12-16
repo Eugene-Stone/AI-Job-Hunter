@@ -21,6 +21,7 @@ import {
 } from '@/components/Form';
 import { Switch } from '@/components/Switch';
 import { getIntlLocale, t } from '@/i18n';
+import { formatBytes } from '@/lib/format';
 import { errorMessage, unwrap } from '@/lib/ipc';
 import { showToast } from '@/lib/toast';
 import { StackFilterPanel } from './StackFilterPanel';
@@ -86,12 +87,6 @@ function toNumberOrNull(value: string): number | null {
   if (trimmed.length === 0) return null;
   const parsed = Number(trimmed);
   return Number.isFinite(parsed) ? parsed : null;
-}
-
-function formatBytes(size: number): string {
-  if (size < 1024) return `${size} Б`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} КБ`;
-  return `${(size / (1024 * 1024)).toFixed(1)} МБ`;
 }
 
 function formatDate(value: string): string {

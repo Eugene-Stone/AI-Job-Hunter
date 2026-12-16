@@ -278,6 +278,21 @@ describe('evaluation prompt privacy', () => {
     expect(sanitized).not.toContain('example.com');
     expect(sanitized.length).toBeLessThanOrEqual(MAX_EVALUATION_RESUME_CHARS + 1);
   });
+
+  it('builds and validates English evaluation messages', () => {
+    const messages = buildEvaluationMessages({ ...input, language: 'en', languageRetry: true });
+    expect(messages.system).toContain('Write ALL human-readable strings in English');
+    expect(messages.user).toContain('strictly in English');
+    expect(messages.user).toContain('All human-readable strings must be in English.');
+
+    expect(matchesEvaluationLanguage(['Strong match on React and TypeScript'], 'en')).toBe(true);
+    expect(matchesEvaluationLanguage(['Вакансія добре підходить за стеком React'], 'en')).toBe(
+      false,
+    );
+    expect(matchesEvaluationLanguage(['Вакансия хорошо подходит по стеку React'], 'en')).toBe(
+      false,
+    );
+  });
 });
 
 describe('listOpenAICompatibleModels', () => {
