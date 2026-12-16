@@ -29,6 +29,7 @@ node demo/seed-demo.mjs
 # 2. Слайды и скриншоты (опционально)
 node demo/generate-slides.mjs
 node demo/capture-screenshots.mjs
+node demo/capture-onboarding.mjs
 
 # 3. Демо-видео + GIF для README
 node demo/record-demo.mjs --final
