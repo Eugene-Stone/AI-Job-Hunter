@@ -1,6 +1,6 @@
 {
   "name": "@ai-vacancy-hunter/desktop",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "description": "AI Vacancy Hunter desktop application (Electron main, preload, React renderer)",
   "main": "./out/main/index.js",
