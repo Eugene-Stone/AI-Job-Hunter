@@ -253,6 +253,11 @@ function formatDate(value: string | null): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(getIntlLocale());
 }
 
+function formatEvaluationDuration(durationMs: number): string {
+  const seconds = Math.max(0, durationMs) / 1000;
+  return `${seconds.toFixed(1)} ${t('evaluation.secondsUnit')}`;
+}
+
 export function VacanciesPage(): ReactElement {
   const [sources, setSources] = useState<SourceDto[]>([]);
   const [items, setItems] = useState<JobListItem[]>([]);
@@ -2214,6 +2219,9 @@ function EvaluationBlock({
 
       <p className="muted-small">
         {evaluation.provider} · {evaluation.model} · {formatDate(evaluation.evaluatedAt)}
+        {evaluation.durationMs !== null
+          ? ` · ${t('evaluation.duration')}: ${formatEvaluationDuration(evaluation.durationMs)}`
+          : ''}
       </p>
 
       {aiRejectedButAllowed ? (

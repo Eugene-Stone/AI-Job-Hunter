@@ -334,6 +334,8 @@ export const ru = {
   'evaluation.provider': 'Провайдер',
   'evaluation.model': 'Модель',
   'evaluation.evaluatedAt': 'Оценено',
+  'evaluation.duration': 'Время оценки',
+  'evaluation.secondsUnit': 'с',
   'evaluation.noAutoApply':
     'Реальная отправка выполняется только вручную: кнопка «Отправить отклик» в карточке. Автоматических отправок нет.',
   'evaluation.run': 'Оценка от AI',

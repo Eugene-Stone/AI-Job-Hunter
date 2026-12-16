@@ -43,6 +43,7 @@ export const evaluationSchema = z.object({
   missingRequirements: z.array(z.string()),
   concerns: z.array(z.string()),
   hardExclusions: z.array(z.string()),
+  durationMs: z.number().int().nonnegative().nullable().default(null),
   evaluatedAt: z.string(),
 });
 

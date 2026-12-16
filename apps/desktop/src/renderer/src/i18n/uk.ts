@@ -330,6 +330,8 @@ export const uk = {
   'evaluation.provider': 'Провайдер',
   'evaluation.model': 'Модель',
   'evaluation.evaluatedAt': 'Оцінено',
+  'evaluation.duration': 'Час оцінки',
+  'evaluation.secondsUnit': 'с',
   'evaluation.noAutoApply':
     'Реальний відгук надсилається лише вручну — кнопкою в картці вакансії. Автоматичних відгуків немає.',
   'evaluation.run': 'Оцінювання AI',

@@ -109,6 +109,7 @@ export function toEvaluationDto(row: JobEvaluationRecord): Evaluation {
     missingRequirements: parseJsonArray(row.missingRequirementsJson),
     concerns: parseJsonArray(row.concernsJson),
     hardExclusions: parseJsonArray(row.hardExclusionsJson),
+    durationMs: row.durationMs ?? null,
     evaluatedAt: row.evaluatedAt.toISOString(),
   };
 }
@@ -138,6 +139,7 @@ async function saveAndApply(input: {
   concerns: string[];
   hardExclusions: string[];
   rawResponse: string | null;
+  durationMs: number;
   rejectionKind?: RejectionKind;
 }): Promise<Evaluation> {
   const db = getDatabase().db;
@@ -233,6 +235,7 @@ async function evaluateJobInternal(
     throw new HandlerError('UNAVAILABLE', 'Вакансия уже оценена');
   }
 
+  const startedAt = Date.now();
   const profile: CandidateProfile = await getProfile();
   const thresholds = await getEvaluationSettings();
 
@@ -261,6 +264,7 @@ async function evaluateJobInternal(
       concerns: [],
       hardExclusions: payload.hardExclusions,
       rawResponse: null,
+      durationMs: Date.now() - startedAt,
     });
     return { evaluation, usage: null };
   }
@@ -290,6 +294,7 @@ async function evaluateJobInternal(
       concerns: [],
       hardExclusions: [],
       rawResponse: null,
+      durationMs: Date.now() - startedAt,
     });
     return { evaluation, usage: null };
   }
@@ -422,6 +427,7 @@ async function evaluateJobInternal(
       concerns: ['Ошибка AI — требуется повторная проверка'],
       hardExclusions: [],
       rawResponse: null,
+      durationMs: Date.now() - startedAt,
     });
     return { evaluation, usage: null };
   }
@@ -453,6 +459,7 @@ async function evaluateJobInternal(
     concerns: decision.concerns,
     hardExclusions: [],
     rawResponse,
+    durationMs: Date.now() - startedAt,
   });
 
   return { evaluation, usage };

@@ -280,13 +280,16 @@ describe('job evaluation persistence', () => {
       concerns: ['Unclear seniority'],
       hardExclusions: [],
       rawResponse: '{"category":"REVIEW"}',
+      durationMs: 1250,
     });
 
     expect(saved.category).toBe('REVIEW');
+    expect(saved.durationMs).toBe(1250);
 
     const latest = await getLatestEvaluation(database.db, jobId!);
     expect(latest?.score).toBe(70);
     expect(latest?.model).toBe('Flash');
+    expect(latest?.durationMs).toBe(1250);
   });
 
   it('rejects illegal status transitions', async () => {

@@ -24,6 +24,7 @@ export interface SaveEvaluationInput {
   concerns: string[];
   hardExclusions: string[];
   rawResponse: string | null;
+  durationMs?: number | null;
 }
 
 export async function saveJobEvaluation(
@@ -47,6 +48,7 @@ export async function saveJobEvaluation(
       concernsJson: JSON.stringify(input.concerns),
       hardExclusionsJson: JSON.stringify(input.hardExclusions),
       rawResponseRedacted: input.rawResponse,
+      durationMs: input.durationMs ?? null,
       evaluatedAt: new Date(),
     })
     .returning();

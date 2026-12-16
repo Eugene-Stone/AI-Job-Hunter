@@ -102,6 +102,7 @@ export const jobEvaluations = sqliteTable(
     concernsJson: text('concerns_json').notNull().default('[]'),
     hardExclusionsJson: text('hard_exclusions_json').notNull().default('[]'),
     rawResponseRedacted: text('raw_response_redacted'),
+    durationMs: integer('duration_ms'),
     evaluatedAt: integer('evaluated_at', { mode: 'timestamp_ms' }).notNull().default(nowMs),
   },
   (table) => [index('job_evaluations_job_idx').on(table.jobId)],
