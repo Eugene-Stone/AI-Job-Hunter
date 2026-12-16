@@ -210,7 +210,7 @@ const curated = [
     workFormat: 'remote',
     salary: [70000, 95000, 'грн'],
     status: 'REVIEW',
-    score: 78,
+    score: 68,
     confidence: 0.72,
     available: true,
     form: true,
@@ -262,7 +262,7 @@ const curated = [
     workFormat: 'remote',
     salary: [3800, 5000, 'USD'],
     status: 'REVIEW',
-    score: 74,
+    score: 64,
     confidence: 0.68,
     available: true,
     form: true,
@@ -301,7 +301,7 @@ const curated = [
     workFormat: 'office',
     salary: [45000, 60000, 'грн'],
     status: 'REVIEW',
-    score: 71,
+    score: 62,
     confidence: 0.66,
     available: true,
     form: true,
@@ -799,7 +799,7 @@ function addEvaluation(job, category, score, confidence) {
     job_id: job.id,
     provider: 'openai-compatible',
     model: 'gpt-4o-mini',
-    prompt_version: '2026-01',
+    prompt_version: 'vacancy-eval-v5',
     category,
     score,
     confidence,
@@ -811,6 +811,7 @@ function addEvaluation(job, category, score, confidence) {
     concerns_json: json(category === 'MATCH' ? concernsPool.slice(0, 1) : concernsPool),
     hard_exclusions_json: json([]),
     raw_response_redacted: null,
+    duration_ms: 1400 + (evaluationCount % 8) * 420,
     evaluated_at: Math.round(job.discoveredAt + 15 * MINUTE),
   });
 }
@@ -824,15 +825,15 @@ for (const item of curated) {
 // Оценки остальных MATCH/REVIEW.
 for (const job of jobs) {
   if (job.status === 'MATCH' && !curated.some((item) => item.title === job.title)) {
-    addEvaluation(job, 'MATCH', 78 + (evaluationCount % 15), 0.74 + (evaluationCount % 18) / 100);
+    addEvaluation(job, 'MATCH', 76 + (evaluationCount % 17), 0.78 + (evaluationCount % 16) / 100);
   } else if (job.status === 'REVIEW' && !curated.some((item) => item.title === job.title)) {
-    addEvaluation(job, 'REVIEW', 58 + (evaluationCount % 14), 0.55 + (evaluationCount % 20) / 100);
+    addEvaluation(job, 'REVIEW', 45 + (evaluationCount % 22), 0.78 + (evaluationCount % 14) / 100);
   }
 }
 
 // Оценки отклонённых с kind = AI.
 for (const job of jobs.filter((candidate) => candidate.rejectionKind === 'AI')) {
-  addEvaluation(job, 'REJECT', 24 + (evaluationCount % 20), 0.6 + (evaluationCount % 20) / 100);
+  addEvaluation(job, 'REJECT', 8 + (evaluationCount % 18), 0.6 + (evaluationCount % 20) / 100);
 }
 
 // --- Проверки (review items) ------------------------------------------------
@@ -914,8 +915,20 @@ insert('app_settings', {
 
 // Сформированное письмо для первой вакансии (карточка в галерее).
 const firstJob = jobs[0];
-const letterText =
-  'Вітаю! Мене зацікавила вакансія Senior React Engineer у Nova Digital. Останні шість років я розробляю інтерфейси на React і TypeScript: від дизайн-системи до складних форм і таблиць із великими даними. У попередній команді переписала легасі-модуль на Next.js, що зменшило час завантаження на 40%. Працюю з тестами (Vitest, Playwright) і беру участь у code review. Буду рада розповісти докладніше на інтервʼю. Портфоліо: example.com/portfolio, GitHub: github.com/olena-kovalchuk, LinkedIn: linkedin.com/in/olena-kovalchuk.';
+const letterText = `Вітаю!
+
+Мене зацікавила вакансія Senior React Engineer у Nova Digital. Останні шість років я розробляю інтерфейси на React і TypeScript: від дизайн-системи до складних форм і таблиць із великими даними. У попередній команді переписала легасі-модуль на Next.js, що зменшило час завантаження на 40%.
+
+Працюю з тестами (Vitest, Playwright) і беру участь у code review.
+
+Портфоліо: https://example.com/portfolio
+GitHub: https://github.com/olena-kovalchuk
+LinkedIn: https://www.linkedin.com/in/olena-kovalchuk
+
+Буду рада розповісти докладніше на інтервʼю.
+
+З повагою,
+Олена Ковальчук`;
 insert('app_settings', {
   key: `applications.generatedCoverLetter.${firstJob.id}`,
   value_json: json({
@@ -923,9 +936,34 @@ insert('app_settings', {
     text: letterText,
     model: 'gpt-4o-mini',
     generatedAt: iso(now - 12 * MINUTE),
+    durationMs: 2450,
     hash: sha256(letterText),
   }),
   updated_at: now - 12 * MINUTE,
+});
+
+// Настройки писем для демо: украинский язык и лимит 800 символов.
+insert('app_settings', {
+  key: 'settings.coverLetters',
+  value_json: json({ defaultLanguage: 'uk', maxCharacters: 800 }),
+  updated_at: now - 3 * DAY,
+});
+
+// Настройки оценки AI и заполненный фильтр стека для наглядности профиля.
+insert('app_settings', {
+  key: 'settings.evaluation',
+  value_json: json({
+    minMatchScore: 70,
+    minConfidence: 0.75,
+    useResumeInEvaluation: false,
+    stackFilter: {
+      enabled: false,
+      skills: ['React', 'TypeScript', 'Next.js', 'Node.js', 'GraphQL', 'Playwright'],
+      requiredTechnologies: ['React', 'Next.js'],
+      undesirableTechnologies: ['Angular', 'Vue.js', 'PHP', 'Laravel'],
+    },
+  }),
+  updated_at: now - 3 * DAY,
 });
 
 // --- Итоги ----------------------------------------------------------------

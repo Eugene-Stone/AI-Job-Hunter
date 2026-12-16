@@ -1,6 +1,6 @@
 # AI Vacancy Hunter
 
-<img src="apps/desktop/resources/icon.png" width="76" alt="AI Vacancy Hunter" align="right" />
+<img src="docs/images/logo.png" width="76" alt="AI Vacancy Hunter" align="right" />
 
 [![Release](https://img.shields.io/github/v/release/Eugene-Stone/AI-Vacancy-Hunter?color=2f6fed&label=release)](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/releases/latest)
 [![CI](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/actions/workflows/ci.yml)

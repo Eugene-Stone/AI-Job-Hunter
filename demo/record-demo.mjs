@@ -50,8 +50,10 @@ if (!existsSync(binary)) {
 rmSync(framesDir, { recursive: true, force: true });
 mkdirSync(framesDir, { recursive: true });
 
+const spawnEnv = { ...process.env, AVH_USER_DATA_DIR: demoData };
+delete spawnEnv['ELECTRON_RUN_AS_NODE'];
 const app = spawn(binary, [`--remote-debugging-port=${port}`], {
-  env: { ...process.env, AVH_USER_DATA_DIR: demoData },
+  env: spawnEnv,
   stdio: 'ignore',
   // Своя группа процессов, чтобы надёжно гасить Electron и всех его helper-процессов.
   detached: process.platform !== 'win32',

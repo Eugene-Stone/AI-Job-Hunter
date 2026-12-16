@@ -15,11 +15,15 @@ const repoRoot = resolve(here, '..');
 const demoData = join(here, 'user-data');
 const outDir = join(here, 'screenshots');
 const port = 9600 + Math.floor(Math.random() * 300);
-const appBundle = process.arch === 'arm64' ? 'mac-arm64' : 'mac';
-const appBinary = join(
-  repoRoot,
-  `release/production/${appBundle}/AI Vacancy Hunter.app/Contents/MacOS/AI Vacancy Hunter`,
-);
+function appBinary() {
+  if (process.env['AVH_APP_BINARY']) return process.env['AVH_APP_BINARY'];
+  const bundle = process.arch === 'arm64' ? 'mac-arm64' : 'mac';
+  return join(
+    repoRoot,
+    `release/production/${bundle}/AI Vacancy Hunter.app/Contents/MacOS/AI Vacancy Hunter`,
+  );
+}
+const appPath = appBinary();
 
 const VIEWPORT = { width: 1600, height: 1000 };
 const SCALE = 1;
@@ -29,8 +33,10 @@ const sleep = (ms) => new Promise((resolvePromise) => setTimeout(resolvePromise,
 
 mkdirSync(outDir, { recursive: true });
 
-const app = spawn(appBinary, [`--remote-debugging-port=${port}`], {
-  env: { ...process.env, AVH_USER_DATA_DIR: demoData },
+const spawnEnv = { ...process.env, AVH_USER_DATA_DIR: demoData };
+delete spawnEnv['ELECTRON_RUN_AS_NODE'];
+const app = spawn(appPath, [`--remote-debugging-port=${port}`], {
+  env: spawnEnv,
   stdio: 'ignore',
   // Своя группа процессов, чтобы надёжно гасить Electron и всех его helper-процессов.
   detached: process.platform !== 'win32',
@@ -231,10 +237,20 @@ await shot('sources');
 await goTo('/profile', 'Профіль');
 await shot('profile');
 
-// Нижняя часть профиля: резюме и базовое сопроводительное письмо.
+// Нижняя часть профиля: фильтр стека, резюме и базовое сопроводительное письмо.
 await evaluate(`(() => {
   const container = document.querySelector('.workspace__content') ?? document.scrollingElement;
-  container.scrollTop = container.scrollHeight;
+  const headings = [...document.querySelectorAll('.panel__title')];
+  const stackHeading = headings.find((el) =>
+    (el.textContent ?? '').includes('Фільтр технологічного стеку'),
+  );
+  const target = stackHeading?.closest('.panel');
+  if (container && target) {
+    container.scrollTop +=
+      target.getBoundingClientRect().top - container.getBoundingClientRect().top - 18;
+  } else if (container) {
+    container.scrollTop = container.scrollHeight;
+  }
   return true;
 })()`);
 await sleep(700);

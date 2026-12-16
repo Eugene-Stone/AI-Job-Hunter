@@ -11,12 +11,12 @@
 
 ## Скрипты
 
-| Файл                      | Назначение                                                                                                      |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `seed-demo.mjs`           | Создаёт `demo/user-data/` с БД, вымышленными 160 вакансиями, оценками, профилем, демо-CV и письмом.             |
-| `generate-slides.mjs`     | Рендерит интро/аутро слайды для демо-видео (`demo/video/intro.png`, `outro.png`).                               |
-| `capture-screenshots.mjs` | Снимает скриншоты Production-сборки в `demo/screenshots/`.                                                      |
-| `record-demo.mjs`         | Записывает демо-видео через CDP screencast; с `--final` собирает `docs/media/demo.mp4` и `docs/media/demo.gif`. |
+| Файл                      | Назначение                                                                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `seed-demo.mjs`           | Создаёт `demo/user-data/` с БД, вымышленными 160 вакансиями, оценками, профилем, демо-CV и письмом.                                     |
+| `generate-slides.mjs`     | Рендерит интро/аутро слайды для демо-видео (`demo/video/intro.png`, `outro.png`).                                                       |
+| `capture-screenshots.mjs` | Снимает скриншоты Production-сборки в `demo/screenshots/`.                                                                              |
+| `record-demo.mjs`         | Записывает демо-видео покадрово через CDP `Page.captureScreenshot`; с `--final` собирает `docs/media/demo.mp4` и `docs/media/demo.gif`. |
 
 ## Порядок запуска
 
@@ -41,4 +41,16 @@ node demo/record-demo.mjs --final
 материалы в `docs/media/` и `docs/images/`.
 
 Для записи на Windows/другой машине можно указать путь к бинарнику приложения
-переменной `AVH_APP_BINARY`.
+переменной `AVH_APP_BINARY` (поддерживается и в `capture-screenshots.mjs`, и в
+`record-demo.mjs`).
+
+## Куда попадают готовые материалы
+
+- `docs/media/demo.mp4` и `docs/media/demo.gif` — демо для README;
+- `docs/images/app/overview-light.png` — свежий скриншот «Огляду» (1600×1000)
+  из `demo/screenshots/overview@2x.png`;
+- `docs/images/social-preview.png` — пересобирается командой
+  `env -u ELECTRON_RUN_AS_NODE node scripts/generate-social-preview.mjs`;
+- в соседнем репозитории `../AI-Vacancy-Hunter-Site`: скриншоты
+  `public/assets/img/screenshot-*.png`, видео `public/assets/media/demo.mp4`
+  и обложка `public/assets/img/og-cover.png`.
