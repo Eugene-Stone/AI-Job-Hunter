@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sourceCreateSchema } from '@ai-vacancy-hunter/domain';
+import { eq } from 'drizzle-orm';
 import { createDatabase, type AppDatabase } from '../client';
+import { jobs } from '../schema';
 import { removeTestDir } from '../test-support/remove-test-dir';
 import { createSource } from './sources';
 import {
@@ -88,6 +90,38 @@ describe('jobs repository', () => {
     const rows = await listJobs(database.db, { limit: 10, offset: 0 });
     expect(rows.total).toBe(1);
     expect(rows.items[0]?.title).toContain('updated');
+  });
+
+  it('keeps list order stable when a job is updated at the same discovered time', async () => {
+    const sourceId = await makeSource();
+    await saveCollectedJobs(database.db, sourceId, [
+      job({
+        externalId: 'first',
+        canonicalUrl: 'https://djinni.co/jobs/900001-first/',
+        title: 'First job',
+      }),
+      job({
+        externalId: 'second',
+        canonicalUrl: 'https://djinni.co/jobs/900002-second/',
+        title: 'Second job',
+      }),
+    ]);
+
+    const sameTime = new Date('2026-12-15T10:00:00.000Z');
+    await database.db
+      .update(jobs)
+      .set({ discoveredAt: sameTime, createdAt: sameTime })
+      .where(eq(jobs.sourceId, sourceId));
+
+    const before = await listJobs(database.db, { limit: 10, offset: 0 });
+    expect(before.items.map((item) => item.title)).toEqual(['Second job', 'First job']);
+
+    const first = before.items.find((item) => item.title === 'First job');
+    expect(first).toBeTruthy();
+    await overrideJobStatus(database.db, first!.id, 'REVIEW');
+
+    const after = await listJobs(database.db, { limit: 10, offset: 0 });
+    expect(after.items.map((item) => item.title)).toEqual(['Second job', 'First job']);
   });
 
   it('sorts applied jobs by application time, newest first', async () => {

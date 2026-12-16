@@ -295,10 +295,12 @@ export async function listJobs(
     isNull(jobs.applicationAvailable),
   ];
 
+  // Для одинаковых discoveredAt используем стабильный порядок вставки (rowid),
+  // а не updatedAt: повторная оценка/проверка не должна менять сортировку списка.
   const orderBy =
     filters.sort === 'applied'
-      ? [desc(jobs.appliedAt), desc(jobs.discoveredAt)]
-      : [desc(jobs.discoveredAt), desc(jobs.updatedAt)];
+      ? [desc(jobs.appliedAt), desc(jobs.discoveredAt), desc(sql`jobs.rowid`)]
+      : [desc(jobs.discoveredAt), desc(sql`jobs.rowid`)];
 
   const items = await db
     .select(LIST_COLUMNS)
