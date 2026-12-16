@@ -282,7 +282,10 @@ const PROMPT_MARKERS = [
 ];
 
 const META_REASONING_PATTERN =
-  /\b(?:need|write|draft|let'?s\s+draft)\b[^\n]{0,80}\b(?:chars?|characters?|symbols?|words?)\b[^\n]{0,40}\b(?:including|under|limit|max|links?)\b/i;
+  /\b(?:need|write|draft|let'?s\s+draft)\b[^\n]{0,80}\b(?:chars?|characters?|symbols?|words?)\b[^\n]{0,40}\b(?:including|under|limit|max|links?)\b|(?:need|needs|have)\s+to\s+include\s+line\s+breaks?|\b(?:now\s+)?count(?:ing)?\s+(?:the\s+)?(?:characters?|chars?|words?|symbols?|line\s+breaks?)\b|\b(?:character|word|symbol)\s+count\b|\bi(?:'ll| will)\s+count\b|\blet'?s\s+count\b/i;
+
+const TRAILING_META_PATTERN =
+  /(?:^|\n)[ \t]*(?:(?:now|next|then|finally)[,:]?\s+)?(?:let'?s\s+count|let\s+me\s+count|i(?:'ll| will)\s+count|count(?:ing)?\s+(?:the\s+)?(?:characters?|chars?|words?|symbols?|line\s+breaks?)|(?:need|needs)\s+to\s+include\s+line\s+breaks?)/i;
 
 const CYRILLIC_PATTERN = /[А-Яа-яІіЇїЄєҐґ]/g;
 
@@ -404,11 +407,22 @@ function stripReasoningPreamble(text: string): string {
   return result;
 }
 
+/**
+ * Отрезает «хвост» с рассуждениями модели после подписи
+ * («Now count characters...», «I'll count characters...»).
+ */
+function stripTrailingMetaNotes(text: string): string {
+  const match = TRAILING_META_PATTERN.exec(text);
+  if (!match || match.index < 80) return text;
+  return text.slice(0, match.index).trimEnd();
+}
+
 function normalizeGeneratedText(raw: string): string {
   let text = raw.trim();
   const fenced = /^```(?:[a-z]+)?\s*([\s\S]*?)```$/i.exec(text);
   if (fenced?.[1]) text = fenced[1].trim();
   text = stripReasoningPreamble(text);
+  text = stripTrailingMetaNotes(text);
   text = text.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n');
   // Модель иногда отвечает markdown-ссылками — приводим их к простому тексту.
   text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1: $2');

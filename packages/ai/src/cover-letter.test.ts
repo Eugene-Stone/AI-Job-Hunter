@@ -121,6 +121,15 @@ describe('cover letter finalizer', () => {
     );
   });
 
+  it('strips trailing character-count reasoning after the signature', () => {
+    const raw =
+      "Вітаю!\n\nМаю досвід у розробці. Готовий долучитися до команди.\n\nLinkedIn: https://linkedin.com/in/eugene-stone\nGitHub: https://github.com/Eugene-Stone\nPortfolio: https://eugene-stone.onrender.com\n\nЗ повагою,\nЄвген Каменєв\n\nNow count characters. Need to include line breaks. Let's count roughly.\n\nI'll count characters including line breaks.";
+    const result = finalizeCoverLetterText(raw, links, 1000);
+    expect(result.endsWith('З повагою,\nЄвген Каменєв')).toBe(true);
+    expect(result).not.toContain('Now count characters');
+    expect(result).not.toContain('I will count characters');
+  });
+
   it('strips reasoning before a greeting without a draft label', () => {
     const raw =
       'Need Ukrainian letter, under 800 chars. Let me write it.\nВітаю!\n\nМаю досвід у розробці.\n\nЗ повагою,\nЄвген';
@@ -171,6 +180,11 @@ describe('cover letter validation', () => {
     expect(
       isPlausibleCoverLetter(
         "Need Ukrainian letter, under 800 chars including links. Links total: ~115. Let's draft ~600-700.",
+      ),
+    ).toBe(false);
+    expect(
+      isPlausibleCoverLetter(
+        "Вітаю!\n\nМаю досвід у розробці.\n\nЗ повагою,\nЄвген\n\nNow count characters. Need to include line breaks. Let's count roughly.",
       ),
     ).toBe(false);
   });
