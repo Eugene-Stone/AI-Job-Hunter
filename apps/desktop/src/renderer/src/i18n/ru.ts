@@ -33,6 +33,7 @@ export const ru = {
   'common.hidePanel': 'Скрыть',
   'common.more': 'Ещё',
   'common.error': 'Ошибка',
+  'common.secondsUnit': 'с',
   'common.save': 'Сохранить',
   'common.saving': 'Сохранение…',
   'common.saved': 'Сохранено',
@@ -335,7 +336,6 @@ export const ru = {
   'evaluation.model': 'Модель',
   'evaluation.evaluatedAt': 'Оценено',
   'evaluation.duration': 'Время оценки',
-  'evaluation.secondsUnit': 'с',
   'evaluation.noAutoApply':
     'Реальная отправка выполняется только вручную: кнопка «Отправить отклик» в карточке. Автоматических отправок нет.',
   'evaluation.run': 'Оценка от AI',
@@ -382,6 +382,7 @@ export const ru = {
     'ИИ проанализирует вакансию, резюме и письмо из профиля. Результат будет использован при отклике.',
   'application.generatedLetter': 'Сопроводительное письмо (ИИ)',
   'application.charactersUnit': 'символов',
+  'application.generationTime': 'Время генерации',
   'application.copyLetter': 'Копировать',
   'application.editLetter': 'Редактировать',
   'application.saveLetter': 'Сохранить',

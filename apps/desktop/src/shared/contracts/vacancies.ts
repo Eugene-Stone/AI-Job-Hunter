@@ -87,6 +87,7 @@ export const generatedCoverLetterSchema = z.object({
   text: z.string().max(1000),
   model: z.string(),
   generatedAt: z.string(),
+  durationMs: z.number().int().nonnegative().nullable().default(null),
 });
 
 export type GeneratedCoverLetter = z.infer<typeof generatedCoverLetterSchema>;

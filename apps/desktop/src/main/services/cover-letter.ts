@@ -34,6 +34,7 @@ const storedCoverLetterSchema = z.object({
   text: z.string().max(MAX_COVER_LETTER_CHARACTERS_LIMIT),
   model: z.string(),
   generatedAt: z.string(),
+  durationMs: z.number().int().nonnegative().nullable().default(null),
   hash: z.string(),
 });
 
@@ -55,6 +56,7 @@ function toDto(stored: StoredCoverLetter): GeneratedCoverLetter {
     text: stored.text,
     model: stored.model,
     generatedAt: stored.generatedAt,
+    durationMs: stored.durationMs ?? null,
   };
 }
 
@@ -85,6 +87,8 @@ export async function generateCoverLetterForJob(
   const db = getDatabase().db;
   const job = await getJob(db, jobId);
   if (!job) throw new HandlerError('NOT_FOUND', 'Вакансия не найдена');
+
+  const startedAt = Date.now();
 
   const cv = await readCvFile();
   if (!cv) {
@@ -235,11 +239,13 @@ export async function generateCoverLetterForJob(
     );
   }
 
+  const durationMs = Date.now() - startedAt;
   const stored: StoredCoverLetter = {
     jobId,
     text,
     model: config.model,
     generatedAt: new Date().toISOString(),
+    durationMs,
     hash: sha256(text),
   };
   await setSetting(db, storageKey(jobId), storedCoverLetterSchema, stored);
@@ -250,6 +256,7 @@ export async function generateCoverLetterForJob(
     links: links.length,
     provider: PROVIDER_NAME,
     language,
+    durationMs,
   });
 
   return toDto(stored);

@@ -253,9 +253,9 @@ function formatDate(value: string | null): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(getIntlLocale());
 }
 
-function formatEvaluationDuration(durationMs: number): string {
+function formatDurationSeconds(durationMs: number): string {
   const seconds = Math.max(0, durationMs) / 1000;
-  return `${seconds.toFixed(1)} ${t('evaluation.secondsUnit')}`;
+  return `${seconds.toFixed(1)} ${t('common.secondsUnit')}`;
 }
 
 export function VacanciesPage(): ReactElement {
@@ -1889,6 +1889,12 @@ export function VacanciesPage(): ReactElement {
                             : selected.generatedCoverLetter.text.length}{' '}
                           / {maxLetterCharacters} {t('application.charactersUnit')}
                         </span>
+                        {selected.generatedCoverLetter.durationMs !== null ? (
+                          <span className="adapter-tag">
+                            {t('application.generationTime')}:{' '}
+                            {formatDurationSeconds(selected.generatedCoverLetter.durationMs)}
+                          </span>
+                        ) : null}
                         {selectedCanGenerateLetter && !letterEditing ? (
                           <button
                             type="button"
@@ -2220,7 +2226,7 @@ function EvaluationBlock({
       <p className="muted-small">
         {evaluation.provider} · {evaluation.model} · {formatDate(evaluation.evaluatedAt)}
         {evaluation.durationMs !== null
-          ? ` · ${t('evaluation.duration')}: ${formatEvaluationDuration(evaluation.durationMs)}`
+          ? ` · ${t('evaluation.duration')}: ${formatDurationSeconds(evaluation.durationMs)}`
           : ''}
       </p>
 

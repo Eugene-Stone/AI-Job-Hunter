@@ -31,6 +31,7 @@ export const uk = {
   'common.hidePanel': 'Приховати',
   'common.more': 'Ще',
   'common.error': 'Помилка',
+  'common.secondsUnit': 'с',
   'common.save': 'Зберегти',
   'common.saving': 'Збереження…',
   'common.saved': 'Збережено',
@@ -331,7 +332,6 @@ export const uk = {
   'evaluation.model': 'Модель',
   'evaluation.evaluatedAt': 'Оцінено',
   'evaluation.duration': 'Час оцінки',
-  'evaluation.secondsUnit': 'с',
   'evaluation.noAutoApply':
     'Реальний відгук надсилається лише вручну — кнопкою в картці вакансії. Автоматичних відгуків немає.',
   'evaluation.run': 'Оцінювання AI',
@@ -378,6 +378,7 @@ export const uk = {
     'ШІ проаналізує вакансію, резюме та лист із профілю. Результат буде використано для відгуку.',
   'application.generatedLetter': 'Супровідний лист (ШІ)',
   'application.charactersUnit': 'символів',
+  'application.generationTime': 'Час генерації',
   'application.copyLetter': 'Копіювати',
   'application.editLetter': 'Редагувати',
   'application.saveLetter': 'Зберегти',
