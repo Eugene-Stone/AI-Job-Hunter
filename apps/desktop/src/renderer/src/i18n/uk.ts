@@ -55,6 +55,8 @@ export const uk = {
   'error.sourceDisabled': 'Джерело вимкнено. Увімкніть його, щоб сканувати.',
   'error.noSourcesForLogin':
     'Немає увімкнених джерел для входу. Спочатку увімкніть джерело на сторінці «Джерела».',
+  'error.systemBrowserRemove':
+    'Системний браузер не можна видалити із застосунку — видаліть його засобами ОС.',
 
   'dashboard.title': 'Огляд',
   'dashboard.subtitle': 'Стан програми та локальної бази даних',
@@ -677,6 +679,14 @@ export const uk = {
   'settings.browser.engine': 'Рушій',
   'settings.browser.camoufox': 'Camoufox (за замовчуванням)',
   'settings.browser.chromium': 'Chromium (Playwright)',
+  'settings.browser.firefox': 'Firefox (Playwright)',
+  'settings.browser.chrome': 'Google Chrome (системний)',
+  'settings.browser.brave': 'Brave (системний)',
+  'settings.browser.edge': 'Microsoft Edge (системний)',
+  'settings.browser.vivaldi': 'Vivaldi (системний)',
+  'settings.browser.opera': 'Opera (системний)',
+  'settings.browser.system-chromium': 'Chromium / Ungoogled Chromium (системний)',
+  'settings.browser.thorium': 'Thorium (системний)',
   'settings.browser.headless': 'Запускати без вікна (headless)',
   'settings.browser.debugWindow': 'Показувати вікно під час фонових перевірок (налагодження)',
   'settings.browser.debugWindowHint':

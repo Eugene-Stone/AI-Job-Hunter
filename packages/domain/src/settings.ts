@@ -17,9 +17,27 @@ export function defaultAiSettings(): AiSettings {
   return { baseUrl: DEFAULT_AI_BASE_URL, model: DEFAULT_AI_MODEL };
 }
 
-export const BROWSER_ENGINES = ['camoufox', 'chromium'] as const;
+export const MANAGED_BROWSER_ENGINES = ['camoufox', 'chromium', 'firefox'] as const;
 
+export const SYSTEM_CHROMIUM_ENGINES = [
+  'chrome',
+  'brave',
+  'edge',
+  'vivaldi',
+  'opera',
+  'system-chromium',
+  'thorium',
+] as const;
+
+export const BROWSER_ENGINES = [...MANAGED_BROWSER_ENGINES, ...SYSTEM_CHROMIUM_ENGINES] as const;
+
+export type ManagedBrowserEngine = (typeof MANAGED_BROWSER_ENGINES)[number];
+export type SystemChromiumEngine = (typeof SYSTEM_CHROMIUM_ENGINES)[number];
 export type BrowserEngine = (typeof BROWSER_ENGINES)[number];
+
+export function isSystemChromiumEngine(engine: BrowserEngine): engine is SystemChromiumEngine {
+  return (SYSTEM_CHROMIUM_ENGINES as readonly string[]).includes(engine);
+}
 
 export const browserSettingsSchema = z.object({
   engine: z.enum(BROWSER_ENGINES).default('camoufox'),

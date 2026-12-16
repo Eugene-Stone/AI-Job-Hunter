@@ -6,11 +6,17 @@ import {
   BrowserManager,
   CamoufoxProvider,
   ChromiumProvider,
+  FirefoxProvider,
+  SystemChromiumProvider,
   type BrowserAutomation,
   type BrowserProvider,
 } from '@ai-vacancy-hunter/browser';
 import { clearBrowserNotRunningErrors } from '@ai-vacancy-hunter/database';
-import type { BrowserEngine } from '@ai-vacancy-hunter/domain';
+import {
+  isSystemChromiumEngine,
+  type BrowserEngine,
+  type ManagedBrowserEngine,
+} from '@ai-vacancy-hunter/domain';
 import type { BrowserStatus } from '@shared/contracts';
 import { HandlerError } from '../errors';
 import { logger } from '../logger';
@@ -149,8 +155,17 @@ async function directorySize(directory: string): Promise<number> {
 let manager: BrowserManager | undefined;
 let managerEngine: BrowserEngine | undefined;
 
+const MANAGED_PROVIDER_FACTORIES: Record<ManagedBrowserEngine, () => BrowserProvider> = {
+  camoufox: () => new CamoufoxProvider(),
+  chromium: () => new ChromiumProvider(),
+  firefox: () => new FirefoxProvider(),
+};
+
 function createProvider(engine: BrowserEngine): BrowserProvider {
-  return engine === 'chromium' ? new ChromiumProvider() : new CamoufoxProvider();
+  if (isSystemChromiumEngine(engine)) {
+    return new SystemChromiumProvider(engine);
+  }
+  return MANAGED_PROVIDER_FACTORIES[engine]();
 }
 
 function profilePathFor(engine: BrowserEngine): string {
@@ -197,8 +212,14 @@ export async function getBrowserStorageInfo(): Promise<{
   installDir: string;
   sizeBytes: number;
 }> {
+  const settings = await getBrowserSettings();
   const status = await getBrowserStatus();
-  if (!status.installed || !status.installDir || !existsSync(status.installDir)) {
+  if (
+    isSystemChromiumEngine(settings.engine) ||
+    !status.installed ||
+    !status.installDir ||
+    !existsSync(status.installDir)
+  ) {
     return { installDir: status.installDir, sizeBytes: 0 };
   }
   return { installDir: status.installDir, sizeBytes: await directorySize(status.installDir) };

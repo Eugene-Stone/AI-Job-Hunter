@@ -778,4 +778,45 @@ describe('application shell', () => {
       expect(document.documentElement).toHaveAttribute('lang', 'ru');
     });
   });
+
+  it('lists all supported browser engines in settings and saves selection', async () => {
+    vi.mocked(window.api.browser.saveSettings).mockResolvedValue({
+      ok: true,
+      data: { engine: 'brave', headless: false, showBackgroundWindow: false },
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('link', { name: 'Налаштування' }));
+
+    const engineSelect = (await screen.findByLabelText('Рушій')) as HTMLSelectElement;
+    const values = Array.from(engineSelect.options).map((option) => option.value);
+    expect(values).toEqual([
+      'camoufox',
+      'chromium',
+      'firefox',
+      'chrome',
+      'brave',
+      'edge',
+      'vivaldi',
+      'opera',
+      'system-chromium',
+      'thorium',
+    ]);
+
+    fireEvent.change(engineSelect, { target: { value: 'brave' } });
+    const browserPanel = engineSelect.closest('section');
+    expect(browserPanel).not.toBeNull();
+    const saveButtons = screen.getAllByRole('button', { name: 'Зберегти' });
+    const browserSave = saveButtons.find((button) => browserPanel?.contains(button));
+    expect(browserSave).toBeDefined();
+    fireEvent.click(browserSave!);
+
+    await waitFor(() => {
+      expect(window.api.browser.saveSettings).toHaveBeenCalledWith({
+        engine: 'brave',
+        headless: false,
+        showBackgroundWindow: false,
+      });
+    });
+  });
 });

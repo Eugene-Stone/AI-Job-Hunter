@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import type { AsyncState } from '@/app/useIpcData';
 import {
+  BROWSER_ENGINES,
   COVER_LETTER_CHARACTERS_MAX,
   COVER_LETTER_CHARACTERS_MIN,
   type BrowserSettings,
@@ -1047,10 +1048,10 @@ export function SettingsPage(): ReactElement {
             onChange={(value) =>
               setBrowser({ ...browser, engine: value as BrowserSettings['engine'] })
             }
-            options={[
-              { value: 'camoufox', label: t('settings.browser.camoufox') },
-              { value: 'chromium', label: t('settings.browser.chromium') },
-            ]}
+            options={BROWSER_ENGINES.map((engine) => ({
+              value: engine,
+              label: t(`settings.browser.${engine}`),
+            }))}
           />
           {isPersonalEdition ? (
             <>
