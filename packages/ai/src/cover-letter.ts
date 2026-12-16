@@ -435,6 +435,86 @@ function normalizeGeneratedText(raw: string): string {
   return text.trim();
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const SIGNATURE_LINE_PATTERN =
+  /(^|\n)[ \t]*(з повагою|з найкращими побажаннями|best regards|kind regards|regards|sincerely|с уважением)/i;
+
+/**
+ * Приводит блок ссылок к аккуратному виду: каждая ссылка — с новой строки,
+ * блок отделён пустыми строками от текста письма и подписи. Модели часто
+ * склеивают «LinkedIn: … GitHub: … Portfolio: …» в одну строку абзаца.
+ */
+function formatCoverLetterLinks(text: string, links: CoverLetterLink[]): string {
+  if (links.length === 0) return text;
+
+  const labels = [...new Set(links.map((link) => link.label))].map(escapeRegExp).join('|');
+  const labelPattern = new RegExp(`(?:${labels})\\s*:\\s*$`, 'i');
+
+  const occurrences: Array<{ start: number; end: number; url: string }> = [];
+  for (const link of links) {
+    const index = text.indexOf(link.url);
+    if (index < 0) continue;
+    let start = index;
+    const prefix = text.slice(0, start);
+    const labelMatch = labelPattern.exec(prefix);
+    if (labelMatch) start -= labelMatch[0].length;
+    occurrences.push({ start, end: index + link.url.length, url: link.url });
+  }
+  if (occurrences.length === 0) return text;
+
+  occurrences.sort((a, b) => a.start - b.start);
+  const groups: Array<typeof occurrences> = [];
+  for (const occurrence of occurrences) {
+    const lastGroup = groups[groups.length - 1];
+    const last = lastGroup?.[lastGroup.length - 1];
+    if (lastGroup && last) {
+      const gap = text.slice(last.end, occurrence.start);
+      if (/^[\s,;•|/-]*$/.test(gap)) {
+        lastGroup.push(occurrence);
+        continue;
+      }
+    }
+    groups.push([occurrence]);
+  }
+
+  let result = '';
+  let cursor = 0;
+  for (const group of groups) {
+    const first = group[0]!;
+    const last = group[group.length - 1]!;
+    const urlsInGroup = new Set(group.map((item) => item.url));
+    const block = links
+      .filter((link) => urlsInGroup.has(link.url))
+      .map((link) => `${link.label}: ${link.url}`)
+      .join('\n');
+    result += text.slice(cursor, first.start);
+    result += `\n\n${block}\n\n`;
+    cursor = last.end;
+  }
+  result += text.slice(cursor);
+
+  result = result
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n[ \t]+/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  const signature = SIGNATURE_LINE_PATTERN.exec(result);
+  if (signature) {
+    const start = signature.index + signature[1]!.length;
+    if (start > 0) {
+      const before = result.slice(0, start).trimEnd();
+      const after = result.slice(start).trimStart();
+      result = `${before}\n\n${after}`;
+    }
+  }
+
+  return result;
+}
+
 function truncateAtWord(text: string, max: number): string {
   const trimmed = text.trim();
   if (trimmed.length <= max) return trimmed;
@@ -467,7 +547,7 @@ export function finalizeCoverLetterText(
   links: CoverLetterLink[],
   maxCharacters: number = MAX_COVER_LETTER_CHARACTERS,
 ): string {
-  const text = normalizeGeneratedText(raw);
+  const text = formatCoverLetterLinks(normalizeGeneratedText(raw), links);
   const missing = links.filter((link) => !text.includes(link.url));
 
   if (missing.length === 0) {

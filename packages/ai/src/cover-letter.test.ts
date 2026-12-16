@@ -112,6 +112,15 @@ describe('cover letter finalizer', () => {
     ).toBe('LinkedIn: https://linkedin.com/in/eugene-stone');
   });
 
+  it('formats inline links into a separate block with paragraphs', () => {
+    const raw =
+      'Вітаю!\n\nЗацікавила вакансія Full-Stack Game Developer у Frozeneon. Маю понад 10 років комерційного досвіду у веброзробці, впевнено володію TypeScript, JavaScript, Node.js та React. Працюю з клієнт-серверною архітектурою, REST API та реляційними базами даних, а також активно використовую AI-інструменти для налагодження коду. LinkedIn: https://linkedin.com/in/eugene-stone GitHub: https://github.com/Eugene-Stone Portfolio: https://eugene-stone.onrender.com Буду радий обговорити деталі співпраці.\n\nЗ повагою,\nЄвген Каменєв';
+    const result = finalizeCoverLetterText(raw, links, 800);
+    expect(result).toBe(
+      'Вітаю!\n\nЗацікавила вакансія Full-Stack Game Developer у Frozeneon. Маю понад 10 років комерційного досвіду у веброзробці, впевнено володію TypeScript, JavaScript, Node.js та React. Працюю з клієнт-серверною архітектурою, REST API та реляційними базами даних, а також активно використовую AI-інструменти для налагодження коду.\n\nLinkedIn: https://linkedin.com/in/eugene-stone\nGitHub: https://github.com/Eugene-Stone\nPortfolio: https://eugene-stone.onrender.com\n\nБуду радий обговорити деталі співпраці.\n\nЗ повагою,\nЄвген Каменєв',
+    );
+  });
+
   it('strips model reasoning and draft labels', () => {
     const raw =
       "Need Ukrainian letter, under 800 chars including links. Links total: 37 + 37 + 39ish = ~115 plus labels. Let's draft ~600-700.\n\nDraft:\n\nВітаю!\n\nМене зацікавила вакансія. Маю понад 10 років досвіду.\n\nЗ повагою,\nЄвген";
