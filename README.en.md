@@ -15,7 +15,8 @@ against your profile with AI, and helps you prepare a tailored application.
 
 **[Download the latest release](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/releases/latest)** ·
 [Website](https://ai-vacancy-hunter.vercel.app/) ·
-[Demo (MP4)](docs/media/demo.mp4)
+[Demo (MP4)](docs/media/demo.mp4) ·
+[Video on YouTube](https://youtu.be/xMRw75-QXEI)
 
 ![AI Vacancy Hunter demo](docs/media/demo.gif)
 
