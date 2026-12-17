@@ -2,8 +2,13 @@ import { existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type * as CamoufoxNamespace from 'camoufox';
-import type { BrowserContext, Page } from 'playwright-core';
-import { createPlaywrightAutomation } from './playwright-automation';
+import type { BrowserContext } from 'playwright-core';
+import {
+  closeBrowserContext,
+  createContextAutomation,
+  openContextPage,
+  readContextPageHtml,
+} from './playwright-context';
 import {
   BrowserError,
   type BrowserAutomation,
@@ -13,8 +18,6 @@ import {
 } from './provider';
 
 type CamoufoxModule = typeof CamoufoxNamespace;
-
-const NAVIGATION_TIMEOUT_MS = 45_000;
 
 /**
  * Camoufox по умолчанию может «представляться» другой ОС. Тогда браузер ожидает
@@ -136,77 +139,21 @@ export class CamoufoxProvider implements BrowserProvider {
   }
 
   async openPage(url: string): Promise<void> {
-    const context = this.context;
-    if (!context) {
-      throw new BrowserError('LAUNCH_FAILED', 'Браузер не запущен');
-    }
-
-    // Persistent context от Camoufox уже содержит стартовую пустую страницу.
-    // Переиспользуем её, иначе Firefox показывает второе окно на каждый open.
-    const pages = context.pages();
-    const page = pages[0] ?? (await context.newPage());
-
-    for (const extra of pages.slice(1)) {
-      if (extra.url() === 'about:blank') {
-        await extra.close().catch(() => undefined);
-      }
-    }
-
-    try {
-      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: NAVIGATION_TIMEOUT_MS });
-      await page.bringToFront();
-    } catch (error) {
-      throw new BrowserError(
-        'NAVIGATION_FAILED',
-        `Страница не загрузилась: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
+    await openContextPage(this.context, url);
   }
 
   async getPageHtml(): Promise<{ html: string; url: string }> {
-    const context = this.context;
-    if (!context) {
-      throw new BrowserError('LAUNCH_FAILED', 'Браузер не запущен');
-    }
-
-    const pages = context.pages();
-    const page = pages[0];
-    if (!page) {
-      throw new BrowserError('LAUNCH_FAILED', 'В браузере нет открытой страницы');
-    }
-
-    return { html: await page.content(), url: page.url() };
+    return readContextPageHtml(this.context);
   }
 
   getAutomation(): BrowserAutomation {
-    return createPlaywrightAutomation(() => this.requirePage());
-  }
-
-  private requirePage(): Page {
-    const context = this.context;
-    if (!context) {
-      throw new BrowserError('LAUNCH_FAILED', 'Браузер не запущен');
-    }
-    const page = context.pages()[0];
-    if (!page) {
-      throw new BrowserError('LAUNCH_FAILED', 'В браузере нет открытой страницы');
-    }
-    return page;
+    return createContextAutomation(() => this.context);
   }
 
   async close(): Promise<void> {
     const context = this.context;
     this.context = null;
-    if (!context) return;
-
-    try {
-      await context.close();
-    } catch (error) {
-      throw new BrowserError(
-        'CLOSE_FAILED',
-        `Не удалось закрыть браузер: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
+    await closeBrowserContext(context, 'браузер');
   }
 
   isRunning(): boolean {

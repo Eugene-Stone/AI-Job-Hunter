@@ -20,6 +20,8 @@ const backendErrorKeys: Partial<Record<string, MessageKey>> = {
   'Нет включённых источников для входа': 'error.noSourcesForLogin',
   'AI не смог сформировать корректное письмо: ответ получился незавершённым, слишком длинным или не на языке вакансии. Попробуйте ещё раз или измените максимальную длину письма в настройках.':
     'error.coverLetterRejected',
+  'Системный браузер нельзя удалить из приложения — удалите его средствами ОС':
+    'error.systemBrowserRemove',
 };
 const listeners = new Set<() => void>();
 

@@ -58,6 +58,8 @@ export const ru = {
   'error.sourceDisabled': 'Источник выключен. Включите его, чтобы сканировать.',
   'error.noSourcesForLogin':
     'Нет включённых источников для входа. Сначала включите источник на странице «Источники».',
+  'error.systemBrowserRemove':
+    'Системный браузер нельзя удалить из приложения — удалите его средствами ОС.',
 
   'dashboard.title': 'Обзор',
   'dashboard.subtitle': 'Состояние приложения и локальной базы данных',
@@ -680,6 +682,14 @@ export const ru = {
   'settings.browser.engine': 'Движок',
   'settings.browser.camoufox': 'Camoufox (по умолчанию)',
   'settings.browser.chromium': 'Chromium (Playwright)',
+  'settings.browser.firefox': 'Firefox (Playwright)',
+  'settings.browser.chrome': 'Google Chrome (системный)',
+  'settings.browser.brave': 'Brave (системный)',
+  'settings.browser.edge': 'Microsoft Edge (системный)',
+  'settings.browser.vivaldi': 'Vivaldi (системный)',
+  'settings.browser.opera': 'Opera (системный)',
+  'settings.browser.system-chromium': 'Chromium / Ungoogled Chromium (системный)',
+  'settings.browser.thorium': 'Thorium (системный)',
   'settings.browser.headless': 'Запускать без окна (headless)',
   'settings.browser.debugWindow': 'Показывать окно при фоновых проверках (отладка)',
   'settings.browser.debugWindowHint':
