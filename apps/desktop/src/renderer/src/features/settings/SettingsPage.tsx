@@ -23,22 +23,11 @@ import { Badge } from '@/components/Badge';
 import { CheckboxField, SelectField, TextField } from '@/components/Form';
 import { ModelCombobox } from '@/components/ModelCombobox';
 import { useTheme, type ThemeMode } from '@/app/theme';
-import { getLocale, setLocale, t, type Locale } from '@/i18n';
+import { getLocale, isLocale, localizeBackendError, setLocale, t, type Locale } from '@/i18n';
 import { isPersonalEdition } from '@shared/edition';
+import { formatBytes } from '@/lib/format';
 import { errorMessage, unwrap } from '@/lib/ipc';
 import { showToast } from '@/lib/toast';
-
-function formatBytes(size: number): string {
-  if (size <= 0) return '0 Б';
-  const units = ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ'];
-  let value = size;
-  let index = 0;
-  while (value >= 1024 && index < units.length - 1) {
-    value /= 1024;
-    index += 1;
-  }
-  return `${value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[index]}`;
-}
 
 function phaseTone(phase: BrowserStatus['phase']): 'neutral' | 'success' | 'warning' | 'danger' {
   switch (phase) {
@@ -98,6 +87,7 @@ export function SettingsPage(): ReactElement {
   const languageOptions: Array<{ value: Locale; label: string }> = [
     { value: 'uk', label: t('settings.appearance.language.uk') },
     { value: 'ru', label: t('settings.appearance.language.ru') },
+    { value: 'en', label: t('settings.appearance.language.en') },
   ];
 
   const [ai, setAi] = useState<AiSettingsView | null>(null);
@@ -211,7 +201,7 @@ export function SettingsPage(): ReactElement {
         );
         setModels(result.models);
         if (!result.ok) {
-          setModelsMessage(result.message);
+          setModelsMessage(localizeBackendError(result.message));
         } else if (result.models.length > 0) {
           const firstModel = result.models[0] ?? '';
           setAi((prev) =>
@@ -284,9 +274,11 @@ export function SettingsPage(): ReactElement {
         }),
       );
       if (result.ok) {
-        setAiMessage(`${result.message} · ${result.latencyMs} мс`);
+        setAiMessage(
+          `${localizeBackendError(result.message)} · ${result.latencyMs} ${t('common.unit.ms')}`,
+        );
       } else {
-        setAiError(result.message);
+        setAiError(localizeBackendError(result.message));
       }
     } catch (caught) {
       setAiError(errorMessage(caught));
@@ -483,9 +475,9 @@ export function SettingsPage(): ReactElement {
     setExportMessage('');
     try {
       const result = await unwrap(window.api.app.exportDiagnostics());
-      if (result.exported) setExportMessage(result.message);
+      if (result.exported) setExportMessage(localizeBackendError(result.message));
       else if (result.message && !result.message.includes('отменён'))
-        setGlobalError(result.message);
+        setGlobalError(localizeBackendError(result.message));
     } catch (caught) {
       setGlobalError(errorMessage(caught));
     } finally {
@@ -500,9 +492,9 @@ export function SettingsPage(): ReactElement {
     try {
       const result = await unwrap(window.api.app.restoreData());
       if (result.prepared) {
-        setExportMessage(result.message);
+        setExportMessage(localizeBackendError(result.message));
       } else if (result.message && !result.message.includes('отменено')) {
-        setGlobalError(result.message);
+        setGlobalError(localizeBackendError(result.message));
       }
     } catch (caught) {
       setGlobalError(errorMessage(caught));
@@ -517,9 +509,9 @@ export function SettingsPage(): ReactElement {
     try {
       const result = await unwrap(window.api.app.exportData());
       if (result.exported) {
-        setExportMessage(result.message);
+        setExportMessage(localizeBackendError(result.message));
       } else if (result.message && result.message !== 'Экспорт отменён') {
-        setGlobalError(result.message);
+        setGlobalError(localizeBackendError(result.message));
       }
     } catch (caught) {
       setGlobalError(errorMessage(caught));
@@ -582,7 +574,7 @@ export function SettingsPage(): ReactElement {
           label={t('settings.appearance.language')}
           value={getLocale()}
           onChange={(value) => {
-            if (value === 'uk' || value === 'ru') setLocale(value);
+            if (isLocale(value)) setLocale(value);
           }}
           options={languageOptions}
         />
@@ -638,7 +630,9 @@ export function SettingsPage(): ReactElement {
             type="password"
             value={apiKey}
             onChange={setApiKey}
-            placeholder={ai.hasApiKey ? '•••••••• (сохранён)' : t('settings.ai.noKey')}
+            placeholder={
+              ai.hasApiKey ? t('settings.ai.apiKeyPlaceholderSaved') : t('settings.ai.noKey')
+            }
             hint={ai.hasApiKey ? t('settings.ai.apiKeySaved') : t('settings.ai.apiKeyHint')}
             autoComplete="off"
           />

@@ -3,7 +3,7 @@ import type { CandidateProfile } from '@ai-vacancy-hunter/domain';
 export const PROMPT_VERSION = 'vacancy-eval-v5';
 export const MAX_EVALUATION_RESUME_CHARS = 6000;
 
-export type EvaluationLanguage = 'uk' | 'ru';
+export type EvaluationLanguage = 'uk' | 'ru' | 'en';
 
 export interface VacancyInput {
   title: string;
@@ -172,6 +172,16 @@ explanation MUST be in Ukrainian. Keep JSON keys and enum values exactly as spec
 reasons, matchedRequirements, missingMandatoryRequirements, concerns. This rule overrides
 the vacancy language: even if the vacancy is written in English or Ukrainian, every
 explanation MUST be in Russian. Keep JSON keys and enum values exactly as specified.`,
+  en: `CRITICAL LANGUAGE RULE: Write ALL human-readable strings in English:
+reasons, matchedRequirements, missingMandatoryRequirements, concerns. This rule overrides
+the vacancy language: even if the vacancy is written in Ukrainian or Russian, every
+explanation MUST be in English. Keep JSON keys and enum values exactly as specified.`,
+};
+
+const LANGUAGE_NAME: Record<EvaluationLanguage, string> = {
+  uk: 'Ukrainian',
+  ru: 'Russian',
+  en: 'English',
 };
 
 export function buildEvaluationMessages(input: {
@@ -195,7 +205,7 @@ export function buildEvaluationMessages(input: {
     payload.candidateResumeText = resumeText;
   }
 
-  const languageName = language === 'uk' ? 'Ukrainian' : 'Russian';
+  const languageName = LANGUAGE_NAME[language];
   const retryNotice = input.languageRetry
     ? `\nIMPORTANT: Your previous answer used the wrong language. Rewrite ALL human-readable fields strictly in ${languageName}.\n`
     : '';
@@ -215,14 +225,15 @@ ${retryNotice}Return only the JSON object. All human-readable strings must be in
 const UKRAINIAN_LETTERS = /[ІіЇїЄєҐґ]/g;
 const RUSSIAN_LETTERS = /[ЫыЭэЪъЁё]/g;
 const CYRILLIC_LETTERS = /[А-Яа-яІіЇїЄєҐґ]/g;
+const LATIN_LETTERS = /[A-Za-z]/g;
 
 function countMatches(value: string, pattern: RegExp): number {
   return (value.match(pattern) ?? []).length;
 }
 
 /**
- * Проверяет, что пояснения AI написаны на языке интерфейса (uk/ru),
- * а не на языке англоязычной вакансии.
+ * Проверяет, что пояснения AI написаны на языке интерфейса (uk/ru/en),
+ * а не на другом языке вакансии.
  */
 export function matchesEvaluationLanguage(
   texts: readonly string[],
@@ -231,6 +242,10 @@ export function matchesEvaluationLanguage(
   const joined = texts.join('\n').trim();
   if (joined.length === 0) return true;
   const cyrillic = countMatches(joined, CYRILLIC_LETTERS);
+  if (language === 'en') {
+    const latin = countMatches(joined, LATIN_LETTERS);
+    return latin >= 8 ? cyrillic <= latin / 4 : latin > 0 && cyrillic === 0;
+  }
   if (cyrillic < 8) return false;
   const ukrainian = countMatches(joined, UKRAINIAN_LETTERS);
   const russian = countMatches(joined, RUSSIAN_LETTERS);

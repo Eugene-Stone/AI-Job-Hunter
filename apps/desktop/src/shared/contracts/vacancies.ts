@@ -158,7 +158,7 @@ export type ScanStatus = z.infer<typeof scanStatusSchema>;
 
 export const scanStartSourceInputSchema = z.object({ sourceId: z.string().min(1) });
 
-export const evaluationLocaleSchema = z.enum(['uk', 'ru']);
+export const evaluationLocaleSchema = z.enum(['uk', 'ru', 'en']);
 
 export type EvaluationLocale = z.infer<typeof evaluationLocaleSchema>;
 
