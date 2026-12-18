@@ -189,8 +189,25 @@ pnpm build:production && pnpm check:production
   **Production Edition**. Не згадуємо Personal Edition, автоматичне надсилання відгуків,
   пакетну відправку відгуків, ліміти відгуків, debug-перемикачі браузера та інші приховані
   personal-функції.
-- Статті для промо лежать у `_temp/promotion/article/` (не комітяться); поруч із
+- Статті для промо лежать у `_temp/promotion/articles/` (не комітяться); поруч із
   відформатованими версіями зберігаються копії `* (до форматирования).md`.
+
+## Промо-відео та Shorts у `_temp`
+
+- Робоча зона відео — `_temp/promotion/video/` (окремий git-репозиторій `_temp`, у
+  основний репозиторій не комітиться). Повна мапа, команди й правила — у
+  `_temp/promotion/video/README.md`; коміти й push для відео робити в `_temp/main`.
+- `shorts/` — промо-Short: `configs/`, `scripts/shorts-scripts-30.md`, `tools/`,
+  `archive/`, `short-01/`…`short-20/` (`sub-NN.png`, `short-NN-approved.mp4`).
+- `shorts-nonpromo/` — non-promo Shorts з такою самою верхньою структурою:
+  `configs/`, `scripts/` (`scripts.md`, `metadata.md`), `short-01/`…`short-05/`,
+  `README.md`, `TEMPLATE.md`, `build_nonpromo.py`.
+- `assets/` — спільні асети Shorts; `voice/shorts-voice/output/{promo,nonpromo}/` —
+  озвучка; `result/{shorts,shorts-nonpromo,long-video}/` — готові відео.
+- `sources/` — колишній `_work/` (записи й скрипти для довгого ролика та промо-Short);
+  `long-video/` — матеріали основного ролика для YouTube.
+- Обидва збирачі підтримують `--audio-only`; повний цикл перевірки ударень і збірки
+  описано в `_temp/promotion/video/README.md`.
 
 ## Реліз, лендинг і зовнішні ресурси
 
@@ -231,7 +248,7 @@ pnpm build:production && pnpm check:production
 - Обязательная структура: короткое вступление о себе и том, кому будет полезна статья; подзаголовки; примеры из собственного опыта; итоговый вывод.
 - Ссылки на проект размещать умеренно и ненавязчиво, 2–4 ссылки в конце статьи (ориентир — первая статья: GitHub, сайт, релиз/инструкция). Не вставлять ссылки в каждый абзац и не устраивать спам ссылками; примеры URL в блоках кода не считаются.
 - Публичные статьи пишем только о Production Edition (без Personal-функций). Длинные тире не используем; вместо «лендінг» пишем «сайт».
-- Черновики статей и исходники «до форматирования» лежат в `_temp/promotion/article/` (не коммитятся).
+- Черновики статей и исходники «до форматирования» лежат в `_temp/promotion/articles/` (не коммитятся).
 
 ## Карта документації
 
@@ -246,3 +263,5 @@ pnpm build:production && pnpm check:production
 - `docs/RELEASE.md`, `docs/RELEASE_CHECKLIST.md`, `docs/RELEASE_NOTES_0.1.0.md`.
 - `docs/WINDOWS_NOTES.md`, `docs/WINDOWS_BUILD_TZ.md`, `docs/REPOSITORY_INVENTORY.md`.
 - `docs/adapters/*.md` — опис адаптерів джерел.
+- `_temp/promotion/video/README.md` — локальна (gitignored) робоча зона промо-відео,
+  Shorts, озвучки та довгого ролика для YouTube.
