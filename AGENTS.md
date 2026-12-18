@@ -206,6 +206,9 @@ pnpm build:production && pnpm check:production
   озвучка; `result/{shorts,shorts-nonpromo,long-video}/` — готові відео.
 - `sources/` — колишній `_work/` (записи й скрипти для довгого ролика та промо-Short);
   `long-video/` — матеріали основного ролика для YouTube.
+- Проблемні слова з перевіреними удареннями для нових сценаріїв Shorts зберігаються
+  в `_temp/promotion/video/stress-dictionary.md`; список поповнюється після
+  прослуховування роликів. У сценариях одразу ставити `+` після наголошеної голосної.
 - Обидва збирачі підтримують `--audio-only`; повний цикл перевірки ударень і збірки
   описано в `_temp/promotion/video/README.md`.
 
