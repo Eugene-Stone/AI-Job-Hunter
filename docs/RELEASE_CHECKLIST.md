@@ -56,4 +56,8 @@
 - [ ] README содержит актуальную инструкцию установки.
 - [ ] В GitHub Release загружены только Production-артефакты (macOS x64/arm64 и Windows).
 - [ ] Проверены контрольные суммы/размеры артефактов.
+- [ ] Лендинг `../AI-Vacancy-Hunter-Site`: обновлены `RELEASE_VERSION` в
+  `src/app/components/sections/DownloadSection.tsx` (прямые ссылки на ассеты нового
+  релиза) и `softwareVersion` в `src/app/structured-data.json`; проверены ссылки
+  скачивания после деплоя Vercel.
 - [ ] Репозиторий переведён в публичный (по решению владельца).

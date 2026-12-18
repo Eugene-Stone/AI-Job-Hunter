@@ -226,6 +226,14 @@ pnpm build:production && pnpm check:production
   лише з явного дозволу. У ньому: star CTA, SEO keywords (uk/ru/en), structured data,
   помітка про необовʼязковий AI-ключ. Живий сайт може відставати від `main`, якщо
   Vercel не задеплоїв автоматично.
+- **Обовʼязково при кожному новому публічному релізі:** оновити версію на лендингу
+  `../AI-Vacancy-Hunter-Site`:
+  - `src/app/components/sections/DownloadSection.tsx` — константу `RELEASE_VERSION`
+    (від неї будуються прямі посилання на асети `releases/download/vX.Y.Z/...`;
+    перевірити шаблони імен `AI-Vacancy-Hunter-{version}-arm64.dmg`,
+    `...-x64.dmg`, `...-x64.exe` відповідно до фактичних асетів релізу);
+  - `src/app/structured-data.json` — `SoftwareApplication.softwareVersion`;
+  - після пушу перевірити деплой Vercel і доступність/скачування прямих посилань.
 - Корисні команди перевірки посилань/релізу: `gh release view v0.1.0 -R Eugene-Stone/AI-Vacancy-Hunter`,
   `curl -sIL <asset-url>`. Соціальні посилання на зірку ведуть на корінь репозиторію
   (`/stargazers` віддає 404 для ботів/curl).
