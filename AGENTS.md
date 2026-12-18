@@ -197,11 +197,12 @@ pnpm build:production && pnpm check:production
 - Робоча зона відео — `_temp/promotion/video/` (окремий git-репозиторій `_temp`, у
   основний репозиторій не комітиться). Повна мапа, команди й правила — у
   `_temp/promotion/video/README.md`; коміти й push для відео робити в `_temp/main`.
-- `shorts/` — промо-Short: `configs/`, `scripts/shorts-scripts-30.md`, `tools/`,
-  `archive/`, `short-01/`…`short-20/` (`sub-NN.png`, `short-NN-approved.mp4`).
+- `shorts/` — промо-Short: `configs/`, `scripts/scripts-UA.md`, `tools/`,
+  `projects/short-01/`…`projects/short-20/` (`sub-NN.png`, `short-NN-approved.mp4`).
 - `shorts-nonpromo/` — non-promo Shorts з такою самою верхньою структурою:
-  `configs/`, `scripts/` (`scripts.md`, `metadata.md`), `short-01/`…`short-05/`,
-  `README.md`, `TEMPLATE.md`, `build_nonpromo.py`.
+  `configs/`, `scripts/` (`scripts-UA.md`, `metadata.md`),
+  `projects/short-01/`…`projects/short-05/`, `README.md`, `TEMPLATE.md`,
+  `build_nonpromo.py`.
 - `assets/` — спільні асети Shorts; `voice/shorts-voice/output/{promo,nonpromo}/` —
   озвучка; `result/{shorts,shorts-nonpromo,long-video}/` — готові відео.
 - `sources/` — колишній `_work/` (записи й скрипти для довгого ролика та промо-Short);
