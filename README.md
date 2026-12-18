@@ -16,7 +16,7 @@
 **[Завантажити останню версію](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/releases/latest)** ·
 [Сайт проєкту](https://ai-vacancy-hunter.vercel.app/) ·
 [Демо (MP4)](docs/media/demo.mp4) ·
-[Відео на YouTube](https://youtu.be/xMRw75-QXEI)
+<a href="https://youtu.be/xMRw75-QXEI" target="_blank" rel="noopener noreferrer">Відео на YouTube</a>
 
 ![Демо AI Vacancy Hunter](docs/media/demo.gif)
 
