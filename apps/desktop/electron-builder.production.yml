@@ -14,6 +14,7 @@ files:
 asar: true
 
 afterPack: resources/after-pack.cjs
+afterAllArtifactBuild: resources/after-all-artifact-build.cjs
 
 mac:
   category: public.app-category.productivity
@@ -44,5 +45,14 @@ nsis:
 
 linux:
   icon: resources/icon.png
+  category: Utility
+  executableName: ai-vacancy-hunter
+  syncDesktopName: true
+  maintainer: Eugene Stone <noreply@github.com>
+  vendor: Eugene Stone
+  synopsis: Local desktop app for collecting and evaluating job vacancies
+  description: Local desktop app that collects vacancies, removes duplicates, evaluates fit with AI, and prepares cover letters.
   target:
-    - AppImage
+    - target: AppImage
+      arch:
+        - x64
