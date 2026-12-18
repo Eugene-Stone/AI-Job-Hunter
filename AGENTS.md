@@ -205,11 +205,16 @@ pnpm build:production && pnpm check:production
   `build_nonpromo.py`.
 - `assets/` — спільні асети Shorts; `voice/shorts-voice/output/{promo,nonpromo}/` —
   озвучка; `result/{shorts,shorts-nonpromo,long-video}/` — готові відео.
-- `sources/` — колишній `_work/` (записи й скрипти для довгого ролика та промо-Short);
-  `long-video/` — матеріали основного ролика для YouTube.
+- `sources/recording/` — записи вікна програми, таймлайни й `record-full.mjs`;
+  решта `sources/` — матеріали довгого ролика; `long-video/` — матеріали основного
+  ролика для YouTube.
 - Проблемні слова з перевіреними удареннями для нових сценаріїв Shorts зберігаються
   в `_temp/promotion/video/stress-dictionary.md`; список поповнюється після
   прослуховування роликів. У сценариях одразу ставити `+` після наголошеної голосної.
+  Після зміни словника генерувати демо `voice/shorts-voice/generate_stress_demo.py`
+  (`output/stress-demo/stress-demo.wav` / `.mp3`, список — `stress-demo.txt`).
+  Обидва збирачі перед збіркою автоматично запускають `_temp/promotion/video/stress_check.py`
+  і зупиняються, якщо сценарії не відповідають словнику.
 - Обидва збирачі підтримують `--audio-only`; повний цикл перевірки ударень і збірки
   описано в `_temp/promotion/video/README.md`.
 - Помічені зміни користувача в `_temp` (нові або відредаговані файли, зокрема в
