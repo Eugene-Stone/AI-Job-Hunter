@@ -213,6 +213,8 @@ pnpm build:production && pnpm check:production
   `recording/` (сирі записи; у `google-api/recording/` не комітяться),
   `voice/`, `youtube/`; у `video-1/` ще `sources/` (картки, музика, скрипти монтажу).
   Готові відео — `result/long-video/video-1*.mp4` (нові — туди ж).
+  Аудіо довгих відео зберігаємо лише в одному форматі — WAV (`audio-N.wav` за
+  розділами й `voiceover.wav` цілком); дублюючі MP3 не створюємо.
 - `shorts/configs/*.json` посилаються на записи `long-video/video-1/recording/...`;
   старого `sources/recording/` і `sources/` більше немає.
 - Озвучка довгих відео — за тими самими правилами, що й Shorts: Supertonic 3 (F2,
