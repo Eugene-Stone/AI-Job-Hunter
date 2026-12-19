@@ -212,7 +212,9 @@ pnpm build:production && pnpm check:production
   проєкту свої `scripts/` (`script-UA.md`, `script-UA-pauses.md`, `metadata.md`),
   `recording/` (сирі записи; у `google-api/recording/` не комітяться),
   `voice/`, `youtube/`; у `video-1/` ще `sources/` (картки, музика, скрипти монтажу).
-  Готові відео — `result/long-video/video-1*.mp4` (нові — туди ж).
+  Готові відео — `result/long-video/`: `<назва>.mp4` (готовий варіант: голос +
+  музика), `<назва>-silent.mp4` (лише відеоряд, без звуку), `<назва>-music.mp4`
+  (лише фонова музика, без озвучки). Приставку `-voiced` не використовуємо.
   Аудіо довгих відео зберігаємо лише в одному форматі — WAV (`audio-N.wav` за
   розділами й `voiceover.wav` цілком); дублюючі MP3 не створюємо.
 - `shorts/configs/*.json` посилаються на записи `long-video/video-1/recording/...`;
