@@ -200,21 +200,23 @@ pnpm build:production && pnpm check:production
 - `shorts/` — промо-Short: `configs/`, `scripts/` (`scripts-UA.md`, `metadata.md`), `tools/`,
   `projects/short-01/`…`projects/short-30/` (`sub-NN.png`, `short-NN-approved.mp4`).
 - `shorts-nonpromo/` — non-promo Shorts з такою самою верхньою структурою:
-  `configs/`, `scripts/` (`scripts-UA.md`, `metadata.md`),
-  `projects/short-01/`…`projects/short-05/`, `README.md`, `TEMPLATE.md`,
+  `configs/`, `scripts/` (`scripts-UA.md` і `metadata.md` — 100 сценаріїв і
+  метаданих; повні відео й конфіги наразі для `01–05` у
+  `projects/short-01/`…`projects/short-05/`), `README.md`, `TEMPLATE.md`,
   `build_nonpromo.py`.
 - `assets/` — спільні асети Shorts; `voice/shorts-voice/output/{promo,nonpromo}/` —
   озвучка; `result/{shorts,shorts-nonpromo,long-video}/` — готові відео.
 - `sources/recording/` — записи вікна програми, таймлайни й `record-full.mjs`;
   решта `sources/` — матеріали довгого ролика; `long-video/` — матеріали основного
   ролика для YouTube.
-- Проблемні слова з перевіреними удареннями для нових сценаріїв Shorts зберігаються
-  в `_temp/promotion/video/stress-dictionary.md`; список поповнюється після
-  прослуховування роликів. У сценариях одразу ставити `+` після наголошеної голосної.
-  Після зміни словника генерувати демо `voice/shorts-voice/generate_stress_demo.py`
-  (`output/stress-demo/stress-demo.wav` / `.mp3`, список — `stress-demo.txt`).
-  Обидва збирачі перед збіркою автоматично запускають `_temp/promotion/video/stress_check.py`
-  і зупиняються, якщо сценарії не відповідають словнику.
+- Проблемні слова з перевіреними удареннями для Shorts зберігаються в
+  `_temp/promotion/video/stress-dictionary.md` — це єдине місце з удареннями;
+  сценарії та конфіги пишуться без `+`. `generate_short_voice.py` застосовує
+  словник перед озвучкою автоматично. Після зміни словника генерувати демо
+  `voice/shorts-voice/generate_stress_demo.py` (`output/stress-demo/stress-demo.wav`
+  / `.mp3`, список — `stress-demo.txt`). Обидва збирачі перед збіркою автоматично
+  запускають `_temp/promotion/video/stress_check.py`, який перевіряє валідність
+  словника й відсутність ручних `+` у сценариях/конфігах.
 - Обидва збирачі підтримують `--audio-only`; повний цикл перевірки ударень і збірки
   описано в `_temp/promotion/video/README.md`.
 - Помічені зміни користувача в `_temp` (нові або відредаговані файли, зокрема в
