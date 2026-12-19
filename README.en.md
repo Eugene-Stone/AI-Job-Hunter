@@ -37,14 +37,16 @@ Instead of dozens of tabs, spreadsheets and repetitive actions:
 
 - **Vacancy collection** from supported platforms, including search and recommendations.
 - **Filters and sorting**: role, stack, work format, source, status.
-- **AI evaluation**: MATCH / REVIEW / REJECT with reasons, score and confidence.
+- **AI evaluation**: unified 0–100 score, MATCH / REVIEW / REJECT thresholds, explanations
+  in the UI language and evaluation duration.
 - **Personal exclusions**: rules that block unwanted vacancies before AI.
-- **Tailored cover letters**: up to 1000 characters, LinkedIn/GitHub/portfolio links,
-  language selection, manual editing and copying.
+- **Tailored cover letters**: configurable character limit (1000 by default), language
+  selection, LinkedIn/GitHub/portfolio links, manual editing and copying.
 - **Manual "Applied" mark**: the vacancy moves to history.
 - **Data export and restore** between macOS and Windows.
 - **Local-first**: your profile, CV, letters and API keys never leave your computer.
-- **Ukrainian and Russian UI**: Ukrainian is default, the language can be changed in settings.
+- **Ukrainian, Russian and English UI**: Ukrainian is default, the language can be changed
+  in settings.
 
 ## How it works
 
