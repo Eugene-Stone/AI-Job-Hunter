@@ -71,8 +71,12 @@ release/production/SHA256SUMS-macos.txt
 gh release create v<version> \
   release/production/*.dmg \
   --title "AI Vacancy Hunter <version>" \
-  --notes "Первый публичный релиз AI Vacancy Hunter (Production Edition)."
+  --notes-file docs/RELEASE_NOTES_<version>.md
 ```
+
+В описании релиза обязательно оставляйте в конце блок «Поділіться враженнями» с
+ссылками на GitHub, Issues и [опрос первых пользователей](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/issues/new?template=feedback.yml)
+(образец — в `docs/RELEASE_NOTES_0.1.3.md`).
 
 Загружать **только** Production-артефакты. Personal Edition в GitHub Releases не
 публикуется.
