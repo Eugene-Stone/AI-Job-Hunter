@@ -206,17 +206,31 @@ pnpm build:production && pnpm check:production
   `build_nonpromo.py`.
 - `assets/` — спільні асети Shorts; `voice/shorts-voice/output/{promo,nonpromo}/` —
   озвучка; `result/{shorts,shorts-nonpromo,long-video}/` — готові відео.
-- `sources/recording/` — записи вікна програми, таймлайни й `record-full.mjs`;
-  решта `sources/` — матеріали довгого ролика; `long-video/` — матеріали основного
-  ролика для YouTube.
-- Проблемні слова з перевіреними удареннями для Shorts зберігаються в
+- Довгі відео — `long-video/<проєкт>/`: зараз `video-1/` (основне відео для YouTube,
+  озвучка ElevenLabs — архів) і `google-api/` (нове відео про безкоштовний API-ключ
+  Google, сценарий і розкадровка готові, чекає запис Google AI Studio). У кожного
+  проєкту свої `scripts/` (`script-UA.md`, `script-UA-pauses.md`, `metadata.md`),
+  `recording/` (сирі записи; у `google-api/recording/` не комітяться),
+  `voice/`, `youtube/`; у `video-1/` ще `sources/` (картки, музика, скрипти монтажу).
+  Готові відео — `result/long-video/video-1*.mp4` (нові — туди ж).
+- `shorts/configs/*.json` посилаються на записи `long-video/video-1/recording/...`;
+  старого `sources/recording/` і `sources/` більше немає.
+- Озвучка довгих відео — за тими самими правилами, що й Shorts: Supertonic 3 (F2,
+  резерв F1/M1), ударення лише в `stress-dictionary.md`, сценарії без `+`, латиниця
+  фонетично, паузи `\PAUSE<N>\`, типографіка за `ua-text`. `generate_short_voice.py`
+  застосовує словник автоматично; `stress_check.py` перевіряє й
+  `long-video/*/scripts/script-UA*.md`. Після зміни словника перегенеровувати демо
+  `voice/shorts-voice/generate_stress_demo.py`. Деталі —
+  `_temp/promotion/video/long-video/README.md` і `voice/README.md`.
+- Проблемні слова з перевіреними удареннями для Shorts і довгих відео зберігаються в
   `_temp/promotion/video/stress-dictionary.md` — це єдине місце з удареннями;
   сценарії та конфіги пишуться без `+`. `generate_short_voice.py` застосовує
   словник перед озвучкою автоматично. Після зміни словника генерувати демо
   `voice/shorts-voice/generate_stress_demo.py` (`output/stress-demo/stress-demo.wav`
   / `.mp3`, список — `stress-demo.txt`). Обидва збирачі перед збіркою автоматично
   запускають `_temp/promotion/video/stress_check.py`, який перевіряє валідність
-  словника й відсутність ручних `+` у сценариях/конфігах.
+  словника й відсутність ручних `+` у сценаріях/конфігах; `stress_check.py --kind all`
+  додатково перевіряє сценарії довгих відео.
 - Обидва збирачі підтримують `--audio-only`; повний цикл перевірки ударень і збірки
   описано в `_temp/promotion/video/README.md`.
 - Помічені зміни користувача в `_temp` (нові або відредаговані файли, зокрема в
@@ -286,4 +300,5 @@ pnpm build:production && pnpm check:production
 - `docs/WINDOWS_NOTES.md`, `docs/WINDOWS_BUILD_TZ.md`, `docs/REPOSITORY_INVENTORY.md`.
 - `docs/adapters/*.md` — опис адаптерів джерел.
 - `_temp/promotion/video/README.md` — локальна (gitignored) робоча зона промо-відео,
-  Shorts, озвучки та довгого ролика для YouTube.
+  Shorts і довгих роликів; `_temp/promotion/video/long-video/README.md` — карта
+  довгих відео та єдині правила озвучки (як у Shorts).
