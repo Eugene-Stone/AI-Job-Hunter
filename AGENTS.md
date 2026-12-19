@@ -199,6 +199,8 @@ pnpm build:production && pnpm check:production
   `_temp/promotion/video/README.md`; коміти й push для відео робити в `_temp/main`.
 - `shorts/` — промо-Short: `configs/`, `scripts/` (`scripts-UA.md`, `metadata.md`), `tools/`,
   `projects/short-01/`…`projects/short-30/` (`sub-NN.png`, `short-NN-approved.mp4`).
+  Шаблон без вступного інтро (голос і відео з 0:00) і без нижньої кнопки
+  «Безкоштовно • macOS і Windows» на фоні.
 - `shorts-nonpromo/` — non-promo Shorts з такою самою верхньою структурою:
   `configs/`, `scripts/` (`scripts-UA.md` і `metadata.md` — 100 сценаріїв і
   метаданих; повні відео й конфіги наразі для `01–05` у
