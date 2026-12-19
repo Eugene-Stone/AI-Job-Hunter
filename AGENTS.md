@@ -197,7 +197,7 @@ pnpm build:production && pnpm check:production
 - Робоча зона відео — `_temp/promotion/video/` (окремий git-репозиторій `_temp`, у
   основний репозиторій не комітиться). Повна мапа, команди й правила — у
   `_temp/promotion/video/README.md`; коміти й push для відео робити в `_temp/main`.
-- `shorts/` — промо-Short: `configs/`, `scripts/scripts-UA.md`, `tools/`,
+- `shorts/` — промо-Short: `configs/`, `scripts/` (`scripts-UA.md`, `metadata.md`), `tools/`,
   `projects/short-01/`…`projects/short-30/` (`sub-NN.png`, `short-NN-approved.mp4`).
 - `shorts-nonpromo/` — non-promo Shorts з такою самою верхньою структурою:
   `configs/`, `scripts/` (`scripts-UA.md`, `metadata.md`),
