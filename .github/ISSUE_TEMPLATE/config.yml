@@ -3,3 +3,6 @@ contact_links:
   - name: Запитання та обговорення
     url: https://github.com/Eugene-Stone/AI-Vacancy-Hunter/discussions
     about: Поставте запитання, поділіться ідеєю або розкажіть про свій досвід використання.
+  - name: Опитування перших користувачів
+    url: https://github.com/Eugene-Stone/AI-Vacancy-Hunter/issues/new?template=feedback.yml
+    about: Коротке опитування про встановлення, перший запуск і перше сканування.

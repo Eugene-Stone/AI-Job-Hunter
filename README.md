@@ -86,8 +86,9 @@ AI Vacancy Hunter — безкоштовний відкритий проєкт �
 [![GitHub stars](https://img.shields.io/github/stars/Eugene-Stone/AI-Vacancy-Hunter?style=social)](https://github.com/Eugene-Stone/AI-Vacancy-Hunter)
 
 Ідеї та повідомлення про помилки — у [Issues](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/issues)
-та [Discussions](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/discussions). Правила
-внеску — у [CONTRIBUTING.md](CONTRIBUTING.md), історія змін — у [CHANGELOG.md](CHANGELOG.md).
+та [Discussions](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/discussions). Коротке
+опитування для перших користувачів — [Відгук і опитування](https://github.com/Eugene-Stone/AI-Vacancy-Hunter/issues/new?template=feedback.yml).
+Правила внеску — у [CONTRIBUTING.md](CONTRIBUTING.md), історія змін — у [CHANGELOG.md](CHANGELOG.md).
 
 ## Для розробників
 

@@ -1,0 +1,72 @@
+name: Відгук і опитування
+description: Коротке опитування для перших користувачів про встановлення, перший запуск і сканування
+title: '[Feedback]: '
+labels: ['question']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Дякуємо, що пробуєте AI Vacancy Hunter! Це коротке опитування для перших користувачів.
+        **Не додавайте** реальні CV, профілі, API-ключі та cookies.
+  - type: dropdown
+    id: installed
+    attributes:
+      label: Чи вдалося встановити застосунок?
+      options:
+        - Так, усе встановилося
+        - Так, але були труднощі
+        - Ні, не вийшло встановити
+    validations:
+      required: true
+  - type: dropdown
+    id: first-scan
+    attributes:
+      label: Чи дійшли ви до першого сканування вакансій?
+      options:
+        - Так, сканування працює
+        - Ні, застряг на налаштуванні
+        - Ще не пробував(ла)
+    validations:
+      required: true
+  - type: dropdown
+    id: repeat
+    attributes:
+      label: Чи користувалися застосунком повторно протягом тижня?
+      options:
+        - Так, користуюся регулярно
+        - Так, кілька разів
+        - Ні, ще не повертався(лася)
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Платформа
+      options:
+        - macOS (Apple Silicon / arm64)
+        - macOS (Intel / x64)
+        - Windows 10/11 (x64)
+        - Інше
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версія застосунку (якщо пам’ятаєте)
+      placeholder: '0.1.3'
+  - type: textarea
+    id: obstacles
+    attributes:
+      label: Що було найскладнішим?
+      description: Наприклад, установка, попередження підпису, Camoufox, вхід у платформи, AI-ключ або перший скан.
+  - type: textarea
+    id: liked
+    attributes:
+      label: Що сподобалось або що варто покращити?
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Перевірки
+      options:
+        - label: Я перевірив(ла), що в issue немає персональних даних, API-ключів і cookies.
+          required: true
